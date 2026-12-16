@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.71.0 (sin publicar todavía)
+## 0.71.0 (16/12/2026)
 
 - **Arreglado: no se podía levantar a quien caía desde lo alto.** Si alguien caía en el aire y su cuerpo bajaba hasta el
   suelo, el anfitrión seguía buscándolo donde cayó: cada bind junto al cuerpo decía «te está levantando» y se cortaba.

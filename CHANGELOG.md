@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.71.0 (not released yet)
+## 0.71.0 (2026-12-16)
 
 - **Fixed: players who went down high up couldn't be revived.** If someone went down in the air and their body fell to
   the ground, the host kept looking for them where they went down: every bind next to the body showed "is reviving you"
