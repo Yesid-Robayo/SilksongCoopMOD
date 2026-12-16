@@ -7,6 +7,9 @@
 - **Fixed: players who went down high up couldn't be revived.** If someone went down in the air and their body fell to
   the ground, the host kept looking for them where they went down: every bind next to the body showed "is reviving you"
   and then stopped. Now being next to the body is enough.
+- **Fixed: restoring a backup didn't roll back guests' characters.** A guest who had played after the host's last
+  save came back with their newer character instead of the restored one. Now restoring the world, or a single
+  character, brings guests back exactly as they were in that backup.
 - **Fixed: Hornet could keep floating after going down.** If the game put her back in the world on its own (for
   example, respawning after a hazard), she was left without gravity: she didn't come down and only moved side to side.
   Now she always gets her normal physics back once she's no longer down.

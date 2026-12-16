@@ -44,6 +44,12 @@ public sealed class CoopWorldInfo {
     /// </summary>
     public string WorldTag { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Etiqueta propia de un invitado (por su clave de personaje) en lugar de <see cref="WorldTag"/>: la recibe el invitado
+    /// cuyo personaje se restauró solo, para que su copia local de antes deje de valer sin tocar la de los demás.
+    /// </summary>
+    public Dictionary<string, string> GuestTags { get; set; } = new();
+
     /// <summary>Modo del mundo: clásico o Acero.</summary>
     public CoopWorldMode Mode { get; set; }
 
@@ -774,7 +780,7 @@ internal static class WorldStore {
 
             var undoFolder = undo == null ? null : FolderOf(info.Id, undo);
             var written = new List<string>();
-            var before = (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew);
+            var before = (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew, info.WorldTag, info.GuestTags);
             try {
                 foreach (var file in Directory.GetFiles(source, "*.json")) {
                     var fileName = Path.GetFileName(file);
@@ -812,11 +818,12 @@ internal static class WorldStore {
 
                 info.LastSaved = DateTime.UtcNow;
                 info.IsNew = false;
+                ForgetGuestCopies(info);
                 written.Add(Path.Combine(dir, InfoFile));
                 WriteInfo(info);
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
                 Log.Error($"Falló a mitad la restauración del mundo {info.Name} a la copia {backup}: {e.Message}");
-                (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew) = before;
+                (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew, info.WorldTag, info.GuestTags) = before;
                 return Rollback(info.Name, dir, undoFolder, written) ? RestoreResult.RolledBack : RestoreResult.RollbackFailed;
             }
 
@@ -862,6 +869,36 @@ internal static class WorldStore {
 
         return ok;
     }
+
+    /// <summary>
+    /// Tras restaurar, el mundo estrena etiqueta: las copias locales que guardan los invitados (<see cref="GuestPending"/>)
+    /// son de la etiqueta vieja y ya no se recuperan. Si no, el invitado entraba con su personaje de después, más avanzado
+    /// que el restaurado, y la restauración no se notaba en él. Lo que se pierde es lo que un invitado hizo sin que el
+    /// anfitrión lo guardara, que es justo lo que la restauración quiere deshacer.
+    /// </summary>
+    private static void ForgetGuestCopies(CoopWorldInfo info) {
+        info.GuestTags = new Dictionary<string, string>();
+        if (CharacterKey.IsValid(info.WorldTag)) {
+            info.WorldTag = CharacterKey.New();
+            Log.Info($"Mundo {info.Name}: etiqueta nueva tras restaurar; las copias locales de los invitados de antes ya no se recuperan");
+        }
+    }
+
+    /// <summary>
+    /// Como <see cref="ForgetGuestCopies"/>, para un solo personaje restaurado: solo ese invitado estrena etiqueta, y los
+    /// demás conservan su copia local (lo que hicieron sin que el anfitrión lo guardara sigue a salvo).
+    /// </summary>
+    private static void ForgetGuestCopy(CoopWorldInfo info, string playerKey) {
+        info.GuestTags ??= new Dictionary<string, string>();
+        info.GuestTags[playerKey] = CharacterKey.New();
+        Log.Info($"Mundo {info.Name}: etiqueta nueva para el personaje {Short(playerKey)} tras restaurarlo; su copia local de antes ya no se recupera");
+    }
+
+    /// <summary>La etiqueta que se manda al invitado con esta clave: la suya propia si se le restauró el personaje, o la del mundo.</summary>
+    public static string GuestTagOf(CoopWorldInfo info, string playerKey) =>
+        info.GuestTags != null && playerKey != null && info.GuestTags.TryGetValue(playerKey, out var own) && CharacterKey.IsValid(own)
+            ? own
+            : info.WorldTag;
 
     /// <summary>Si algún archivo de una copia (partida, ficha o personajes) se guardó con una versión más nueva del mod.</summary>
     private static bool FolderHasNewer(string folder) {
@@ -912,10 +949,14 @@ internal static class WorldStore {
                 return RestoreResult.NoUndoCopy;
             }
 
+            var tagsBefore = info.GuestTags == null ? null : new Dictionary<string, string>(info.GuestTags);
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 SafeFile.Write(path, text);
+                ForgetGuestCopy(info, playerKey);
+                WriteInfo(info);
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+                info.GuestTags = tagsBefore;
                 Log.Error($"Falló la restauración del personaje {Short(playerKey)} a la copia {backup}: {e.Message}");
                 return Rollback($"{info.Name} (personaje {Short(playerKey)})", dir, undo == null ? null : FolderOf(info.Id, undo),
                     new List<string> { path })

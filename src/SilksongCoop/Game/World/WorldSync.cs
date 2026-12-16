@@ -520,7 +520,7 @@ internal sealed class WorldSync {
         // Lo que hay en la sala actual pasa a los datos de las salas antes de copiarlos
         gm.SaveLevelState();
         var levelMs = total.Elapsed.TotalMilliseconds;
-        SendWorldTag(target, world);
+        SendWorldTag(target, world, key);
         // Leído ya al identificarse, si es de esta misma clave; si no, ahora
         var saved = _preloaded.TryGetValue(target.Id, out var preloaded) && preloaded.Key == key
             ? preloaded.Saved
@@ -604,9 +604,10 @@ internal sealed class WorldSync {
 
     /// <summary>
     /// Manda al invitado la etiqueta estable de este mundo (se crea la primera vez y queda en la ficha), antes del mundo
-    /// mismo: con ella reconoce su copia local al volver a entrar.
+    /// mismo: con ella reconoce su copia local al volver a entrar. Tras restaurar una copia la etiqueta es otra (del mundo o
+    /// solo de ese personaje), y la copia local de antes ya no se recupera.
     /// </summary>
-    private void SendWorldTag(SessionPlayer target, CoopWorldInfo world) {
+    private void SendWorldTag(SessionPlayer target, CoopWorldInfo world, string key) {
         if (!CharacterKey.IsValid(world.WorldTag)) {
             world.WorldTag = CharacterKey.New();
             try {
@@ -617,7 +618,7 @@ internal sealed class WorldSync {
         }
 
         var writer = _session.BeginTo(target, WorldTagMessage);
-        writer.WriteString(world.WorldTag);
+        writer.WriteString(WorldStore.GuestTagOf(world, key));
         _session.EndTo();
     }
 
