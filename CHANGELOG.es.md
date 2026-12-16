@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 0.71.0 (sin publicar todavía)
+
+- **Arreglado: Hornet podía seguir flotando tras una caída.** Si el juego la devolvía al mundo por su cuenta (por
+  ejemplo, al reaparecer tras un peligro), se quedaba sin gravedad: no bajaba y solo se movía de lado a lado. Ahora
+  siempre recupera su física normal al dejar de estar caída.
+
 ## 0.70.0 (16/12/2026)
 
 - **Arreglado: revivir se quedaba atascado.** Si un jugador moría de verdad mientras el anfitrión aún veía a alguien en

@@ -1328,6 +1328,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         try {
             // Con o sin partida: Hornet apartada por una caída que se canceló sin ella (al salir al menú) vuelve al mundo
             Features.Revive.RestoreIfLeftHidden();
+            Features.Revive.WatchStuckKinematic();
         } catch (Exception e) {
             Log.Error("Devolver a Hornet tras una caída cancelada", e);
         }

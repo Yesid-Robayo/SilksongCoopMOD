@@ -2,6 +2,12 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.71.0 (not released yet)
+
+- **Fixed: Hornet could keep floating after going down.** If the game put her back in the world on its own (for
+  example, respawning after a hazard), she was left without gravity: she didn't come down and only moved side to side.
+  Now she always gets her normal physics back once she's no longer down.
+
 ## 0.70.0 (2026-12-16)
 
 - **Fixed: reviving got stuck.** If a player died for real while the host still saw someone standing, the host kept them

@@ -92,6 +92,12 @@ internal sealed partial class Revive {
     /// <summary>Dónde quedó tendida la caída al apartarla de los enemigos.</summary>
     private static Vector3 _hiddenAt;
 
+    /// <summary>
+    /// La Hornet que se apartó. Si el juego crea otra (al volver de la pantalla de título), la nueva ya tiene su física
+    /// normal; si es la misma, hay que devolvérsela aunque el juego ya le haya cambiado la capa.
+    /// </summary>
+    private static HeroController _hiddenHero;
+
     private static int _keptHidden;
 
     private static int _savedLayer = 9;
@@ -1471,6 +1477,7 @@ internal sealed partial class Revive {
             hero.Body.linearVelocity = Vector2.zero;
             hero.Body.isKinematic = true;
             _hiddenAt = hero.transform.position;
+            _hiddenHero = hero;
             _hidden = true;
             Log.Info("Caída: fuera del alcance de los enemigos (capa 2, sin caja de golpes)");
         } catch (Exception e) {
@@ -1570,6 +1577,7 @@ internal sealed partial class Revive {
         }
 
         _hidden = false;
+        _hiddenHero = null;
         // Primero la física, cada parte por separado: si fallaba la caja de golpes, Hornet se quedaba sin gravedad
         try {
             hero.Body.isKinematic = false;
@@ -1604,15 +1612,62 @@ internal sealed partial class Revive {
             return;
         }
 
-        if (hero.gameObject.layer != 2) {
-            // Es otra Hornet (el juego la creó de nuevo) o algo ya la devolvió: no hay nada que deshacer
+        // Otra Hornet (el juego la creó de nuevo) ya tiene su física normal. Con la misma no basta mirar la capa: el reinicio
+        // tras un peligro del juego (HazardRespawnReset, HC:8058) la vuelve a la 9 sin quitarle lo cinemático ni devolverle
+        // la gravedad, y antes se daba por devuelta: Hornet quedaba flotando y solo se movía de lado
+        var body = hero.Body;
+        var physicsOff = body != null && (body.isKinematic || body.gravityScale < 0.01f);
+        if (hero != _hiddenHero || (hero.gameObject.layer != 2 && !physicsOff)) {
             _hidden = false;
+            _hiddenHero = null;
             HeroBox.Inactive = false;
             return;
         }
 
-        Log.Info("Hornet seguía apartada sin estar caída: vuelve la física normal");
+        Log.Info($"Hornet seguía apartada sin estar caída (capa {hero.gameObject.layer}, cinemática {body?.isKinematic}, " +
+                 $"gravedad {body?.gravityScale:0.##}): vuelve la física normal");
         ShowToEnemies(hero);
+    }
+
+    /// <summary>Desde cuándo Hornet tiene el mando pero sigue cinemática, o -1.</summary>
+    private static float _stuckKinematicSince = -1f;
+
+    private static bool _stuckKinematicLogged;
+
+    /// <summary>
+    /// Llamar cada frame. Solo avisa en el registro: si Hornet tiene el mando (sentada en un banco no lo tiene) y sigue
+    /// cinemática más de 3 s fuera de una transición, flota sin caer. No se corrige aquí porque las FSM del juego la ponen cinemática en
+    /// cientos de sitios a propósito; el aviso dice en qué estado estaba para poder arreglar el caso concreto.
+    /// </summary>
+    public static void WatchStuckKinematic() {
+        var hero = HeroController.instance;
+        var gm = GameManager.instance;
+        var body = hero != null ? hero.Body : null;
+        var stuck = body != null && gm != null && gm.GameState == GameState.PLAYING && !gm.IsInSceneTransition &&
+                    !LocalDowned && body.isKinematic && hero.acceptingInput && !hero.controlReqlinquished &&
+                    !hero.cState.dead && !hero.cState.transitioning && !hero.cState.hazardRespawning;
+        if (!stuck) {
+            _stuckKinematicSince = -1f;
+            _stuckKinematicLogged = false;
+            return;
+        }
+
+        var now = Time.unscaledTime;
+        if (_stuckKinematicSince < 0f) {
+            _stuckKinematicSince = now;
+            return;
+        }
+
+        if (_stuckKinematicLogged || now - _stuckKinematicSince < 3f) {
+            return;
+        }
+
+        _stuckKinematicLogged = true;
+        var position = hero.transform.position;
+        Log.Warn($"Hornet tiene el mando pero lleva 3 s cinemática en {CoopRunner.CurrentScene()} ({position.x:0.0}, " +
+                 $"{position.y:0.0}): gravedad {body.gravityScale:0.##}, capa {hero.gameObject.layer}, suelo " +
+                 $"{hero.cState.onGround}, padre {(hero.transform.parent != null ? hero.transform.parent.name : "-")}, " +
+                 $"apartada {_hidden}");
     }
 
     /// <summary>Muerte de verdad con la lógica del juego: capullo, modo acero y vuelta al banco.</summary>
