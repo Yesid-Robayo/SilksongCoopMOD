@@ -4,6 +4,9 @@
 
 ## 0.71.0 (sin publicar todavía)
 
+- **Arreglado: no se podía levantar a quien caía desde lo alto.** Si alguien caía en el aire y su cuerpo bajaba hasta el
+  suelo, el anfitrión seguía buscándolo donde cayó: cada bind junto al cuerpo decía «te está levantando» y se cortaba.
+  Ahora basta con estar junto al cuerpo.
 - **Arreglado: Hornet podía seguir flotando tras una caída.** Si el juego la devolvía al mundo por su cuenta (por
   ejemplo, al reaparecer tras un peligro), se quedaba sin gravedad: no bajaba y solo se movía de lado a lado. Ahora
   siempre recupera su física normal al dejar de estar caída.

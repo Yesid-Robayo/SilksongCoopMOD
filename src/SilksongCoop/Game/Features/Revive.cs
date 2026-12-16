@@ -1150,10 +1150,35 @@ internal sealed partial class Revive {
             // El propio anfitrión usa su posición local; los demás, la que mandan en el pedido
             var hero = HeroController.instance;
             var requester = from.IsLocal && hero != null ? (Vector2) hero.transform.position : new Vector2(rx, ry);
-            // Solo vale el punto de caída si el caído sigue en esa sala (puede cruzar puertas tendido)
-            if (_downed.TryGetValue(target, out var point) && point.Scene == fallen.Scene &&
-                Vector2.Distance(requester, point.Position) > HelpReach + HostReachSlack) {
-                reason = $"está demasiado lejos ({Vector2.Distance(requester, point.Position):0.0} u)";
+            // Solo vale el punto de caída si el caído sigue en esa sala (puede cruzar puertas tendido). El punto es donde cayó,
+            // que puede estar en el aire: el cuerpo baja después hasta el suelo y quien lo levanta lo busca por su cuerpo. Por
+            // eso también vale estar junto a donde está ahora (antes, al caer desde lo alto, cada bind junto al cuerpo se
+            // rechazaba por lejos y no había forma de levantarlo)
+            if (_downed.TryGetValue(target, out var point) && point.Scene == fallen.Scene) {
+                var fromPoint = Vector2.Distance(requester, point.Position);
+                var reach = HelpReach + HostReachSlack;
+                if (fromPoint > reach) {
+                    var body = Vector2.zero;
+                    bool bodyKnown;
+                    if (fallen.IsLocal) {
+                        bodyKnown = hero != null;
+                        if (bodyKnown) {
+                            body = hero.transform.position;
+                        }
+                    } else {
+                        bodyKnown = _players.TryGetAvatarPosition(target, out var avatar);
+                        body = avatar;
+                    }
+
+                    var fromBody = bodyKnown ? Vector2.Distance(requester, body) : float.MaxValue;
+                    if (fromBody > reach) {
+                        reason = $"está demasiado lejos ({fromPoint:0.0} u del punto de caída" +
+                                 (bodyKnown ? $", {fromBody:0.0} u del cuerpo)" : ")");
+                    } else {
+                        Log.Info($"{from.Id} levanta a {target} junto a su cuerpo ({fromBody:0.0} u), lejos de donde cayó " +
+                                 $"({fromPoint:0.0} u)");
+                    }
+                }
             }
         }
 
