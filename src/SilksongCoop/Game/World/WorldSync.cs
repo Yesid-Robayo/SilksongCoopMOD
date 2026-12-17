@@ -472,6 +472,11 @@ internal sealed class WorldSync {
             return;
         }
 
+        // El personaje de alguien expulsado no vuelve, aunque entre con otro nombre
+        if (!_session.NoteCharacterKey(from.Id, key)) {
+            return;
+        }
+
         // Uno por conexión: cada Identify hacía que el host armara y enviara el mundo entero en el hilo principal
         if (_keys.ContainsKey(from.Id)) {
             Log.Warn($"El jugador {from.Id} volvió a identificarse: se ignora");
@@ -648,7 +653,14 @@ internal sealed class WorldSync {
             // El nombre lo pone el anfitrión (el que viniera en el personaje ya lo descartó Sanitize)
             // El tiempo jugado antes de entregarlo: desde ahí el texto se arma en otro hilo y el objeto ya no se toca aquí
             var playTime = CharacterData.PlayTimeOf(character);
-            WorldStore.SaveCharacter(world.Id, key, character, from.Name, handOver: true);
+            if (!WorldStore.SaveCharacter(world.Id, key, character, from.Name, handOver: true)) {
+                // No se escribió (el que hay es de una versión más nueva del mod): sin confirmación, el invitado conserva su
+                // copia local y la recupera al volver
+                _awaitingSave.Remove(from.Id);
+                Log.Warn($"Personaje del jugador {from.Id} no guardado en el mundo: no se le confirma y conserva su copia local");
+                return;
+            }
+
             SavedSummaries[world.Id + "/" + key] = (summary, WorldStore.CharacterStamp(world.Id, key));
             FrameCost.Probe("Character.Save", step);
             _awaitingSave.Remove(from.Id);
@@ -815,11 +827,18 @@ internal sealed class WorldSync {
                 continue;
             }
 
+            if (WorldStore.CharacterWriteFailed(c.WorldId, c.Key)) {
+                // Salió de la cola, pero falló en el disco: el invitado conserva su copia local
+                Log.Warn($"El personaje del jugador {c.PlayerId} no se pudo escribir en el disco: no se confirma");
+                continue;
+            }
+
             if (_session != null && _session.TryGetPlayer(c.PlayerId, out var player) && !player.IsLocal &&
                 _keys.TryGetValue(c.PlayerId, out var key) && key == c.Key) {
                 var confirm = _session.BeginTo(player, CharacterSavedMessage);
                 confirm.WriteFloat(c.PlayTime);
                 _session.EndTo();
+                Log.Info($"Personaje del jugador {c.PlayerId} ya en el disco: se le confirma ({c.PlayTime:0} s jugados)");
             }
         }
     }

@@ -135,7 +135,7 @@ internal static class HeroOwnership {
     }
 
     /// <summary>Raíces creadas por Hornet que se siguen a la vez (más, y se ignoran las nuevas).</summary>
-    public const int MaxOwnedRoots = 96;
+    public const int MaxOwnedRoots = VisualFrame.MaxRoots - 1;
 
     private static Harmony _harmony;
     private static bool _installed;

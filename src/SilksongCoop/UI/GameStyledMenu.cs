@@ -200,6 +200,14 @@ internal abstract class GameStyledMenu : MonoBehaviour {
         SwitchTo(page);
         yield return ui.StartCoroutine(ui.FadeInCanvasGroup(_contentGroup));
         Busy = false;
+        // SwitchTo corrió con el contenido fundido (nada se puede usar): el resaltado por defecto y la navegación de la página
+        // nueva se calculan ahora. Antes quedaban los de la página anterior hasta la comprobación de cada medio segundo, y
+        // mover el mando justo después de cambiar de página no iba a ninguna parte
+        if (CurrentPage == page) {
+            Screen.defaultHighlight = FirstSelectable(page);
+            UpdateNavigation();
+        }
+
         SelectFirst();
     }
 
@@ -384,8 +392,13 @@ internal abstract class GameStyledMenu : MonoBehaviour {
         }
 
         var all = pageObject.GetComponentsInChildren<Selectable>(false);
-        return all.FirstOrDefault(s => s.IsInteractable() && s is not InputField) ??
-               all.FirstOrDefault(s => s.IsInteractable()) ?? all.FirstOrDefault();
+        var usable = all.FirstOrDefault(s => s.IsInteractable() && s is not InputField) ?? all.FirstOrDefault(s => s.IsInteractable());
+        if (usable != null) {
+            return usable;
+        }
+
+        // Una página visible sin nada que se pueda usar: «Volver» (fundida, nada se puede usar todavía: lo de antes)
+        return !Busy && BackButton != null && BackButton.gameObject.activeInHierarchy ? BackButton : all.FirstOrDefault();
     }
 
     protected void SelectFirst() {

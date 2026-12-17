@@ -19,7 +19,7 @@ namespace SilksongCoop.Game.World;
 /// <item>Quien la abre la ve abrirse; el dato del mundo llega a todos, pero la puerta de la sala solo se movía en su PC. Ahora
 /// la apertura se repite en los PC que tienen la sala cargada: la animación de la cerradura y de la puerta, sin diálogo, sin
 /// tocar a la Hornet de ese PC y sin gastar nada allí.</item>
-/// <item>El objeto se gasta a todos (decidido por el usuario el 02/12/2026): si no, cada uno conservaba su llave con la puerta
+/// <item>El objeto se gasta a todos: si no, cada uno conservaba su llave con la puerta
 /// ya abierta. Lo lleva el anfitrión en el mundo (<c>keys.json</c>): cuántos de cada objeto se gastaron y cuántos pagó cada
 /// personaje. A quien no lo tiene le queda debido y el siguiente que consiga se gasta solo. Un personaje nuevo en el mundo
 /// empieza al día: no paga lo que se abrió antes de llegar.</item>

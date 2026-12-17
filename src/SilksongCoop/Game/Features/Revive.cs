@@ -258,6 +258,15 @@ internal sealed partial class Revive {
     private int _pendingSilk;
     private float _pendingAt;
 
+    // La última petición que venció sin respuesta (se devolvió la seda): si el anfitrión sí la aceptó y el «levantado» llega
+    // tarde, esa seda se vuelve a cobrar, porque el compañero sí se levantó
+    private ushort _expiredTarget;
+    private int _expiredSilk;
+    private float _expiredAt;
+
+    /// <summary>Cuánto tiempo se espera un «levantado» tardío de una petición vencida.</summary>
+    private const float ExpiredRevivedWindow = 30f;
+
     private float _nextReviving;
 
     /// <summary>Desde cuándo Hornet local mantiene Enlazar nadando junto a un caído (-1 si no).</summary>
@@ -271,7 +280,13 @@ internal sealed partial class Revive {
     public bool Waking => _wakeUntil > 0f;
 
     /// <summary>Si un compañero está caído o sin vida (lo que se sepa en este PC: la lista del anfitrión o su vida).</summary>
-    public bool IsDowned(ushort id) => _downed.ContainsKey(id) || (_vitals?.Get(id) is { Dead: true } && !RecentlyRevived(id));
+    public bool IsDowned(ushort id) => _downed.ContainsKey(id) || LooksDowned(id);
+
+    /// <summary>
+    /// Si el estado de ese compañero lo da por caído y no se acaba de levantar: su estado llega con retraso, y justo después
+    /// de levantarlo seguía pareciendo caído (el siguiente bind se tomaba por uno de revivir y no curaba).
+    /// </summary>
+    private bool LooksDowned(ushort id) => _vitals?.Get(id) is { Dead: true } && !RecentlyRevived(id);
 
     static Revive() {
         RoomIndex.Track<DarknessRegion>();
@@ -438,6 +453,8 @@ internal sealed partial class Revive {
         _revivers.Clear();
         _pendingTarget = 0;
         _pendingAmount = 0;
+        _expiredTarget = 0;
+        _expiredSilk = 0;
         _reviveWasOn = true;
         _wasAtBench = false;
         session.On(Downed, OnDowned);
@@ -494,6 +511,8 @@ internal sealed partial class Revive {
         _revivers.Clear();
         _pendingTarget = 0;
         _pendingAmount = 0;
+        _expiredTarget = 0;
+        _expiredSilk = 0;
     }
 
     // =====================================================================================================
@@ -566,6 +585,13 @@ internal sealed partial class Revive {
             if (vitals == null || !vitals.Dead || RecentlyRevived(player.Id)) {
                 return true;
             }
+
+            // Este PC acaba de pedir levantarlo y el anfitrión aún no contestó: puede estar ya en pie. Se cae en vez de morir
+            // y decide el anfitrión (si no lo levantó, no queda nadie en pie y manda morir a todos)
+            if (player.Id == _pendingTarget) {
+                Log.Info($"Golpe letal con la petición de levantar a {player.Id} en curso: se cae y decide el anfitrión");
+                return true;
+            }
         }
 
         return false;
@@ -581,8 +607,21 @@ internal sealed partial class Revive {
     /// <summary>Cuándo se levantó cada jugador (hora sin escala), para <see cref="RevivedGrace"/>.</summary>
     private readonly Dictionary<ushort, float> _revivedAt = new();
 
-    private bool RecentlyRevived(ushort id) =>
-        _revivedAt.TryGetValue(id, out var at) && Time.unscaledTime - at < RevivedGrace;
+    /// <summary>Con latencia alta el estado tarda más: la gracia sigue mientras diga caído, hasta este tope.</summary>
+    private const float RevivedStaleMax = 10f;
+
+    /// <summary>
+    /// Si se levantó hace poco: <see cref="RevivedGrace"/> y, después, mientras su estado aún lo diga caído (como mucho
+    /// <see cref="RevivedStaleMax"/>). Si vuelve a caer, el aviso de caída borra la marca.
+    /// </summary>
+    private bool RecentlyRevived(ushort id) {
+        if (!_revivedAt.TryGetValue(id, out var at)) {
+            return false;
+        }
+
+        var since = Time.unscaledTime - at;
+        return since < RevivedGrace || (since < RevivedStaleMax && _vitals?.Get(id) is { Dead: true });
+    }
 
     /// <summary>
     /// Avisa al anfitrión de que la caída acabó sin que lo levantaran: si no, lo seguía teniendo por caído y le negaba
@@ -611,6 +650,10 @@ internal sealed partial class Revive {
 
         LocalDowned = true;
         _fellAt = Time.unscaledTime;
+        if (_session != null) {
+            _revivedAt.Remove(_session.LocalId);
+        }
+
         _downedTransition = false;
         pd.health = 1;
         hero.AddInvulnerabilitySource(InvulnerabilitySource);
@@ -768,6 +811,9 @@ internal sealed partial class Revive {
 
         if (_pendingTarget != 0 && now - _pendingAt > RequestTimeout) {
             Log.Warn($"El anfitrión no respondió a levantar a {_pendingTarget}: la curación y la seda vuelven a quien hizo bind");
+            _expiredTarget = _pendingTarget;
+            _expiredSilk = _pendingSilk;
+            _expiredAt = now;
             HandleDenied(_pendingTarget);
         }
 
@@ -899,7 +945,7 @@ internal sealed partial class Revive {
 
         var mine = (Vector2) hero.transform.position;
         foreach (var player in _session.Players) {
-            if (player.IsLocal || player.Scene != scene || _vitals?.Get(player.Id) is not { Dead: true } ||
+            if (player.IsLocal || player.Scene != scene || !LooksDowned(player.Id) ||
                 !_players.TryGetAvatarPosition(player.Id, out var position)) {
                 continue;
             }
@@ -931,6 +977,13 @@ internal sealed partial class Revive {
                      $"caído más cercano a {away:0.0} u");
         }
 
+        // Este bind ya devolvió su seda porque se quedó sin caído: con el Multibinder hay más vueltas, y antes la segunda
+        // curaba gratis
+        if (_reviveBindRefunded && hero.cState.isBinding) {
+            Log.Info($"Otra vuelta del bind de revivir que se quedó sin caído: no cura ({amount})");
+            return false;
+        }
+
         if (_session == null || !_session.CanSend || LocalDowned || !HostSettings.ReviveEnabled || !hero.cState.isBinding ||
             _pendingTarget != 0) {
             return true;
@@ -939,10 +992,17 @@ internal sealed partial class Revive {
         // Si el bind empezó junto al caído (ver Revive.Bind), algo más de margen: en el aire Hornet sube mientras ata
         var target = FindNearestDowned(hero, _reviveBind ? HelpReach + ReviveBindSlack : HelpReach, out _);
         if (target == 0) {
+            if (_reviveBindAsked) {
+                // Otra vuelta (Multibinder) de un bind que ya pidió levantar a alguien: esta curación es para Hornet, como
+                // las vueltas de un bind normal, y la seda ya se pagó (antes se devolvía y levantar salía gratis)
+                return true;
+            }
+
             if (_reviveBind) {
                 // El bind empezó para levantar a alguien que ya no está caído (lo levantó otro o se fue): no cura con el coste
                 // de revivir, que no es el de un bind normal; la seda vuelve entera
                 var silk = ReviveSilkCost();
+                _reviveBindRefunded = true;
                 Log.Info($"El bind de revivir se quedó sin caído: no cura y vuelven {silk} de seda");
                 try {
                     hero.AddSilk(silk, false);
@@ -957,7 +1017,8 @@ internal sealed partial class Revive {
         }
 
         _pendingAmount = amount;
-        _pendingSilk = _reviveBind ? ReviveSilkCost() : 0;
+        _pendingSilk = _reviveBind && !_reviveBindAsked ? ReviveSilkCost() : 0;
+        _reviveBindAsked = true;
         _pendingTarget = target;
         _pendingAt = Time.unscaledTime;
         Log.Info($"Bind junto al caído {target}: se pide levantarlo (la curación de {amount} no es para Hornet)");
@@ -974,7 +1035,8 @@ internal sealed partial class Revive {
         _pendingSilk = 0;
         _pendingTarget = 0;
         var hero = HeroController.instance;
-        if (amount <= 0 || hero == null) {
+        // Caída mientras esperaba (golpe letal con la petición en curso): la curación no se devuelve, porque la levantaría
+        if (amount <= 0 || hero == null || LocalDowned) {
             return;
         }
 
@@ -1035,6 +1097,7 @@ internal sealed partial class Revive {
                 return;
             }
 
+            _revivedAt.Remove(fallenId);
             AnnounceFall(fallen);
             return;
         }
@@ -1086,6 +1149,8 @@ internal sealed partial class Revive {
 
         _downed[from.Id] = new DownedPoint(scene, new Vector2(px, py), Time.unscaledTime);
         _standingSince.Remove(from.Id);
+        // Cayó otra vez justo después de levantarse: ya no cuenta como en pie
+        _revivedAt.Remove(from.Id);
         Log.Info($"Cayó {from.Id} en {scene} ({px:0.0}, {py:0.0}); caídos: {_downed.Count}");
         foreach (var player in _session.Players) {
             if (player.IsLocal || player.Id == from.Id) {
@@ -1260,8 +1325,10 @@ internal sealed partial class Revive {
 
     private void OnPlayerLeft(SessionPlayer player) {
         _revivers.Remove(player.Id);
+        _revivedAt.Remove(player.Id);
         if (_pendingTarget == player.Id) {
-            GiveBackHeal();
+            // Se fue el caído con la petición en curso: vuelven la curación y también la seda (antes la seda se perdía)
+            HandleDenied(player.Id);
         }
 
         if (_session == null || !_session.IsHost) {
@@ -1326,6 +1393,10 @@ internal sealed partial class Revive {
             ReviveAudio.Done();
         }
 
+        if (_session != null && by == _session.LocalId && target == _expiredTarget && _pendingTarget != target) {
+            ChargeExpiredSilk();
+        }
+
         if (_pendingTarget == target) {
             if (_session != null && by != _session.LocalId) {
                 // Lo levantó otro a la vez: la curación y la seda de este bind vuelven (antes se perdían, porque la
@@ -1344,6 +1415,34 @@ internal sealed partial class Revive {
 
         var byName = _session.TryGetPlayer(by, out var helper) ? helper.Name : "?";
         Rise(full, byName);
+    }
+
+    /// <summary>
+    /// Llegó tarde el «levantado» de una petición que venció sin respuesta: el compañero sí se levantó con este bind, así que
+    /// la seda que se devolvió se cobra otra vez (antes levantaba gratis). La curación no se quita: podría tumbar a Hornet.
+    /// </summary>
+    private void ChargeExpiredSilk() {
+        var silk = _expiredSilk;
+        var late = Time.unscaledTime - _expiredAt;
+        _expiredTarget = 0;
+        _expiredSilk = 0;
+        var hero = HeroController.instance;
+        var pd = PlayerData.instance;
+        if (silk <= 0 || late > ExpiredRevivedWindow || hero == null || pd == null) {
+            return;
+        }
+
+        var take = Math.Min(silk, pd.silk);
+        Log.Info($"Llegó tarde ({late:0.0} s) el «levantado» de una petición vencida: se cobran otra vez {take} de seda");
+        if (take <= 0) {
+            return;
+        }
+
+        try {
+            hero.TakeSilk(take);
+        } catch (Exception e) {
+            Log.Warn($"Al cobrar la seda del levantado tardío: {e.Message}");
+        }
     }
 
     private void OnWipe(SessionPlayer from, PacketReader reader) {
@@ -1464,8 +1563,17 @@ internal sealed partial class Revive {
             Log.Info($"Se levanta ({byName}): vida {pd.health}, invulnerable {seconds:0} s, animación {duration:0.0} s{(full ? ", por el banco" : string.Empty)}");
             Notice.Info(Lang.F("{0} te levantó", "{0} revived you", byName));
         } catch (Exception e) {
-            Log.Error("Al levantarse", e);
-            FinishWake(true);
+            // Si falla a medias, Hornet no se queda sin control ni invulnerable para siempre (antes, con el fallo antes de
+            // empezar la animación, nada le devolvía el mando)
+            Log.Error("Al levantarse (se devuelve el control)", e);
+            _wakeUntil = 0f;
+            try {
+                hero.RemoveInvulnerabilitySource(InvulnerabilitySource);
+            } catch (Exception inner) {
+                Log.Warn($"Al quitar la invulnerabilidad de la caída: {inner.Message}");
+            }
+
+            RestoreControl(hero);
         }
     }
 
@@ -1481,6 +1589,11 @@ internal sealed partial class Revive {
             return;
         }
 
+        RestoreControl(hero);
+    }
+
+    /// <summary>La animación normal y el control vuelven a Hornet local.</summary>
+    private static void RestoreControl(HeroController hero) {
         try {
             hero.StartAnimationControl();
             hero.RegainControl();

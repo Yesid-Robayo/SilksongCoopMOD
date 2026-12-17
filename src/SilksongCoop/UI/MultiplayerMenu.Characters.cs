@@ -218,6 +218,14 @@ internal sealed partial class MultiplayerMenu {
     private bool CharactersBack() {
         switch (CurrentPage) {
             case CharactersPage:
+                // «Es mío» y «Para el próximo» hacen una copia «antes de restaurar»: la lista se vuelve a leer para que
+                // salga, con «Deshacer la última restauración»
+                if (_backupWorld != null) {
+                    _backups = WorldStore.ListBackups(_backupWorld.Id);
+                    _backupsOffset = 0;
+                    RefreshBackups();
+                }
+
                 ShowPage(BackupsPage);
                 return true;
             case CharacterConfirmPage:

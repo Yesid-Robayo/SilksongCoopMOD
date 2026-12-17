@@ -10,6 +10,7 @@ public static partial class Program {
         Run("Espejo: ida y vuelta de raíces y nodos de cada tipo", VisualRoundTrip);
         Run("Espejo: un cuadro grande va en varias partes y se junta igual", VisualSplitsInParts);
         Run("Espejo: un tipo de nodo desconocido o demasiados nodos se rechazan", VisualRejectsBadData);
+        Run("Espejo: Hornet con los 96 objetos suyos que se siguen llega entera", VisualAllOwnedRoots);
         Run("Espejo: entre listas completas solo viaja lo que aparece, cambia o se quita", VisualDeltaRoundTrip);
     }
 
@@ -102,6 +103,30 @@ public static partial class Program {
         var spawned = read.Roots[1];
         Assert(spawned.Id == 1 && spawned.Prefab == 999 && Math.Abs(spawned.X - 100.5f) < 1e-4f && Math.Abs(spawned.ScaleY + 1f) < 0.002f,
             "raíz creada distinta");
+    }
+
+    /// <summary>Cuántos objetos creados por Hornet se siguen a la vez (<c>HeroOwnership.MaxOwnedRoots</c>).</summary>
+    private const int OwnedRootsTracked = 96;
+
+    private static void VisualAllOwnedRoots() {
+        // Lo más que manda el PC de quien juega: Hornet y todos los objetos suyos que se siguen, cada uno con un nodo
+        var frame = new VisualFrame { Tick = 1, SceneHash = 2 };
+        frame.BeginRoot(new RootRecord { Id = 0 });
+        frame.AddNode(new NodeRecord { Path = 1, Kind = VisualKind.Sprite, HasDetail = true, Asset = 1, ScaleX = 1, ScaleY = 1 });
+        for (var r = 0; r < OwnedRootsTracked; r++) {
+            frame.BeginRoot(new RootRecord { Id = (ushort) (r + 1), Prefab = 9, X = r, ScaleX = 1, ScaleY = 1 });
+            frame.AddNode(new NodeRecord { Path = 2, Kind = VisualKind.Sprite, HasDetail = true, Asset = 2, ScaleX = 1, ScaleY = 1 });
+        }
+
+        Assert(frame.HasRoomForRoot == false, "cabe una raíz más de las que se siguen");
+        VisualFrame read;
+        try {
+            (read, _) = WriteAndRead(frame, 1200);
+        } catch (PacketException e) {
+            throw new Exception($"el otro PC rechazó el cuadro entero: {e.Message}");
+        }
+
+        Assert(read.Complete && read.Roots.Count == frame.Roots.Count, $"llegaron {read.Roots.Count} raíces de {frame.Roots.Count}");
     }
 
     private static void VisualSplitsInParts() {

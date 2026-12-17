@@ -10,7 +10,7 @@ namespace SilksongCoop.Game.Enemies;
 /// <summary>
 /// Los detectores de un enemigo (<c>AlertRange</c>) al pasar a este PC. Solo se enteran de Hornet cuando entra en su zona
 /// (<c>OnTriggerEnter2D</c>; no miran quién sigue dentro). Si el enemigo pasa a este PC con la Hornet de aquí ya dentro, no
-/// la ve nunca: caminaba a su lado sin atacarla y se iba (el usuario, en Dock_08, alejando a la otra Hornet). Un frame
+/// la ve nunca: caminaba a su lado sin atacarla y se iba. Un frame
 /// después de tomarlo (con los colliders ya en su sitio) se llama a su <c>Refresh</c>, que vuelve a mirar quién está dentro
 /// y avisa de la entrada como el juego.
 /// </summary>

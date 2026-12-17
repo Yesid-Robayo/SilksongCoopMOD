@@ -234,7 +234,14 @@ internal sealed partial class EnemySync {
     /// </summary>
     private static bool IsSceneItemFsm(PlayMakerFSM fsm) {
         var go = fsm.gameObject;
-        if (go.GetComponent<PersistentBoolItem>() == null && go.GetComponent<PersistentIntItem>() == null) {
+        var boolItem = go.GetComponent<PersistentBoolItem>();
+        if (boolItem == null && go.GetComponent<PersistentIntItem>() == null) {
+            return false;
+        }
+
+        // Lo que cada jugador recoge por su cuenta (las flores de Pollip y su néctar): romperla o recogerla en un PC no
+        // la rompe ni la recoge en el otro
+        if (boolItem != null && World.CharacterData.IsIndividualItem(boolItem.GetSceneName(), boolItem.GetId())) {
             return false;
         }
 
@@ -1193,8 +1200,13 @@ internal sealed partial class EnemySync {
     }
 
     private void OnRoomEvent(SessionPlayer from, PacketReader reader) {
-        if (from == null || !_readRoomEvent.Read(reader) || !InMyScene(from, _readRoomEvent.SceneHash) ||
-            IsLocalOnly(_readRoomEvent.Event)) {
+        if (from == null || !_readRoomEvent.Read(reader)) {
+            return;
+        }
+
+        if (!InMyScene(from, _readRoomEvent.SceneHash) || IsLocalOnly(_readRoomEvent.Event)) {
+            // El inicio de un final con parry que llega mientras este PC aún carga o recorre la sala: se guarda
+            KeepEarlySharedFinal(from, _readRoomEvent);
             return;
         }
 

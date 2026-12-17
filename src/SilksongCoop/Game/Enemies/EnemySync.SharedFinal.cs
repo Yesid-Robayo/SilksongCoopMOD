@@ -70,6 +70,9 @@ internal sealed partial class EnemySync {
 
     private SharedFinalRun _shared;
 
+    /// <summary>El último jefe cuyo final no se compartió y ya se dijo por qué (para no repetirlo cada frame).</summary>
+    private Enemy _sharedSkipLogged;
+
     /// <summary>
     /// Inicio del final que llegó antes de que este PC registrara al jefe (la sala aún se estaba armando). Se aplica en
     /// cuanto aparece, si sigue en la misma sala y no pasó <see cref="PendingSharedStartSeconds"/>.
@@ -159,8 +162,22 @@ internal sealed partial class EnemySync {
 
         if (_shared == null) {
             foreach (var enemy in _enemies.Values) {
-                if (enemy.Puppet || enemy.Dead || enemy.Controller != _session.LocalId || enemy.MainFsm == null ||
-                    !enemy.MainFsm.enabled || SharedSpecFor(enemy.MainFsm.ActiveStateName) is not { } spec) {
+                if (enemy.MainFsm == null || SharedSpecFor(enemy.MainFsm.ActiveStateName) is not { } spec) {
+                    continue;
+                }
+
+                var skip = enemy.Puppet ? "es marioneta aquí"
+                    : enemy.Dead ? "aquí consta como muerto"
+                    : enemy.Controller != _session.LocalId ? $"lo mueve el PC de {enemy.Controller}"
+                    : !enemy.MainFsm.enabled ? "su FSM está apagada"
+                    : null;
+                if (skip != null) {
+                    // Una vez por entrada: si el final no se comparte, el registro dice por qué
+                    if (_sharedSkipLogged != enemy) {
+                        _sharedSkipLogged = enemy;
+                        Log.Info($"{enemy.Root.name} entra en {spec.Start}, pero no lo empieza este PC: {skip}");
+                    }
+
                     continue;
                 }
 
@@ -168,6 +185,11 @@ internal sealed partial class EnemySync {
                 FillSharedPlayers(run);
                 if (run.Players.Count <= 1) {
                     // Solo en la sala: el final de siempre
+                    if (_sharedSkipLogged != enemy) {
+                        _sharedSkipLogged = enemy;
+                        Log.Info($"{enemy.Root.name} entra en {spec.Start} sin nadie más que pueda hacer el parry: el final de siempre");
+                    }
+
                     return;
                 }
 
@@ -213,6 +235,13 @@ internal sealed partial class EnemySync {
 
         if (current.Succeeded) {
             if (boss.Dead || now - current.ResolvedAt > 60f) {
+                // Si el jefe sigue vivo, cada PC lo movía con su FSM desde la escena: vuelve a ser marioneta de quien lo
+                // mueve, para que no lo muevan dos
+                if (!boss.Dead && boss.Controller != _session.LocalId && !boss.Puppet) {
+                    MakePuppet(boss);
+                    Log.Info($"{boss.Root.name}: el final salió bien pero sigue vivo; vuelve a moverlo el PC de {boss.Controller}");
+                }
+
                 _shared = null;
             }
 
@@ -256,6 +285,13 @@ internal sealed partial class EnemySync {
                 _pendingSharedStart = null;
                 var spec = SharedSpecFor(received.FromState);
                 if (spec == null || _shared != null && _shared.Enemy == enemy && !_shared.Failed) {
+                    return;
+                }
+
+                if (LocalIneligible() is { } why) {
+                    // Caída o en pausa no puede hacer el parry: entrar en la escena hacía fallar el final a todos al acabarse
+                    // su ventana. Sigue la marioneta del que lo mueve, que hace la escena
+                    Log.Info($"{enemy.Root.name}: final compartido de {from.Id} sin mí ({why}); sigo su marioneta");
                     return;
                 }
 
@@ -330,7 +366,86 @@ internal sealed partial class EnemySync {
         _pendingRoomEvent.FromState = pending.FromState;
         _pendingRoomEvent.Event = pending.FsmName;
         _pendingRoomEvent.ActionIndex = SharedStart;
-        ApplySharedFinal(from, _pendingRoomEvent);
+        // Como un aviso recibido: lo que haga la escena al empezar aquí no se manda como propio
+        var applying = _applyingRoomEvent;
+        _applyingRoomEvent = true;
+        try {
+            ApplySharedFinal(from, _pendingRoomEvent);
+        } finally {
+            _applyingRoomEvent = applying;
+        }
+    }
+
+    /// <summary>
+    /// Inicio de un final compartido que llegó antes de que este PC terminara de cargar y recorrer la sala (para el que lo
+    /// empezó, este PC ya estaba en la sala y esperaba su parry). Se guarda con su sala y se pasa a
+    /// <see cref="_pendingSharedStart"/> al terminar el recorrido.
+    /// </summary>
+    private sealed class EarlySharedStart {
+        public ushort SceneHash;
+        public uint FsmId;
+        public string FromState;
+        public string FsmName;
+        public ushort From;
+        public float At;
+    }
+
+    private EarlySharedStart _earlyShared;
+
+    /// <summary>Un aviso de final compartido de una sala que aquí aún no está lista: guarda el inicio, olvida uno fallado.</summary>
+    private void KeepEarlySharedFinal(SessionPlayer from, EnemyFrame.RoomEvent received) {
+        if (received.Kind != EnemyFrame.RoomEventKind.SharedFinal) {
+            return;
+        }
+
+        if (received.ActionIndex == SharedFailed) {
+            if (_earlyShared != null && _earlyShared.FsmId == received.FsmId && _earlyShared.SceneHash == received.SceneHash) {
+                Log.Info("Final compartido guardado: falló antes de terminar de entrar; se olvida");
+                _earlyShared = null;
+            }
+
+            return;
+        }
+
+        if (received.ActionIndex != SharedStart || SharedSpecFor(received.FromState) == null) {
+            return;
+        }
+
+        _earlyShared = new EarlySharedStart {
+            SceneHash = received.SceneHash, FsmId = received.FsmId, FromState = received.FromState,
+            FsmName = received.Event, From = from.Id, At = Time.unscaledTime
+        };
+        Log.Info($"Final compartido de {from.Id} mientras se entra en la sala: se aplica al terminar de recorrerla");
+    }
+
+    /// <summary>Al terminar de recorrer la sala: el inicio guardado de esta sala pasa a esperar al jefe; otro se olvida.</summary>
+    private void PromoteEarlySharedFinal() {
+        var early = _earlyShared;
+        _earlyShared = null;
+        if (early == null) {
+            return;
+        }
+
+        if (early.SceneHash != _sceneHash || Time.unscaledTime - early.At > SharedFinalTimeout) {
+            Log.Info("Final compartido guardado: era de otra sala o ya pasó su tiempo; se olvida");
+            return;
+        }
+
+        // El plazo de espera al jefe cuenta desde aquí, con la sala ya recorrida
+        _pendingSharedStart = new PendingSharedStart {
+            FsmId = early.FsmId, FromState = early.FromState, FsmName = early.FsmName, From = early.From, Scene = _scene,
+            At = Time.unscaledTime
+        };
+    }
+
+    /// <summary>Por qué Hornet local no puede hacer el parry (caída, muerta o en pausa), o null si puede.</summary>
+    private static string LocalIneligible() {
+        var gm = GameManager.instance;
+        var hero = HeroController.instance;
+        return Features.Revive.LocalDowned ? "caída"
+            : hero != null && hero.cState.dead ? "muerta"
+            : gm != null && gm.isPaused ? "en pausa"
+            : null;
     }
 
     private readonly EnemyFrame.RoomEvent _pendingRoomEvent = new();
@@ -348,8 +463,9 @@ internal sealed partial class EnemySync {
 
     private bool AllPressed(SharedFinalRun run) {
         foreach (var id in run.Players) {
-            // Los que se fueron de la sala no cuentan
-            if (!run.Pressed.Contains(id) && StillHere(id)) {
+            // Los que se fueron de la sala no cuentan, ni los que cayeron o pusieron la pausa después de empezar (no pueden
+            // hacer el parry: esperarlos lo hacía fallar a todos)
+            if (!run.Pressed.Contains(id) && StillHere(id) && (id == _session.LocalId || Eligible(id))) {
                 return false;
             }
         }

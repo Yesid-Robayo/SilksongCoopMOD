@@ -17,6 +17,8 @@ public static partial class Program {
         Run("Misiones: la mezcla une lo visto, aceptado y terminado de los dos lados", QuestMergeUnitesBothSides);
         Run("Misiones: la mezcla es conmutativa e idempotente (todos convergen)", QuestMergeIsCommutativeAndIdempotent);
         Run("Misiones: los contadores salvajes se acotan", QuestMergeClampsCounters);
+        Run("Misiones: un deseo vuelto a aceptar gana a la copia vieja terminada", QuestMergeNewerVersionWins);
+        Run("Misiones: con versión, la mezcla sigue siendo conmutativa", QuestMergeVersionedCommutative);
     }
 
     private static void CharacterKeyIsValidAndRandom() {
@@ -87,6 +89,28 @@ public static partial class Program {
         Assert(ab.Equals(ba), "la mezcla no es conmutativa");
         Assert(SilksongCoop.Game.World.QuestMerge.Merge(ab, a).Equals(ab), "mezclar otra vez con un lado cambió el resultado");
         Assert(SilksongCoop.Game.World.QuestMerge.Merge(ab, ab).Equals(ab), "la mezcla no es idempotente");
+    }
+
+    private static void QuestMergeNewerVersionWins() {
+        // b volvió a aceptar el deseo (versión 1); c tiene la copia vieja terminada (versión 0)
+        var reaccepted = new SilksongCoop.Game.World.QuestState(false, true, false, true, 0);
+        var stale = new SilksongCoop.Game.World.QuestState(true, true, true, true, 3);
+        var m = SilksongCoop.Game.World.QuestMerge.Merge(stale, 0, reaccepted, 1);
+        Assert(m.IsAccepted && !m.IsCompleted, "la copia vieja terminada pisó al deseo vuelto a aceptar");
+        Assert(m.WasEverCompleted, "«terminada alguna vez» se perdió");
+        // Luego c lo termina otra vez (versión 2): gana la terminada
+        var done = SilksongCoop.Game.World.QuestMerge.Merge(reaccepted, 1, stale, 2);
+        Assert(done.IsCompleted, "la segunda vuelta terminada no ganó");
+        // Con la misma versión, la unión de siempre (dos que terminan a la vez cosas distintas)
+        var same = SilksongCoop.Game.World.QuestMerge.Merge(stale, 1, reaccepted, 1);
+        Assert(same.Equals(SilksongCoop.Game.World.QuestMerge.Merge(stale, reaccepted)), "con la misma versión no se unió como antes");
+    }
+
+    private static void QuestMergeVersionedCommutative() {
+        var a = new SilksongCoop.Game.World.QuestState(false, true, false, true, 0);
+        var b = new SilksongCoop.Game.World.QuestState(true, true, true, true, 3);
+        Assert(SilksongCoop.Game.World.QuestMerge.Merge(a, 2, b, 1).Equals(SilksongCoop.Game.World.QuestMerge.Merge(b, 1, a, 2)),
+            "con versiones la mezcla no es conmutativa");
     }
 
     private static void QuestMergeClampsCounters() {

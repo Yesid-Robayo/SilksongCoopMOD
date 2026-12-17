@@ -11,6 +11,8 @@ namespace SilksongCoop.Tests;
 public static partial class Program {
     private static void RunNetHardeningTests() {
         Run("Saludo: un Challenge falsificado se ignora y la conexión sigue", ForgedChallengeIgnored);
+        Run("Saludo: un Challenge falsificado con otra versión no corta la conexión", ForgedOtherVersionIgnored);
+        Run("Grandes: una de baja prioridad en espera detrás de otras no se pierde", LowPriorityLargeSurvivesWait);
         Run("Registro: el mismo error repetido no escribe su traza cada vez", LogGroupsRepeatedErrors);
     }
 
@@ -18,6 +20,24 @@ public static partial class Program {
         var pair = new Pair();
         pair.Connect();
         // Un Challenge con basura desde la dirección del servidor, antes del verdadero: antes cortaba con «código incorrecto»
+        pair.Network.Inject(ForgedChallenge(NetConstants.ProtocolVersion), 2000, pair.ServerTransport.EndPoint);
+        Assert(pair.Pump(() => pair.Client.IsConnected && pair.ServerListener.Connected.Count == 1, 10),
+            $"no se conectó tras el Challenge falso (cortes: {string.Join(",", pair.ClientListener.Disconnects)})");
+        Assert(pair.ClientListener.Disconnects.Count == 0, "el Challenge falso provocó un corte");
+    }
+
+    private static void ForgedOtherVersionIgnored() {
+        var pair = new Pair();
+        pair.Connect();
+        // La versión va antes de la prueba de que el Challenge es del servidor: uno falso con otra versión no debe cortar
+        pair.Network.Inject(ForgedChallenge((ushort) (NetConstants.ProtocolVersion + 1)), 2000, pair.ServerTransport.EndPoint);
+        Assert(pair.Pump(() => pair.Client.IsConnected && pair.ServerListener.Connected.Count == 1, 10),
+            $"no se conectó tras el Challenge falso (cortes: {string.Join(",", pair.ClientListener.Disconnects)})");
+        Assert(pair.ClientListener.Disconnects.Count == 0, "el Challenge falso con otra versión provocó un corte");
+    }
+
+    /// <summary>Un Challenge con basura (sin una prueba válida) y la versión dada, como llegaría desde el servidor.</summary>
+    private static byte[] ForgedChallenge(ushort version) {
         var forged = new byte[5 + 2 + KeyExchange.PublicKeySize + KeyExchange.RandomSize + 40];
         var magic = NetConstants.Magic;
         forged[0] = (byte) magic;
@@ -25,16 +45,13 @@ public static partial class Program {
         forged[2] = (byte) (magic >> 16);
         forged[3] = (byte) (magic >> 24);
         forged[4] = (byte) DatagramType.Challenge;
-        forged[5] = (byte) NetConstants.ProtocolVersion;
-        forged[6] = (byte) (NetConstants.ProtocolVersion >> 8);
+        forged[5] = (byte) version;
+        forged[6] = (byte) (version >> 8);
         for (var i = 7; i < forged.Length; i++) {
             forged[i] = (byte) (i * 31 + 5);
         }
 
-        pair.Network.Inject(forged, 2000, pair.ServerTransport.EndPoint);
-        Assert(pair.Pump(() => pair.Client.IsConnected && pair.ServerListener.Connected.Count == 1, 10),
-            $"no se conectó tras el Challenge falso (cortes: {string.Join(",", pair.ClientListener.Disconnects)})");
-        Assert(pair.ClientListener.Disconnects.Count == 0, "el Challenge falso provocó un corte");
+        return forged;
     }
 
     private static void LogGroupsRepeatedErrors() {
@@ -57,6 +74,33 @@ public static partial class Program {
             if (Directory.Exists(dir)) {
                 Directory.Delete(dir, true);
             }
+        }
+    }
+
+    private static void LowPriorityLargeSurvivesWait() {
+        var timeout = NetConnection.LargeIncomingTimeout;
+        // Plazo corto para no esperar 30 s: la de baja prioridad queda parada más que eso detrás de las otras
+        NetConnection.LargeIncomingTimeout = 1;
+        try {
+            var pair = new Pair();
+            pair.ConnectOrFail();
+            pair.Network.Bandwidth = 400 * 1024;
+            var client = pair.Client.Connection;
+            var skin = new byte[1024 * 1024];
+            new Random(3).NextBytes(skin);
+            client.SendLarge(4, skin, skin.Length, true);
+            pair.Pump(() => false, 0.3);
+            for (var i = 0; i < 3; i++) {
+                var other = new byte[600 * 1024];
+                new Random(10 + i).NextBytes(other);
+                client.SendLarge(4, other, other.Length);
+            }
+
+            Assert(pair.Pump(() => pair.ServerListener.Large.Count == 4, 30),
+                $"llegaron {pair.ServerListener.Large.Count} de 4 (la de baja prioridad se perdió en la espera)");
+            Assert(pair.ServerListener.Large.Any(d => d.SequenceEqual(skin)), "la de baja prioridad llegó mal");
+        } finally {
+            NetConnection.LargeIncomingTimeout = timeout;
         }
     }
 }

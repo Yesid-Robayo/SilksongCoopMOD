@@ -1278,8 +1278,8 @@ public sealed class NetConnection : ReliableReceiver.ISink {
     /// <summary>Transferencias grandes a medio recibir a la vez, como mucho (cada una reserva su tamaño entero).</summary>
     private const int MaxLargeIncoming = 2;
 
-    /// <summary>Una transferencia grande sin trozos nuevos en este tiempo se abandona.</summary>
-    private const double LargeIncomingTimeout = 30;
+    /// <summary>Una transferencia grande sin trozos nuevos en este tiempo se abandona (las pruebas lo acortan).</summary>
+    internal static double LargeIncomingTimeout = 30;
 
     private void ReceiveLargeChunk(byte[] buffer, int offset, int length) {
         var reader = _peer.ScratchReader;
@@ -1314,8 +1314,13 @@ public sealed class NetConnection : ReliableReceiver.ISink {
         var now = NetPeer.Now;
         if (!_largeIn.TryGetValue(id, out var transfer)) {
             // Cada transferencia reserva su tamaño entero con el primer trozo: sin límite, unos pocos paquetes de 1 KB con
-            // ids distintos agotaban la memoria (hasta 128 MB cada uno). Las abandonadas caducan
-            PruneLargeIncoming(now);
+            // ids distintos agotaban la memoria (hasta 128 MB cada uno). Las abandonadas caducan, pero solo cuando hace falta
+            // su sitio: una de baja prioridad (una skin) se queda parada mientras el otro lado envía las demás, y antes se
+            // perdía si la espera pasaba del plazo (el emisor no la repite y llegaba a medias)
+            if (_largeIn.Count >= MaxLargeIncoming) {
+                PruneLargeIncoming(now);
+            }
+
             if (_largeIn.Count >= MaxLargeIncoming) {
                 _peer.LogWarning($"Demasiadas transferencias grandes a la vez de {PeerLabel.Of(EndPoint)}: se ignora una más");
                 return;

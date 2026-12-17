@@ -86,6 +86,11 @@ internal sealed class LavaSync {
         /// </summary>
         public float ResetBelowRespawn;
 
+        /// <summary>
+        /// Cuánto más arriba que el objeto que se mueve está la superficie que cubre (el mar de la isla: 4,6 u; la lava, 0).
+        /// </summary>
+        public float SurfaceOffset;
+
         /// <summary>Los estados en los que el peligro ya bajó y espera para volver a subir.</summary>
         public string[] ResetStates;
     }
@@ -121,7 +126,7 @@ internal sealed class LavaSync {
             GroupTargetEverywhere = true, SendOnlyActive = true,
             RestartStates = new[] { "End" }, RestartVia = "Hazard Stop",
             HoldChild = "Cam Controller", HoldFsm = "Camera Control", HoldState = "End Free Mode",
-            ResetBelowRespawn = 11f, ResetStates = new[] { "Reset Pos", "Restart Pause" }
+            ResetBelowRespawn = 11f, ResetStates = new[] { "Reset Pos", "Restart Pause" }, SurfaceOffset = 4.6f
         }
     };
 
@@ -433,7 +438,9 @@ internal sealed class LavaSync {
             return;
         }
 
-        var lavaY = _fsm.transform.position.y;
+        // La superficie, no el objeto: en el mar va 4,6 u más arriba, y antes el cuerpo quedaba bajo el agua antes de subir
+        // y podía subir junto a un compañero también bajo el agua
+        var lavaY = _fsm.transform.position.y + _hazard.SurfaceOffset;
         if (lavaY < hero.transform.position.y - BodyMargin) {
             return;
         }
@@ -665,6 +672,13 @@ internal sealed class LavaSync {
         var velocity = reader.ReadFloat();
         if (from == null || from.IsLocal || float.IsNaN(y) || float.IsNaN(velocity) || Mathf.Abs(y) > 100000f ||
             Mathf.Abs(velocity) > 1000f) {
+            return;
+        }
+
+        // Solo cuenta la lava del dueño de esta sala: antes valía la de cualquiera, también la de quien aún creía mandar tras
+        // un traspaso o la de quien estaba en otra sala de lava, y la lava saltaba entre las dos alturas
+        if (_session == null || string.IsNullOrEmpty(_scene) || from.Scene != _scene || IsOwner ||
+            _session.OwnerOf(_scene) != from.Id) {
             return;
         }
 

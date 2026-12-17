@@ -104,6 +104,8 @@ internal sealed class CoopRunner : MonoBehaviour {
     public SharedRoomStates RoomStates { get; } = new();
     public SemiPersistentSync SemiPersistent { get; } = new();
     public QuestRewardSync QuestRewards { get; } = new();
+    public SharedItems ItemShare { get; } = new();
+    public QuestItemPool QuestItems { get; } = new();
     public FarLootSync FarLoot { get; } = new();
 
     /// <summary>«Ponerme al nivel del host»: un invitado iguala su personaje al del anfitrión desde un banco, con Deshacer.</summary>
@@ -343,6 +345,8 @@ internal sealed class CoopRunner : MonoBehaviour {
             LoopPhaseSync.Install(harmony);
             SemiPersistentSync.Install(harmony);
             QuestRewardSync.Install(harmony);
+            SharedItems.Install(harmony);
+            QuestItemPool.Install(harmony);
             FarLootSync.Install(harmony);
             CrankPlatSync.Install(harmony);
             NonLethalRespawnSync.Install(harmony);
@@ -962,6 +966,8 @@ internal sealed class CoopRunner : MonoBehaviour {
         RoomStates.Detach();
         SemiPersistent.Detach();
         QuestRewards.Detach();
+        ItemShare.Detach();
+        QuestItems.Detach();
         FarLoot.Detach();
         MatchHost.Detach();
         Progress.Detach();
@@ -1054,6 +1060,8 @@ internal sealed class CoopRunner : MonoBehaviour {
         RoomStates.Attach(session);
         SemiPersistent.Attach(session);
         QuestRewards.Attach(session);
+        ItemShare.Attach(session);
+        QuestItems.Attach(session);
         FarLoot.Attach(session, World);
         MatchHost.Attach(session);
         Presence.Attach(session);
@@ -1350,6 +1358,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         // El botón «Multijugador» del título: se añade en cuanto el menú principal existe (y se rehace si el juego lo recrea)
         try {
             UI.MultiplayerMenu.EnsureInstalled();
+            UI.MultiplayerMenu.ShowRoomWhileClosed(this);
         } catch (Exception e) {
             Log.Error("El menú Multijugador", e);
         }
@@ -1589,6 +1598,11 @@ internal sealed class CoopRunner : MonoBehaviour {
             var probe23 = FrameCost.Now;
             QuestRewards.Update();
             FrameCost.Probe("QuestRewards.Update", probe23);
+            BossSkills.Update();
+            ItemShare.Update();
+            var probe23b = FrameCost.Now;
+            QuestItems.Update();
+            FrameCost.Probe("QuestItems.Update", probe23b);
             var probe24 = FrameCost.Now;
             FarLoot.Update(scene);
             FrameCost.Probe("FarLoot.Update", probe24);
@@ -1754,9 +1768,6 @@ internal sealed class CoopRunner : MonoBehaviour {
             var probe47 = FrameCost.Now;
             Captures.Update();
             FrameCost.Probe("Captures.Update", probe47);
-            var probe48 = FrameCost.Now;
-            Curse.Update();
-            FrameCost.Probe("Curse.Update", probe48);
         } catch (Exception e) {
             Log.Error("Los capullos compartidos", e);
         }
@@ -1855,9 +1866,9 @@ internal sealed class CoopRunner : MonoBehaviour {
         yield return ui.StartCoroutine(ui.EmergencyReturnToMainMenu());
     }
 
-    // Duración real del último cuadro. Time.unscaledDeltaTime no sirve para esto: con la GPU o la CPU muy cargadas (dos
-    // copias en un PC, una skin que se prepara) Unity deja su reloj quieto unos segundos y luego lo pone al día de golpe
-    // en un cuadro de pocos ms, y el registro decía «parado 12 s» sin que nadie se hubiera parado (medido el 06/12)
+    // Duración real del último cuadro. Time.unscaledDeltaTime no sirve para esto: con la GPU o la CPU muy cargadas (una
+    // skin que se prepara) Unity deja su reloj quieto unos segundos y luego lo pone al día de golpe
+    // en un cuadro de pocos ms, y el registro decía «parado 12 s» sin que nadie se hubiera parado
     private readonly System.Diagnostics.Stopwatch _realFrameClock = System.Diagnostics.Stopwatch.StartNew();
     private int _realFrameCount = -1;
     private float _realFrame;

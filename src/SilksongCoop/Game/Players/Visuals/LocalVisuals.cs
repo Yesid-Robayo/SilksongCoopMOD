@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Text;
 using SilksongCoop.Net;
 using SilksongCoop.Session;
+using SilksongCoop.Util;
 using UnityEngine;
 
 namespace SilksongCoop.Game.Players.Visuals;
@@ -130,6 +132,42 @@ internal sealed class LocalVisuals {
         }
     }
 
+    private readonly List<Renderer> _deadRenderers = new();
+    private readonly List<Material> _deadMaterials = new();
+
+    /// <summary>
+    /// Quita las fichas de lo que ya no existe (lo que Hornet creó en la sala anterior y los materiales copiados): las de
+    /// cada pieza se guardaban toda la sesión. Al cambiar de sala.
+    /// </summary>
+    public int ForgetDestroyed() {
+        _deadRenderers.Clear();
+        foreach (var renderer in _infos.Keys) {
+            if (renderer == null) {
+                _deadRenderers.Add(renderer);
+            }
+        }
+
+        foreach (var renderer in _deadRenderers) {
+            _infos.Remove(renderer);
+        }
+
+        _deadMaterials.Clear();
+        foreach (var material in _keywords.Keys) {
+            if (material == null) {
+                _deadMaterials.Add(material);
+            }
+        }
+
+        foreach (var material in _deadMaterials) {
+            _keywords.Remove(material);
+        }
+
+        var removed = _deadRenderers.Count + _deadMaterials.Count;
+        _deadRenderers.Clear();
+        _deadMaterials.Clear();
+        return removed;
+    }
+
     public void Reset() {
         _infos.Clear();
         _hasSent = false;
@@ -229,6 +267,11 @@ internal sealed class LocalVisuals {
                 continue;
             }
 
+            if (!_frame.HasRoomForRoot) {
+                // Más de los que el otro PC acepta: los que sobran no se dibujan allí, pero el cuadro llega
+                break;
+            }
+
             ownedRoots++;
             var t = owned.Transform;
             Decompose(t.localToWorldMatrix, out var position, out var angle, out var scaleX, out var scaleY);
@@ -246,10 +289,19 @@ internal sealed class LocalVisuals {
             var visibleBefore = _currentVisible.Count;
             _frame.BeginRoot(root);
             CollectRoot(t, tick);
-            if (_currentVisible.Count == visibleBefore) {
-                // Nada visible: la raíz no viaja (y en el otro PC se quita entera)
+            if (_currentVisible.Count == visibleBefore || _frame.Nodes.Count > VisualFrame.MaxNodes) {
+                // Nada visible: la raíz no viaja (y en el otro PC se quita entera). Con más nodos de los que el otro PC
+                // acepta, tampoco: rechazaría el cuadro entero
+                var tooMany = _frame.Nodes.Count > VisualFrame.MaxNodes;
                 _frame.Roots.RemoveAt(_frame.Roots.Count - 1);
                 _frame.Nodes.RemoveRange(before, _frame.Nodes.Count - before);
+                if (tooMany) {
+                    // Sus nodos no viajan: tampoco cuentan como enviados (caso raro, se acepta el coste del filtro)
+                    var droppedId = owned.Id;
+                    _currentVisible.RemoveWhere(key => (ushort) (key >> 32) == droppedId);
+                    break;
+                }
+
                 continue;
             }
 
@@ -783,6 +835,11 @@ internal sealed class LocalVisuals {
 
     private void Mix(uint value) => _signature = (_signature ^ value) * 16777619u;
 
+    /// <summary>Lo más largo que lee el otro PC en un nombre (<c>PlayerSync.OnVisualNames</c>).</summary>
+    public const int MaxNameBytes = 600;
+
+    private int _longNameWarnings;
+
     private void Announce(uint hash, string text) {
         if (_announced.Add(hash)) {
             _pendingNames.Add((hash, text ?? string.Empty));
@@ -798,12 +855,21 @@ internal sealed class LocalVisuals {
             var count = 0;
             while (index < _pendingNames.Count && count < 255) {
                 var (hash, text) = _pendingNames[index];
-                if (text.Length > 200) {
-                    text = text.Substring(text.Length - 200);
+                // La huella es del nombre entero: cortarlo mandaba un nombre que no era el suyo (sin su primer tramo, con el
+                // que el otro PC busca el prefab). Uno que no cabe en lo que lee el otro (600 bytes) no se anuncia: el otro
+                // sigue buscando la pieza por la huella
+                var bytes = Encoding.UTF8.GetByteCount(text);
+                if (bytes > MaxNameBytes) {
+                    if (_longNameWarnings++ < 5) {
+                        Log.Warn($"Espejo: nombre de {bytes} bytes, más de {MaxNameBytes}: no se anuncia ({text.Substring(0, 80)}…)");
+                    }
+
+                    index++;
+                    continue;
                 }
 
-                // Cota por lo alto: UTF-8 de hasta 3 bytes por carácter, más la longitud y la huella
-                if (writer.Remaining < 4 + 2 + text.Length * 3) {
+                // La huella, la longitud (hasta 2 bytes) y el texto
+                if (writer.Remaining < 4 + 2 + bytes) {
                     break;
                 }
 

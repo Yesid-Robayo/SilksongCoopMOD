@@ -34,6 +34,9 @@ public sealed class NetClient : NetPeer {
     // Se vio algún Challenge que no pasó la verificación (código distinto, retrasado de otro intento o falsificado)
     private bool _sawInvalidChallenge;
 
+    /// <summary>Llegó algún Challenge con otra versión del protocolo que no se pudo verificar.</summary>
+    private bool _sawOtherVersion;
+
     // Instante límite para el ConnectAccept tras aceptar el Challenge (0 = sin plazo)
     private double _acceptDeadline;
     private volatile NetConnection _connection;
@@ -98,6 +101,7 @@ public sealed class NetClient : NetPeer {
         _connectStarted = now;
         _nextHello = 0;
         _sawInvalidChallenge = false;
+        _sawOtherVersion = false;
         _acceptDeadline = 0;
         _waitingChallenge = true;
     }
@@ -117,8 +121,10 @@ public sealed class NetClient : NetPeer {
         }
 
         if (now - _connectStarted > ConnectTimeout) {
-            // Si solo llegaron Challenges que no verifican, lo más probable es un código equivocado
-            Fail(_sawInvalidChallenge ? DisconnectReason.WrongCode : DisconnectReason.Timeout, now);
+            // Si solo llegaron Challenges que no verifican, lo más probable es un código equivocado, o una versión distinta
+            // si traían otra (su formato puede ser otro y su prueba no verificar)
+            Fail(_sawOtherVersion ? DisconnectReason.VersionMismatch :
+                _sawInvalidChallenge ? DisconnectReason.WrongCode : DisconnectReason.Timeout, now);
             return;
         }
 
@@ -142,9 +148,12 @@ public sealed class NetClient : NetPeer {
 
         var reader = ScratchReader;
         reader.Reset(buffer, 5, length);
+        // La versión se usa solo después de comprobar que el Challenge es del servidor (va en los datos autenticados de la
+        // prueba): antes, uno falso con otra versión cortaba la conexión al momento
         var version = reader.ReadUShort();
-        if (version != NetConstants.ProtocolVersion) {
-            Fail(DisconnectReason.VersionMismatch, now);
+        if (length < 5 + 2 + KeyExchange.PublicKeySize + KeyExchange.RandomSize) {
+            _sawInvalidChallenge = true;
+            _sawOtherVersion |= version != NetConstants.ProtocolVersion;
             return;
         }
 
@@ -159,6 +168,7 @@ public sealed class NetClient : NetPeer {
         if (keys == null) {
             // Clave pública inválida: se ignora como cualquier Challenge que no verifica
             _sawInvalidChallenge = true;
+            _sawOtherVersion |= version != NetConstants.ProtocolVersion;
             return;
         }
 
@@ -171,14 +181,22 @@ public sealed class NetClient : NetPeer {
         // hasta el plazo; solo entonces, si no llegó ninguno válido, se informa de código equivocado
         if (proofLength != NetServer.ChallengeProof.Length) {
             _sawInvalidChallenge = true;
+            _sawOtherVersion |= version != NetConstants.ProtocolVersion;
             return;
         }
 
         for (var i = 0; i < proofLength; i++) {
             if (proof[i] != NetServer.ChallengeProof[i]) {
                 _sawInvalidChallenge = true;
+                _sawOtherVersion |= version != NetConstants.ProtocolVersion;
                 return;
             }
+        }
+
+        if (version != NetConstants.ProtocolVersion) {
+            // Del servidor de verdad, con otra versión
+            Fail(DisconnectReason.VersionMismatch, now);
+            return;
         }
 
         _waitingChallenge = false;

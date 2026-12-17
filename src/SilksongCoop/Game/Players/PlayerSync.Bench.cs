@@ -48,7 +48,7 @@ internal sealed partial class PlayerSync {
 
     /// <summary>
     /// A qué distancia del centro del banco una compañera de pie hace que la sentada le deje sitio (antes de que se
-    /// siente, y no después: pedido del usuario el 02/12/2026). Si se aleja sin sentarse, la sentada vuelve al centro.
+    /// siente, y no después). Si se aleja sin sentarse, la sentada vuelve al centro.
     /// </summary>
     private const float ApproachReach = 1.6f;
 

@@ -133,7 +133,10 @@ internal sealed partial class RoomRecheck {
         }
 
         // Mientras se recorre la sala las listas están a medias: el cambio espera en la cola igual
-        if (_scene.Length == 0 || _scanStage == 0 && !_toggles.ContainsKey(field) && !_startReaders.ContainsKey(field)) {
+        // Las palancas de atajo que guardan en un dato del mundo (playerDataBool) no están en esas listas: antes su cambio se
+        // descartaba aquí y la palanca no se abría hasta volver a entrar en la sala
+        if (_scene.Length == 0 || _scanStage == 0 && !_toggles.ContainsKey(field) && !_startReaders.ContainsKey(field) &&
+            !HasLeverFor(field)) {
             return;
         }
 
@@ -550,17 +553,37 @@ internal sealed partial class RoomRecheck {
     private readonly List<Lever> _levers = new();
     private int _leversFrame = -1;
 
+    /// <summary>Las palancas de la sala, buscadas una vez por cuadro: llegan varios campos cambiados juntos.</summary>
+    private void RefreshLevers() {
+        if (_leversFrame != Time.frameCount) {
+            _leversFrame = Time.frameCount;
+            RoomIndex.Active(_levers);
+        }
+    }
+
+    /// <summary>Si alguna palanca de la sala guarda en ese dato de PlayerData.</summary>
+    private bool HasLeverFor(string field) {
+        if (LeverPlayerDataBool == null) {
+            return false;
+        }
+
+        RefreshLevers();
+        foreach (var lever in _levers) {
+            if (lever != null && LeverPlayerDataBool.GetValue(lever) as string == field) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void RecheckLevers(string field) {
         var pd = PlayerData.instance;
         if (pd == null || LeverPlayerDataBool == null) {
             return;
         }
 
-        // Las palancas de la sala, buscadas una vez por cuadro: llegan varios campos cambiados juntos
-        if (_leversFrame != Time.frameCount) {
-            _leversFrame = Time.frameCount;
-            RoomIndex.Active(_levers);
-        }
+        RefreshLevers();
 
         foreach (var lever in _levers) {
             try {
@@ -642,7 +665,6 @@ internal sealed partial class RoomRecheck {
                 fsm.SetState(opening);
                 // Y sin su aviso, como al pagar («Return Control» lo apaga, y aquí se salta): la de Bellway seguía ofreciendo
                 // «Inspeccionar» encima del poste, tapaba la llamada a la Bestia Campana y volvía a pedir el peaje
-                // (reporte del 14/12)
                 var prompt = fsm.GetComponent<InteractableBase>();
                 if (prompt != null) {
                     prompt.Deactivate(false);

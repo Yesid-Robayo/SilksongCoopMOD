@@ -86,8 +86,8 @@ internal sealed partial class EnemySync {
     private const float HandoverSnapDistance = 4f;
 
     /// <summary>
-    /// Lo que tiene que durar esa ventaja para cambiar. Eran 5 s: el usuario subía a una plataforma y el enemigo lo seguía
-    /// buscando a él con su amigo al lado (07/12). El margen de <see cref="SwitchMargin"/> evita que vaya y venga.
+    /// Lo que tiene que durar esa ventaja para cambiar. Eran 5 s: un jugador subía a una plataforma y el enemigo lo seguía
+    /// buscando a él con su compañero al lado. El margen de <see cref="SwitchMargin"/> evita que vaya y venga.
     /// </summary>
     private const float SwitchSeconds = 1.5f;
 
@@ -888,6 +888,7 @@ internal sealed partial class EnemySync {
                 }
 
                 _scanned = true;
+                PromoteEarlySharedFinal();
                 ScheduleLocalLayouts();
                 try {
                     RequestFightState();
@@ -2285,6 +2286,14 @@ internal sealed partial class EnemySync {
 
         var previous = enemy.Controller;
         enemy.Controller = controller;
+        if (InSharedFinal(enemy)) {
+            // A mitad del final con parry cada PC sigue la escena con su Hornet: un reparto desde fuera (el dueño de la sala
+            // que no entró, caído o recién llegado) la congelaba al volverlo marioneta. Se anota quién lo mueve y se aplica al
+            // resolverse: si falla, la marioneta vuelve a ese; si sale bien, el jefe muere
+            Log.Info($"{enemy.Root.name}: lo moverá el PC de {controller} cuando acabe el final compartido");
+            return;
+        }
+
         var me = _session.LocalId;
         if (controller != me) {
             // Una espera de traspaso vieja (le tocó y enseguida pasó a otro): sin borrarla, este PC lo tomaba igual al
@@ -2771,7 +2780,7 @@ internal sealed partial class EnemySync {
         // Nadie en pie en la sala (caídos o con la pausa): no se reparte, pero lo que movía alguien que ya no está en la sala
         // lo toma el dueño de la sala. Antes no se hacía nada: un enemigo del que se fue seguía apuntado a él, y al volver
         // ese PC lo creía del dueño de la sala; cada uno lo veía como marioneta del otro y nadie lo movía ni podía matarlo
-        // (arena de Ant_05b con el invitado caído y el anfitrión saliendo y entrando, reporte del 14/12)
+        // (arena de Ant_05b con el invitado caído y el anfitrión saliendo y entrando)
         var nobodyUp = _candidates.Count == 0;
         var resendAll = now >= _nextControlResend;
         if (resendAll) {

@@ -163,6 +163,15 @@ internal static class SceneTravel {
         }
 
         gm.FadeSceneIn();
+        // Se llega de pie y con el mando (el viaje no se hace caída, atrapada ni sentada): si venía cinemática o sin
+        // gravedad de algo que el viaje cortó a medias (la reaparición en el banco al entrar al mundo), así se quedaba,
+        // flotando y moviéndose de lado sin caer, hasta en las salas siguientes
+        if (body != null && (body.isKinematic || body.gravityScale <= 0f)) {
+            Log.Info($"Al llegar, Hornet venía {(body.isKinematic ? "cinemática" : "sin gravedad")}: vuelve la física normal");
+            body.isKinematic = false;
+            hero.AffectedByGravity(true);
+        }
+
         hero.RegainControl();
         hero.SetHazardRespawn(position, hero.cState.facingRight);
         Log.Info($"Llegada a {gm.sceneName} ({position.x:0.0}, {position.y:0.0})");

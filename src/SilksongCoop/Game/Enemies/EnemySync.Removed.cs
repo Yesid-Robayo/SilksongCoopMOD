@@ -12,7 +12,7 @@ namespace SilksongCoop.Game.Enemies;
 /// Enemigos que se borran solos sin morir. Al empezar la arena de Ant_05b, el Bone Hunter Child del campamento
 /// («Camp Leaver») se mete bajo tierra y su FSM lo destruye (acción <c>DestroySelf</c>). Eso solo pasa en el PC que lo
 /// mueve: en los demás la marioneta, con la FSM apagada, se quedaba dormida en el suelo, y si luego la tomaba otro PC
-/// peleaba sin poder morir (su vida era 9 999 999). Reporte del 14/12.
+/// peleaba sin poder morir (su vida era 9 999 999).
 /// <list type="bullet">
 /// <item>En el PC que lo mueve, al entrar en <c>DestroySelf</c> sobre el objeto con su <c>HealthManager</c>, se avisa a la
 /// sala (<see cref="EnemyFrame.RoomEventKind.Removed"/>) y queda apuntado como muerto.</item>

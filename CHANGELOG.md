@@ -2,6 +2,79 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.72.0 (2026-12-17)
+
+- **New: host option "Share items".** Whatever one player picks up from the ground or gets from a character (gifts,
+  crests, upgrades), the others get too, with a notice saying who got it. It's off by default. Quest rewards work as
+  before and are never given twice. Things each player has in their own world (an item on the ground, a mossberry)
+  give one to each player: whoever already took their own from that spot doesn't get another, and whoever receives it
+  won't find it there anymore.
+- **Fixed: items on the ground ran out for everyone.** What one player picked up disappeared for the others, who never
+  got it. Now each player picks up their own. In an older game, what was already picked up stays picked up.
+- **Fixed: Eva's shrine broke for everyone.** Once one player finished their upgrades, the others could no longer
+  upgrade their Hunter crest or earn the extra slots. Now each player finishes their own. In an older game it stays as
+  it was, so nobody loses an upgrade they already made.
+- **Fixed: some purchases and mementos were for one player only.** The mask shard in the Enclave shop disappeared for
+  everyone once one player bought it, and only the first player got the bay boatman's and the Crawfather's mementos. Now
+  each player gets their own.
+- **Fixed: gathering wishes could become impossible to turn in.** If the items for a group wish (like Pollip Hearts or
+  craftmetal) were split between players, nobody reached the amount needed. Now everyone's items count: whoever turns it
+  in uses their own first and the rest comes from their partners, with a notice saying how many were used from whom.
+- **Fixed: Pollip flowers ran out for everyone.** What one player broke disappeared for the others. Now each player
+  breaks and collects their own flowers. In older saves they come back for guests.
+- **Changed: the witch's curse and its cure are per player.** Each player accepts the curse, lives through it and gets
+  cured by the Belltown doctor with their own pins, receiving their own Witch crest when cured. Before, whoever got
+  cursed after someone else was cured had no cure left. The others just get a notice.
+- **Fixed: kicking someone also locked out other players.** Kicking banned the name, so nobody else with that name (like
+  "Hornet") could join, and the kicked player could come back under another name. Now their character is banned, until
+  the host closes the session.
+- **Fixed: a guest could get stuck in the old room** after changing rooms many times in a row. The change now goes through
+  as soon as it can.
+- **Fixed: the partner froze** with many pieces on screen at once (projectiles, effects).
+- **Fixed: joining through a Steam invite from the title screen** left the guest on the title, without the waiting room.
+- **Fixed: loot from enemies killed by a partner** could fail to appear when entering that room, in rooms made of
+  several parts.
+- **Fixed: several issues when reviving a downed partner:**
+  - a bind right after reviving someone didn't heal and used silk;
+  - with the Multibinder, a bind to revive someone who was no longer down healed for free;
+  - with high latency, reviving someone could be free;
+  - taking a lethal hit while reviving someone was a real death, even when the partner was already back up;
+  - silk was lost if the downed player left the session while being revived.
+- **Fixed: Moss Mother didn't come back after the party was defeated.** When fighting her again (after anyone had died
+  to her once), the arena closed but she never came out: only leaves fell, and nobody could hurt anyone. Now she comes
+  out as usual.
+- **Fixed: the Phantom's parry ending could still fail.** If a player went down or paused just as it started, or was
+  still entering the room, the ending failed for everyone and the fight went on. Now it goes ahead with whoever can
+  parry, and whoever was entering the room joins it as soon as they arrive.
+- **Fixed: missing a boss's skill for good.** The Phantom (Cross Stitch) and the Widow (Needolin) are beaten only once
+  for the whole world. Whoever was down at the finishing blow, or wasn't playing, never got the skill. Now they learn it
+  as soon as they have control again, with a notice.
+- **Fixed: a guest floated after joining again.** After the host closed and reopened the world, the guest could arrive
+  without gravity and float in every room.
+- **Fixed: tilting platforms ignored your partner** after the host closed and reopened the world in the same room.
+- **Fixed: a group capture pulled you out of a conversation.** If a partner got captured while you were talking, sitting
+  on a bench or in a cutscene, you were taken away in the middle of it. Now you go as soon as you're free.
+- **Fixed: a guest could lose their latest progress.** If the host couldn't save the guest's character, the guest still
+  deleted their local copy. Now they keep it until the host confirms it's saved.
+- **Fixed: a wish accepted again went back to "completed".** When a repeatable wish was accepted a second time, your
+  partner's older copy marked it completed again, and the second round couldn't be done.
+- **Improved: receiving quest changes no longer causes a small stutter.**
+- **Fixed: shortcut levers opened by a partner** didn't open for you until you came back to the room.
+- **Fixed: smaller issues:**
+  - one message the host couldn't read stopped the messages to the other players;
+  - closing the session right after a disconnect could throw an error;
+  - a partner's skin could get lost when the connection was busy for a while;
+  - rising lava could take its height from the wrong player;
+  - reviving on the sea island ignored the sea level;
+  - the dust maze could change other random things in the room;
+  - some things a boss creates during its attacks could show up twice for your partner;
+  - some of your partner's moves could look wrong after they had played in another room;
+  - after choosing "It's mine" in a character's backups, the list didn't show the new backup or let you undo;
+  - if the room closed while the host was in the waiting room, the host ended up on the Join page;
+  - with a gamepad, the menu could lose the selection after changing page;
+  - leaving right after choosing your skin could leave your HUD with the game's look the next time;
+  - a partner's old skin stayed in memory if they changed it while yours was loading.
+
 ## 0.71.0 (2026-12-16)
 
 - **Fixed: players who went down high up couldn't be revived.** If someone went down in the air and their body fell to

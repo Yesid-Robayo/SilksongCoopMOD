@@ -24,7 +24,7 @@ internal sealed partial class EnemySync {
     /// <summary>
     /// Vida que el juego pone para que algo no se pueda matar: no es un jefe. El Bone Hunter Child que huye del campamento al
     /// empezar la arena de Ant_05b tiene 30 000 000 y su FSM se pone 9 999 999 en «Camp Leaver»; contado como jefe, al
-    /// quedárselo otro PC sin traspaso se le hacía seguir desde «Idle» y peleaba sin poder morir (reporte del 14/12).
+    /// quedárselo otro PC sin traspaso se le hacía seguir desde «Idle» y peleaba sin poder morir.
     /// </summary>
     private const int UnkillableHp = 1_000_000;
 

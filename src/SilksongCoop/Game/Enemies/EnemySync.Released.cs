@@ -13,7 +13,7 @@ namespace SilksongCoop.Game.Enemies;
 /// Piezas con FSM propia que un enemigo lleva dentro y suelta: la baya de musgo del Aspid Collector (Bone_05b y otras salas
 /// del musgo) y la pulga que rescata. Su FSM, al morir (estado «Die») o al oír la aguja («Sing Berry»), enciende su hija
 /// «Mossberry Pickup» y la suelta en la sala (<c>SetParent</c> sin padre). En la marioneta esa FSM está apagada: la baya
-/// no salía, y al morir se destruía con el enemigo. El compañero no veía la baya ni podía cogerla (reporte del 14/12).
+/// no salía, y al morir se destruía con el enemigo. El compañero no veía la baya ni podía cogerla.
 /// <list type="bullet">
 /// <item>En el PC que lo mueve, cuando su FSM suelta una pieza suya con FSM propia, se avisa a la sala al cuadro siguiente
 /// (<see cref="EnemyFrame.RoomEventKind.Released"/>): su ruta dentro del enemigo, dónde quedó y si quedó encendida (la

@@ -68,6 +68,7 @@ internal sealed class CaptureSync {
     private string _pendingScene;
     private string _pendingBy;
     private float _pendingUntil;
+    private bool _pendingWaitLogged;
 
     // Diagnóstico
     private int _sent;
@@ -181,6 +182,7 @@ internal sealed class CaptureSync {
 
         _pendingScene = scene;
         _pendingBy = name;
+        _pendingWaitLogged = false;
         _pendingUntil = UnityEngine.Time.unscaledTime + PendingSeconds;
         Log.Info($"Atraparon a {from.Id} en {scene}: captura en grupo, Hornet va también");
         Notice.Info(Lang.F("Se llevaron a {0} a la Losa: tú también vas", "{0} was taken to the Slab: you're going too", name), 6f);
@@ -350,6 +352,18 @@ internal sealed class CaptureSync {
 
         if (AlreadyCaught()) {
             _pendingScene = null;
+            return;
+        }
+
+        // En una charla, una escena o sentada en un banco, Hornet no tiene el mando: se espera a que lo recupere (como al
+        // devolver el equipo) para no cortarle la conversación a medias
+        var hero = HeroController.instance;
+        if (hero == null || hero.controlReqlinquished || World.BenchSeat.LocalSitting()) {
+            if (!_pendingWaitLogged) {
+                _pendingWaitLogged = true;
+                Log.Info("Captura en grupo: Hornet no tiene el mando (charla, escena o banco); va en cuanto lo recupere");
+            }
+
             return;
         }
 

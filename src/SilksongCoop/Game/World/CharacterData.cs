@@ -65,6 +65,9 @@ internal static class CharacterData {
         "JournalPaneHasNew", "UnlockedExtraBlueSlot", "UnlockedExtraYellowSlot", "completedMemory_reaper",
         "completedMemory_wanderer", "completedMemory_beast", "completedMemory_witch", "completedMemory_toolmaster",
         "completedMemory_shaman",
+        // La mejora final de Eva (recarga la seda en los bancos). Del mundo, al terminarla uno el santuario quedaba roto para
+        // todos y el otro ya no podía mejorar su blasón del Cazador ni ganar sus ranuras extra
+        "HasBoundCrestUpgrader",
         // Sea of Sorrow: el blasón del marinero (su recuerdo y su mejora) y la caña con sus cebos
         "completedMemory_seafarer", "upgradedSeafarerCrest", "LinecasterToolState", "hasLavaLure", "HasLocketLure"
     };
@@ -78,7 +81,10 @@ internal static class CharacterData {
         // (SharedUniqueItems). Con ellos por jugador, el corazón que el anfitrión ya tenía seguía en el suelo del invitado
         "CollectedMementoGrey", "CollectedMementoSprintmaster", "gotPickledRoachEgg",
         "GotGourmandReward", "tookRestroomRosaries", "tookGreymoor17Spool", "pilgrimQuestSpoolCollected",
-        "CollectedToolMetal"
+        "CollectedToolMetal",
+        // Recuerdos que se ganan una vez: el del barquero de Bay_01 (su premio especial de la carrera) y el del Padre Cuervo
+        // (Room_CrowCourt_02). Del mundo, el segundo ya no recibía el suyo
+        "BoatbugGaveGameReward", "PickedUpCrowMemento"
     };
 
     /// <summary>Compras en las tiendas: cada jugador compra lo suyo (las tiendas personales).</summary>
@@ -89,7 +95,9 @@ internal static class CharacterData {
         "PurchasedBonebottomFaithToken", "PurchasedPilgrimsRestMemoryLocket", "PurchasedBelltownShellFragment",
         "PurchasedBelltownMemoryLocket", "purchasedGrindleSimpleKey", "purchasedGrindleMemoryLocket",
         "PurchasedArchitectKey", "MerchantEnclaveWardKey", "MerchantEnclaveSimpleKey", "MerchantEnclaveToolMetal",
-        "PurchasedBayMemoryLocket", "PurchasedBaySimpleKey", "PurchasedBayTreasureTracker"
+        "PurchasedBayMemoryLocket", "PurchasedBaySimpleKey", "PurchasedBayTreasureTracker",
+        // El fragmento de máscara de la tienda del Enclave: del mundo, al comprarlo uno desaparecía de la tienda del otro
+        "MerchantEnclaveShellFragment"
     };
 
     /// <summary>
@@ -142,12 +150,36 @@ internal static class CharacterData {
     /// <summary>
     /// Principios de nombre de los objetos de sala que cada jugador recoge por su cuenta (lo que recoge uno no desaparece
     /// para el otro): los fragmentos de máscara («Heart Piece», «Heart Piece (1)») y de carrete («Silk Spool»), medidos en
-    /// los datos de sala del juego. Lo que da cada uno (vida, seda) ya es del personaje.
+    /// los datos de sala del juego. Lo que da cada uno (vida, seda) ya es del personaje. También las flores de Pollip de
+    /// Shellwood: la flor y el néctar que suelta comparten el id «Nectar Pickup», y cada uno junta sus seis corazones para el
+    /// deseo (si no, lo que rompía uno se acababa para el otro y ninguno llegaba a seis).
     /// </summary>
-    private static readonly string[] IndividualItemPrefixes = { "Heart Piece", "Silk Spool" };
+    private static readonly string[] IndividualItemPrefixes = { "Heart Piece", "Silk Spool", "Nectar Pickup" };
 
     /// <summary>Los objetos individuales que recogió el personaje («sala|id»).</summary>
     private const string ItemsProperty = "_items";
+
+    /// <summary>
+    /// Versión de las reglas de objetos individuales con la que se guardó el personaje. Sin ella (o menor que
+    /// <see cref="ItemRules"/>) es de antes de que algunos objetos pasaran a ser individuales: lo que el mundo ya tenía
+    /// recogido de esos se le cuenta como suyo una vez, para que no le vuelvan a aparecer.
+    /// </summary>
+    private const string ItemRulesProperty = "_itemRules";
+
+    /// <summary>
+    /// 1: solo los prefijos de <see cref="IndividualItemPrefixes"/>. 2: también lo de <see cref="IndividualPickups"/> (los
+    /// objetos del suelo y los regalos de FSM que el mundo daba por recogidos para todos en cuanto los cogía uno).
+    /// </summary>
+    private const int ItemRules = 2;
+
+    /// <summary>
+    /// Campos que pasaron del mundo al personaje con las reglas 2. Un personaje de antes no los tiene, y con el valor de
+    /// partida nueva perdía lo que ya había hecho (la mejora final de Eva) o podía comprar dos veces (la máscara del
+    /// Enclave): se queda con el valor que tenía el mundo, porque no se sabe quién lo hizo.
+    /// </summary>
+    private static readonly string[] Rules2Fields = {
+        "HasBoundCrestUpgrader", "MerchantEnclaveShellFragment", "BoatbugGaveGameReward", "PickedUpCrowMemento"
+    };
 
     /// <summary>Propiedad del JSON del personaje con sus misiones propias (<see cref="IndividualQuests"/>).</summary>
     private const string QuestsProperty = "_quests";
@@ -160,7 +192,8 @@ internal static class CharacterData {
 
     private const int MaxQuestNames = 500;
 
-    private const int MaxIndividualItems = 400;
+    // Con los objetos del suelo individuales (reglas 2) son unos 250 en todo el juego: el tope deja margen de sobra
+    private const int MaxIndividualItems = 2000;
 
     /// <summary>Campos que se toman del host para un personaje nuevo: empieza donde reaparece el host.</summary>
     private static readonly string[] FromHostForNew = {
@@ -211,7 +244,11 @@ internal static class CharacterData {
     public static bool IsCharacterField(string name) => Fields.ContainsKey(name);
 
     /// <summary>Si un objeto de sala lo recoge cada jugador por su cuenta (no se comparte).</summary>
-    public static bool IsIndividualItem(string id) {
+    public static bool IsIndividualItem(string scene, string id) =>
+        IsIndividualInRules1(id) || IndividualPickups.Contains(scene, id);
+
+    /// <summary>Si un objeto de sala ya era individual en las reglas 1 (por su prefijo).</summary>
+    private static bool IsIndividualInRules1(string id) {
         if (string.IsNullOrEmpty(id)) {
             return false;
         }
@@ -330,6 +367,7 @@ internal static class CharacterData {
 
         data[MapProperty] = map;
         data[ItemsProperty] = new JArray(IndividualItemsTaken().Cast<object>().ToArray());
+        data[ItemRulesProperty] = ItemRules;
         var quests = IndividualQuests.DataType != null
             ? typeof(PlayerData).GetField(IndividualQuests.Field)?.GetValue(playerData)
             : null;
@@ -372,13 +410,15 @@ internal static class CharacterData {
         if (worldJson["sceneData"]?["persistentBools"]?["serializedList"] is JArray list) {
             foreach (var token in list) {
                 if (token is JObject entry && entry["ID"]?.Type == JTokenType.String && entry["SceneName"]?.Type == JTokenType.String &&
-                    IsTrue(entry, "Value") && !IsTrue(entry, "IsSemiPersistent") && IsIndividualItem((string) entry["ID"])) {
+                    IsTrue(entry, "Value") && !IsTrue(entry, "IsSemiPersistent") &&
+                    IsIndividualItem((string) entry["SceneName"], (string) entry["ID"])) {
                     taken.Add((string) entry["SceneName"] + "|" + (string) entry["ID"]);
                 }
             }
         }
 
         data[ItemsProperty] = CleanItemList(taken);
+        data[ItemRulesProperty] = ItemRules;
         data[QuestsProperty] = IndividualQuests.Clean(IndividualQuests.Extract(playerJson[IndividualQuests.Field]));
         data[QuestsDoneProperty] = CompletedGroupQuests(playerJson[IndividualQuests.Field]);
         return data;
@@ -453,12 +493,18 @@ internal static class CharacterData {
     public static float PlayTimeOf(JObject character) =>
         character?["playTime"] is JValue { Type: JTokenType.Float or JTokenType.Integer } value ? (float) value : 0f;
 
+    /// <summary>Versión de las reglas de objetos individuales del personaje (1 si no la lleva o no es válida).</summary>
+    private static int RulesOf(JObject character) =>
+        character?[ItemRulesProperty] is JValue { Type: JTokenType.Integer } value && (long) value >= 1
+            ? (int) Math.Min((long) value, ItemRules)
+            : 1;
+
     /// <summary>Los objetos individuales recogidos en esta partida («sala|id»), de los datos de sala.</summary>
     private static List<string> IndividualItemsTaken() {
         var taken = new List<string>();
         var scenes = SceneData.instance;
         scenes?.PersistentBools.Mutate(item => {
-            if (item.Value && !item.IsSemiPersistent && IsIndividualItem(item.ID) && taken.Count < MaxIndividualItems) {
+            if (item.Value && !item.IsSemiPersistent && IsIndividualItem(item.SceneName, item.ID) && taken.Count < MaxIndividualItems) {
                 taken.Add(item.SceneName + "|" + item.ID);
             }
         });
@@ -479,7 +525,8 @@ internal static class CharacterData {
             }
 
             var bar = text.IndexOf('|');
-            if (bar > 0 && bar < text.Length - 1 && IsIndividualItem(text.Substring(bar + 1)) && seen.Add(text)) {
+            if (bar > 0 && bar < text.Length - 1 && IsIndividualItem(text.Substring(0, bar), text.Substring(bar + 1)) &&
+                seen.Add(text)) {
                 clean.Add(text);
             }
         }
@@ -546,6 +593,7 @@ internal static class CharacterData {
         // anfitrión, y copiarlos daba por recogidos al nuevo los fragmentos de máscara y de carrete que ya tenía el
         // anfitrión: nunca podía conseguirlos
         data[ItemsProperty] = new JArray();
+        data[ItemRulesProperty] = ItemRules;
         if (host != null) {
             foreach (var name in FromHostForNew) {
                 if (Fields.TryGetValue(name, out var field)) {
@@ -847,6 +895,11 @@ internal static class CharacterData {
             clean[ItemsProperty] = CleanItemList(character[ItemsProperty]);
         }
 
+        var rules = RulesOf(character);
+        if (rules > 1) {
+            clean[ItemRulesProperty] = rules;
+        }
+
         if (character[QuestsProperty] != null) {
             clean[QuestsProperty] = IndividualQuests.Clean(character[QuestsProperty]);
         }
@@ -872,11 +925,32 @@ internal static class CharacterData {
             return;
         }
 
+        var oldRules = RulesOf(character) < ItemRules;
+        var worldValues = oldRules ? new JToken[Rules2Fields.Length] : null;
+        if (oldRules) {
+            for (var i = 0; i < Rules2Fields.Length; i++) {
+                worldValues[i] = character[Rules2Fields[i]] == null ? playerJson[Rules2Fields[i]]?.DeepClone() : null;
+            }
+        }
+
         if (defaults != null && character != defaults) {
             ApplyFields(playerJson, defaults, keepNulls: false);
         }
 
         ApplyFields(playerJson, character, keepNulls: false);
+        if (oldRules) {
+            var kept = 0;
+            for (var i = 0; i < Rules2Fields.Length; i++) {
+                if (worldValues[i] != null) {
+                    playerJson[Rules2Fields[i]] = worldValues[i];
+                    kept++;
+                }
+            }
+
+            if (kept > 0) {
+                Log.Info($"Personaje de antes de las reglas {ItemRules}: se queda con el valor del mundo en {kept} campos nuevos");
+            }
+        }
         if (!sharedMap && character[MapProperty] is JObject map) {
             foreach (var name in MapLists) {
                 playerJson[name] = CleanMapList(map[name]);
@@ -904,14 +978,42 @@ internal static class CharacterData {
             return;
         }
 
+        // Un personaje de reglas anteriores se queda con lo que el mundo ya tenía recogido de los objetos que se hicieron
+        // individuales después: no se sabe quién los cogió, y quitárselos los hacía salir otra vez a quien ya los tenía
+        var oldRules = RulesOf(character) < ItemRules;
+        var inherited = 0;
+        var own = new HashSet<string>(StringComparer.Ordinal);
         for (var i = list.Count - 1; i >= 0; i--) {
-            if (list[i] is JObject entry && entry["ID"]?.Type == JTokenType.String && IsIndividualItem((string) entry["ID"])) {
-                list.RemoveAt(i);
+            if (list[i] is not JObject entry || entry["ID"]?.Type != JTokenType.String) {
+                continue;
             }
+
+            var id = (string) entry["ID"];
+            var scene = entry["SceneName"]?.Type == JTokenType.String ? (string) entry["SceneName"] : null;
+            if (!IsIndividualItem(scene, id)) {
+                continue;
+            }
+
+            if (oldRules && !IsIndividualInRules1(id) && IsTrue(entry, "Value") && !IsTrue(entry, "IsSemiPersistent") &&
+                own.Count < MaxIndividualItems && own.Add(scene + "|" + id)) {
+                inherited++;
+                continue;
+            }
+
+            list.RemoveAt(i);
+        }
+
+        if (inherited > 0) {
+            Log.Info($"Objetos individuales: el personaje es de antes de las reglas {ItemRules}; se queda con {inherited} " +
+                     "recogidos que ya tenía el mundo");
         }
 
         foreach (var token in CleanItemList(items)) {
             var text = (string) token;
+            if (!own.Add(text)) {
+                continue;
+            }
+
             var bar = text.IndexOf('|');
             list.Add(new JObject {
                 ["SceneName"] = text.Substring(0, bar), ["ID"] = text.Substring(bar + 1), ["Value"] = true, ["Mutator"] = 0

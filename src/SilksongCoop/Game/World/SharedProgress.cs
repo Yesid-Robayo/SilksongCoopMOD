@@ -323,6 +323,10 @@ internal sealed partial class SharedProgress {
                 return;
             }
 
+            if (name == IndividualQuests.Field) {
+                json = QuestVersions.Attach(json);
+            }
+
             session.SendLargeTo(target, LargeField, GzipText.Compress(name + "\n" + json));
             Log.Info($"Mundo: {name} distinto en el jugador {target.Id}; se le manda el del anfitrión ({json.Length} caracteres)");
             return;
@@ -398,6 +402,8 @@ internal sealed partial class SharedProgress {
         _snapshotOwner = null;
         _pending.Clear();
         _pendingJson.Clear();
+        _rereadJson = -1;
+        QuestVersions.Reset();
         _hooked = this;
     }
 
@@ -412,6 +418,8 @@ internal sealed partial class SharedProgress {
         _snapshotOwner = null;
         _pending.Clear();
         _pendingJson.Clear();
+        _rereadJson = -1;
+        QuestVersions.Reset();
         if (_hooked == this) {
             _hooked = null;
         }
@@ -472,6 +480,10 @@ internal sealed partial class SharedProgress {
             return;
         }
 
+        if (_rereadJson >= 0) {
+            Reread(playerData);
+        }
+
         var now = Time.unscaledTime;
         if (now >= _nextDiff) {
             _nextDiff = now + DiffInterval;
@@ -529,6 +541,7 @@ internal sealed partial class SharedProgress {
         _texts = new string[TextFields.Length];
         _sets = new HashSet<string>[SetFields.Length];
         _jsons = new string[JsonFields.Length];
+        _rereadJson = -1;
         for (var i = 0; i < BoolGetters.Length; i++) {
             _bools[i] = BoolGetters[i](playerData);
         }
@@ -682,10 +695,49 @@ internal sealed partial class SharedProgress {
     private double _jsonRoundMs;
     private double _jsonWorstMs;
 
+    /// <summary>Campo con clase recibido y puesto que falta releer (-1: ninguno), y si hay que devolverlo unido.</summary>
+    private int _rereadJson = -1;
+
+    private bool _rereadResend;
+
+    /// <summary>
+    /// Relee el campo recibido en el cuadro anterior. Con las misiones, un cambio de aquí en ese cuadro sube su versión y se
+    /// envía junto con la unión.
+    /// </summary>
+    private void Reread(PlayerData playerData) {
+        var index = _rereadJson;
+        _rereadJson = -1;
+        if (index < 0 || index >= _jsons.Length) {
+            return;
+        }
+
+        var name = JsonFields[index].Name;
+        var json = ToJson(JsonFields[index].GetValue(playerData));
+        if (json == null) {
+            return;
+        }
+
+        _jsons[index] = json;
+        var changedHere = name == IndividualQuests.Field && QuestVersions.NoteLocal(null, JToken.Parse(json));
+        if (_rereadResend || changedHere) {
+            Log.Info($"Mundo: {name} unido con lo de este PC, se devuelve para que todos coincidan");
+            SendJson(name, json, null);
+        }
+    }
+
     private void DiffJsonField(PlayerData playerData, int i) {
+        if (i == _rereadJson) {
+            Reread(playerData);
+            return;
+        }
+
         var json = ToJson(JsonFields[i].GetValue(playerData));
         if (json == null || json == _jsons[i]) {
             return;
+        }
+
+        if (JsonFields[i].Name == IndividualQuests.Field) {
+            QuestVersions.NoteLocal(_jsons[i], JToken.Parse(json));
         }
 
         _jsons[i] = json;
@@ -983,9 +1035,14 @@ internal sealed partial class SharedProgress {
     // Datos con clase (canal de mensajes grandes)
     // =====================================================================================================
 
-    private void SendJson(string field, string json, SessionPlayer except) {
+    private void SendJson(string field, string json, SessionPlayer except, bool relay = false) {
         if (_session == null || !_session.CanSend) {
             return;
+        }
+
+        // Las misiones van con su versión de esta sesión; lo que se reenvía de otro ya lleva la suya
+        if (!relay && field == IndividualQuests.Field) {
+            json = QuestVersions.Attach(json);
         }
 
         var data = GzipText.Compress(field + "\n" + json);
@@ -1037,7 +1094,7 @@ internal sealed partial class SharedProgress {
                 return;
             }
 
-            SendJson(field, json, from);
+            SendJson(field, json, from, relay: true);
         }
 
         if (_active && PlayerData.instance == _snapshotOwner) {
@@ -1065,25 +1122,36 @@ internal sealed partial class SharedProgress {
         }
 
         var field = JsonFields[index];
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var versionsMs = 0.0;
         try {
             var token = JToken.Parse(json);
             var current = field.GetValue(playerData);
             var resendMerged = false;
             if (fieldName == IndividualQuests.Field) {
+                var versions = QuestVersions.Detach(token);
                 // Las de cada jugador vienen quitadas: se conservan las de este PC
                 var own = new JArray();
                 if (current != null) {
                     var currentToken = JToken.FromObject(current, CharacterData.Serializer);
                     own = IndividualQuests.Extract(currentToken);
                     IndividualQuests.Strip(currentToken);
+                    // Un cambio de aquí que la ronda de comparación aún no vio (el aviso llegó en ese segundo) sube su
+                    // versión antes de unir: si no, la copia del otro lo pisaría con la unión de la misma versión
+                    var versionsStart = watch.Elapsed.TotalMilliseconds;
+                    QuestVersions.NoteLocal(index < _jsons.Length ? _jsons[index] : null, currentToken);
+                    versionsMs = watch.Elapsed.TotalMilliseconds - versionsStart;
                     // Las del grupo se unen misión por misión: si dos avanzan misiones distintas a la vez, no gana el último
                     // en llegar. Si el resultado trae algo que el otro no sabía, se le devuelve para que converjan (solo
                     // cuando cambió: la unión no cambia al repetirse, así que no hay bucle)
                     IndividualQuests.Strip(token);
-                    var merged = IndividualQuests.MergeGroup(currentToken, token);
+                    var merged = IndividualQuests.MergeGroup(currentToken, token, versions);
                     resendMerged = !JToken.DeepEquals(merged, token);
                     token = merged;
                 }
+
+                QuestVersions.Adopt(versions);
+                QuestVersions.Remember(token);
 
                 IndividualQuests.Put(token, own);
             }
@@ -1095,22 +1163,35 @@ internal sealed partial class SharedProgress {
                 field.SetValue(playerData, token.ToObject(field.FieldType, CharacterData.Serializer));
             }
 
-            _jsons[index] = ToJson(field.GetValue(playerData));
-            Log.Info($"Mundo: {fieldName} recibido ({json.Length} caracteres)");
-            if (resendMerged && _jsons[index] != null) {
-                Log.Info($"Mundo: {fieldName} unido con lo de este PC, se devuelve para que todos coincidan");
-                SendJson(fieldName, _jsons[index], null);
+            if (fieldName == IndividualQuests.Field) {
+                // Releer las misiones (~1,5 ms) va al cuadro siguiente: con lo de antes, recibirlas eran 6–9 ms en un cuadro
+                _rereadJson = index;
+                _rereadResend = resendMerged;
+            } else {
+                _jsons[index] = ToJson(field.GetValue(playerData));
+                if (resendMerged && _jsons[index] != null) {
+                    SendJson(fieldName, _jsons[index], null);
+                }
             }
+
+            Log.Info($"Mundo: {fieldName} recibido ({json.Length} caracteres, {watch.Elapsed.TotalMilliseconds:0.0} ms" +
+                     (versionsMs > 0 ? $", versiones {versionsMs:0.0} ms" : "") + ")");
         } catch (Exception e) {
             Log.Warn($"Mundo: no se pudo poner {fieldName} recibido ({e.GetType().Name}: {e.Message})");
         }
     }
 
     /// <summary>
-    /// Borra las misiones de cada jugador que este personaje tiene terminadas sin su habilidad (las entregó un compañero
-    /// con una versión anterior, cuando eran del grupo): así su NPC se la vuelve a ofrecer. Devuelve cuántas.
+    /// Pone las misiones de cada jugador de acuerdo con lo que tiene este personaje (<see cref="IndividualQuests.Proofs"/>):
+    /// <list type="bullet">
+    /// <item>terminadas sin lo que dan (las entregó un compañero con una versión anterior, cuando eran del grupo): vuelven a
+    /// estar aceptadas, o sin empezar, para que su NPC se las ofrezca o espere la entrega de este jugador;</item>
+    /// <item>la maldición y su cura sin terminar pero con lo que dan (un personaje de antes al que el grupo maldijo o curó):
+    /// terminadas, para que la bruja no vuelva a aparecer a quien ya pasó por ella.</item>
+    /// </list>
+    /// Devuelve cuántas cambiaron.
     /// </summary>
-    public static int DropQuestsWithoutAbility() {
+    public static int FixIndividualQuests() {
         var playerData = PlayerData.instance;
         var quests = playerData?.QuestCompletionData;
         if (quests == null) {
@@ -1118,27 +1199,39 @@ internal sealed partial class SharedProgress {
         }
 
         var dropped = new List<string>();
+        var done = new List<string>();
         try {
-            foreach (var pair in IndividualQuests.Abilities) {
-                var ability = typeof(PlayerData).GetField(pair.Value, BindingFlags.Public | BindingFlags.Instance);
-                if (ability == null || ability.GetValue(playerData) is not false || !quests.GetData(pair.Key).IsCompleted) {
-                    continue;
+            foreach (var pair in IndividualQuests.Proofs) {
+                var has = pair.Value.Live(playerData);
+                var data = quests.GetData(pair.Key);
+                if (!has && data.IsCompleted) {
+                    // Aceptada: sale en el diario y su NPC espera la entrega de este jugador. Sin empezar: su NPC se la ofrece
+                    quests.SetData(pair.Key, pair.Value.StartsOver ? default : QuestCompletionData.Accepted);
+                    dropped.Add(pair.Key);
+                } else if (has && !data.IsCompleted && pair.Value.StartsOver) {
+                    // Solo la maldición y su cura: las de una habilidad se quedan como estaban (su NPC termina la misión y
+                    // da la habilidad en su propio orden)
+                    var completed = QuestCompletionData.Accepted;
+                    completed.HasBeenSeen = true;
+                    completed.SetCompleted();
+                    quests.SetData(pair.Key, completed);
+                    done.Add(pair.Key);
                 }
-
-                // Vuelve a «aceptada»: se aceptó en el grupo, sale en el diario y su NPC espera la entrega de este jugador
-                quests.SetData(pair.Key, QuestCompletionData.Accepted);
-                dropped.Add(pair.Key);
             }
         } catch (Exception e) {
             Log.Warn($"Misiones de cada jugador: no se pudieron revisar ({e.GetType().Name}: {e.Message})");
         }
 
         if (dropped.Count > 0) {
-            Log.Info($"Misiones de cada jugador terminadas por un compañero sin darte su habilidad: {string.Join(", ", dropped)}; " +
-                     "vuelven a estar aceptadas aquí para que las entregues tú");
+            Log.Info($"Misiones de cada jugador terminadas por un compañero sin darte lo suyo: {string.Join(", ", dropped)}; " +
+                     "vuelven a empezar aquí para que las hagas tú");
         }
 
-        return dropped.Count;
+        if (done.Count > 0) {
+            Log.Info($"Misiones de cada jugador que este personaje ya hizo: {string.Join(", ", done)}; quedan terminadas aquí");
+        }
+
+        return dropped.Count + done.Count;
     }
 
     private static readonly JsonSerializer PopulateSerializer = BuildPopulateSerializer();

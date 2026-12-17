@@ -165,7 +165,10 @@ internal sealed class FarLootSync {
             var origin = spawnPoint != null ? spawnPoint : health.transform;
             var offset = _effectOrigin?.GetValue(health) is Vector3 local ? local : Vector3.zero;
             var position = origin.TransformPoint(offset);
-            drop = new Drop { Scene = health.gameObject.scene.name ?? string.Empty, X = position.x, Y = position.y };
+            // La sala del juego, no la escena de Unity del enemigo: en las salas con subescenas (las de jefe, «_boss») el
+            // enemigo vive en la subescena, ese nombre no coincide nunca con la sala de nadie y el botín no se entregaba
+            var room = CoopRunner.CurrentScene();
+            drop = new Drop { Scene = room.Length > 0 ? room : health.gameObject.scene.name ?? string.Empty, X = position.x, Y = position.y };
             sync._outgoing[health] = drop;
         }
 

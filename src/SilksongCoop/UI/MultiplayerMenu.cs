@@ -137,32 +137,63 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
             return;
         }
 
+        if (_buildFailed) {
+            return;
+        }
+
         try {
             Build(ui);
         } catch (Exception e) {
             Log.Error("No se pudo crear el menú Multijugador", e);
-            // Sin reintentar cada frame: el menú del juego sigue como estaba
-            _mainMenuButton = ui.mainMenuButtons.startButton;
+            // Sin reintentar cada frame: el menú del juego queda como estaba (Build deshizo lo que alcanzó a poner). Antes el
+            // botón de «Iniciar» hacía de marca, y la comprobación de la navegación le ponía cada frame su Abajo hacia sí mismo
+            _buildFailed = true;
         }
     }
+
+    /// <summary>El menú no se pudo armar: no se vuelve a intentar en esta sesión del juego.</summary>
+    private static bool _buildFailed;
 
     private static void Build(UIManager ui) {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var startButton = ui.mainMenuButtons.startButton;
-        var buttonObject = Instantiate(startButton.gameObject, startButton.transform.parent);
-        buttonObject.name = "MultiplayerButton";
-        buttonObject.transform.SetSiblingIndex(startButton.transform.GetSiblingIndex() + 1);
-        var button = buttonObject.GetComponent<MenuButton>();
-        MakeCustom(button, Lang.T("Multijugador", "Multiplayer"), () => Instance?.Open());
-        ConnectNavigation(ui, button);
-
-        // El grupo vertical de los botones del juego da el alto justo: se amplía para uno más
+        var optionsButton = ui.mainMenuButtons.optionsButton;
         var listRect = (RectTransform) startButton.transform.parent;
-        listRect.sizeDelta += new Vector2(0f, ((RectTransform) startButton.transform).sizeDelta.y);
+        // Lo del juego que se cambia, para dejarlo como estaba si algo falla a mitad
+        var startNav = startButton.navigation;
+        var optionsNav = optionsButton.navigation;
+        var listSize = listRect.sizeDelta;
+        GameObject buttonObject = null;
+        try {
+            buttonObject = Instantiate(startButton.gameObject, startButton.transform.parent);
+            buttonObject.name = "MultiplayerButton";
+            buttonObject.transform.SetSiblingIndex(startButton.transform.GetSiblingIndex() + 1);
+            var button = buttonObject.GetComponent<MenuButton>();
+            MakeCustom(button, Lang.T("Multijugador", "Multiplayer"), () => Instance?.Open());
+            ConnectNavigation(ui, button);
 
-        Instance = CreateScreen<MultiplayerMenu>(ui, "MultiplayerMenuScreen", Lang.T("Multijugador", "Multiplayer"));
-        Instance.BuildPages();
-        _mainMenuButton = button;
+            // El grupo vertical de los botones del juego da el alto justo: se amplía para uno más
+            listRect.sizeDelta += new Vector2(0f, ((RectTransform) startButton.transform).sizeDelta.y);
+
+            Instance = CreateScreen<MultiplayerMenu>(ui, "MultiplayerMenuScreen", Lang.T("Multijugador", "Multiplayer"));
+            Instance.BuildPages();
+            _mainMenuButton = button;
+        } catch {
+            startButton.navigation = startNav;
+            optionsButton.navigation = optionsNav;
+            listRect.sizeDelta = listSize;
+            if (buttonObject != null) {
+                Destroy(buttonObject);
+            }
+
+            if (Instance != null) {
+                Destroy(Instance.gameObject);
+                Instance = null;
+            }
+
+            throw;
+        }
+
         _builtLanguage = Lang.Current;
         var built = watch.Elapsed.TotalMilliseconds;
         var letters = WarmNameLetters();
@@ -442,21 +473,32 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         ShowPage(host ? HostPage : JoinPage);
     }
 
+    /// <summary>Si quien ve la sala de espera la abrió (para volver a su página si se cierra sin pulsar «Volver»).</summary>
+    private bool _lobbyAsHost;
+
     /// <summary>Pone al día la sala cada frame mientras se ve (jugadores, listos, botones y estado).</summary>
     private void RefreshLobby() {
         var runner = CoopRunner.Instance;
         var session = runner?.Session;
         if (session == null) {
-            // Se cerró la partida (el anfitrión la cerró, se cortó la conexión o el mundo no pudo cargarse): se vuelve con el motivo
+            // Se cerró la partida (el anfitrión la cerró, se cortó la conexión o el mundo no pudo cargarse): cada uno vuelve a
+            // su página con el motivo (el anfitrión, a la de sus mundos; antes iba también a la de unirse)
             var reason = runner != null ? runner.Status : string.Empty;
-            ShowPage(JoinPage);
-            _joinStatus.text = reason;
+            if (_lobbyAsHost) {
+                ShowPage(HostPage);
+                _hostStatus.text = reason;
+            } else {
+                ShowPage(JoinPage);
+                _joinStatus.text = reason;
+            }
+
             return;
         }
 
         var room = runner.Room;
         var view = room.View;
         var host = session.IsHost;
+        _lobbyAsHost = host;
         SetText(_lobbyTitle, string.IsNullOrEmpty(view.World) || view.World == "?"
             ? Lang.T("Sala de espera", "Waiting room")
             : Lang.F("Sala de espera: {0}", "Waiting room: {0}", view.World));
@@ -530,6 +572,19 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
     }
 
     /// <summary>
+    /// Lo mismo que <see cref="ShowRoomToGuest"/> con la pantalla del mod cerrada, llamado cada cuadro desde
+    /// <see cref="CoopRunner"/>: este componente vive en la pantalla, que está apagada mientras no se ve, y su
+    /// <c>Update</c> no corre. Así quien entraba por una invitación de Steam estando en el título se quedaba allí sin ver la sala.
+    /// </summary>
+    public static void ShowRoomWhileClosed(CoopRunner runner) {
+        var menu = Instance;
+        if (menu != null && runner != null && runner.Session != null && menu.Screen != null &&
+            !menu.Screen.gameObject.activeInHierarchy) {
+            menu.ShowRoomToGuest(runner);
+        }
+    }
+
+    /// <summary>
     /// Con la partida conectada y sin mundo cargado, quien se une ve la sala: si la pantalla del mod está abierta cambia a ella
     /// y si no (entró desde una invitación de Steam estando en el título) la abre.
     /// </summary>
@@ -541,6 +596,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
 
         if (Screen.gameObject.activeInHierarchy) {
             if (CurrentPage is JoinPage or FriendsPage or RecentPage or StartPage) {
+                _lobbyAsHost = false;
                 ShowPage(LobbyPage);
             }
 
@@ -692,6 +748,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         }
 
         _hostStatus.text = string.Empty;
+        _lobbyAsHost = true;
         ShowPage(LobbyPage);
     }
 

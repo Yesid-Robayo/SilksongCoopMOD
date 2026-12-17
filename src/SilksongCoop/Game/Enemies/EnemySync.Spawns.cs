@@ -99,6 +99,12 @@ internal sealed partial class EnemySync {
             return;
         }
 
+        // Lo que crea el estado propio de un director lo crea también cada PC que lo sigue al correr ese estado: apuntarlo
+        // además al enemigo en cuyo contexto corre lo duplicaba (como con el pool en SpawnPostfix)
+        if (InDirectorOwnState()) {
+            return;
+        }
+
         NoteCreated(original is Component c ? c.gameObject : original as GameObject,
             __result is Component r ? r.gameObject : __result as GameObject, false);
     }

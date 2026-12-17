@@ -118,6 +118,16 @@ internal static class SafeFile {
     }
 
     /// <summary>Espera a que lo pendiente de este archivo esté en el disco (false si se pasó el tiempo).</summary>
+    /// <summary>
+    /// Si la última escritura de ese archivo falló (tras los reintentos) y no se escribió bien después: lo que espera a que
+    /// algo esté en el disco no lo da por guardado solo porque ya salió de la cola.
+    /// </summary>
+    public static bool LastWriteFailed(string path) {
+        lock (Gate) {
+            return Failing.Contains(path);
+        }
+    }
+
     public static bool WaitFor(string path, int milliseconds) => WaitUntil(() => !Pending.ContainsKey(path) &&
         !string.Equals(_writing, path, StringComparison.OrdinalIgnoreCase), milliseconds);
 

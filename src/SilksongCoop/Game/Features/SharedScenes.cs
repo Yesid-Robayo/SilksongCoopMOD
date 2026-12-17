@@ -97,7 +97,7 @@ internal sealed class SharedScenes {
     /// Los santuarios donde se gana una habilidad («Shrine Weaver …»: lanza, esprint, garra, salto de pared…), los de los
     /// blasones («Crest Get Shrine») y el del hechizo de la Cuna («Silk Needle Spell Get»): la habilidad es de cada personaje,
     /// así que cada uno hace la suya cuando llega; antes ponía al compañero delante del santuario y le quitaba el mando.
-    /// Revisión de todas las escenas detectadas (Modding/docs/silksong/escenas-juntos.md, 06/12): siguen esperando a todos
+    /// Revisadas todas las escenas detectadas: siguen esperando a todos
     /// las peleas de jefe y sus retos, las cinemáticas y escenas de historia (chamanes, ascensor de la Bodega, inmersión del
     /// Abismo…), los recuerdos y los corazones de seda. Son de cada uno los despertares de enemigos o personajes sueltos
     /// (pulgas, crías de la Bestia Campana, eruditos, faroles…), los fragmentos de máscara y la mejora de blasones, las
@@ -1227,6 +1227,30 @@ internal sealed class SharedScenes {
             Log.Info($"Escenas juntos: {start.Label} empieza en {_scene} sin esperar a {string.Join(", ", missing.Select(NameOf))} " +
                      "(no se puede retener); la siguen los que estén en la sala");
             SendStart(start);
+            return true;
+        }
+
+        // Hornet no está en la zona: no la disparó ella, sino otra cosa (la arena manda BATTLE START a la Madre Musgo, que
+        // espera fuera de la pantalla). Retenerla la soltaba en el cuadro siguiente («salió de la zona») y el evento no
+        // vuelve a llegar: el jefe no salía nunca y la arena quedaba cerrada. Pasa como en una partida de uno
+        if (missing.Count > 0 && start.Known is not { HoldAnywhere: true } && !InZone(start, origin, origin, 3f)) {
+            _started++;
+            if (start.IsBossStart && start.Fsm != null) {
+                _startedFsms.Add(start.Fsm);
+            }
+
+            // Puede llegar muchas veces seguidas (un COCOON KILL por capullo): se anota una vez
+            if (_lastStartLogged != start || Time.unscaledTime - _lastStartLoggedAt > 2f) {
+                Log.Info($"Escenas juntos: {start.Label} pasa sin esperar en {_scene} (Hornet no está en su zona: no la " +
+                         "disparó ella y retenerla la perdería)");
+            }
+
+            _lastStartLogged = start;
+            _lastStartLoggedAt = Time.unscaledTime;
+            if (!start.IsBattle && (!start.IsBossStart || start.RoomIntro)) {
+                SendStart(start);
+            }
+
             return true;
         }
 

@@ -2,6 +2,83 @@
 
 [English](CHANGELOG.md)
 
+## 0.72.0 (17/12/2026)
+
+- **Nuevo: opción del anfitrión «Compartir objetos».** Lo que un jugador recoge del suelo o recibe de un personaje
+  (regalos, blasones, mejoras) lo reciben también los demás, con un aviso de quién lo consiguió. Viene desactivada. Las
+  recompensas de misión siguen como antes, sin darse dos veces. Lo que tiene cada jugador en su mundo (un objeto del
+  suelo, una baya de musgo) da uno a cada uno: quien ya cogió el suyo de ese sitio no recibe otro, y quien lo recibe ya
+  no lo encuentra allí.
+- **Arreglado: los objetos del suelo se acababan para todos.** Lo que recogía uno desaparecía para los demás, que se
+  quedaban sin él. Ahora cada jugador recoge su propio objeto. En una partida de antes, lo que ya estaba recogido sigue
+  recogido.
+- **Arreglado: el santuario de Eva se rompía para todos.** Cuando un jugador terminaba sus mejoras, los demás ya no
+  podían mejorar su blasón del Cazador ni ganar las ranuras extra. Ahora cada uno termina las suyas. En una partida de
+  antes queda como estaba, para que nadie pierda una mejora ya hecha.
+- **Arreglado: algunas compras y recuerdos eran de uno solo.** El fragmento de máscara de la tienda del Enclave
+  desaparecía para todos al comprarlo uno, y el recuerdo del barquero de la bahía y el del Padre Cuervo solo los recibía
+  el primero. Ahora cada jugador consigue los suyos.
+- **Arreglado: los deseos de recoger se quedaban sin poder entregar.** Si los objetos de un deseo del grupo (como los
+  corazones de Pollip o el metal de forja) quedaban repartidos entre los jugadores, ninguno llegaba a la cantidad pedida.
+  Ahora cuenta lo de todos: quien entrega usa primero lo suyo y lo que falta se toma de sus compañeros, con un aviso
+  que dice cuánto se usó de quién.
+- **Arreglado: las flores de Pollip se acababan para todos.** Lo que rompía uno desaparecía para los demás. Ahora cada
+  jugador rompe y recoge sus propias flores. En una partida de antes vuelven a aparecer para los invitados.
+- **Cambiado: la maldición de la bruja y su cura son de cada jugador.** Cada uno acepta la maldición, la vive y se cura
+  en el doctor de Belltown con sus propios alfileres, y recibe su blasón de la Bruja al curarse. Antes, quien se
+  maldecía después de que otro se curara se quedaba sin cura. A los demás solo les llega un aviso.
+- **Arreglado: expulsar a alguien echaba también a otros.** Expulsar vetaba el nombre, así que nadie más con ese nombre
+  (como «Hornet») podía entrar, y el expulsado volvía con otro nombre. Ahora se veta su personaje, hasta que el
+  anfitrión cierre la partida.
+- **Arreglado: un invitado podía quedarse en la sala vieja** al cambiar de sala muchas veces seguidas. Ahora el cambio se
+  aplica en cuanto se puede.
+- **Arreglado: el compañero se quedaba congelado** con muchas piezas en pantalla a la vez (proyectiles, efectos).
+- **Arreglado: unirse por una invitación de Steam desde el título** dejaba al invitado en el título, sin la sala de espera.
+- **Arreglado: el botín de los enemigos que mató un compañero** podía no aparecer al entrar en esa sala, en las salas
+  formadas por varias partes.
+- **Arreglado: varios fallos al levantar a un compañero caído:**
+  - un bind justo después de levantar a alguien no curaba y gastaba seda;
+  - con el Multibinder, un bind para levantar a alguien que ya no estaba caído curaba gratis;
+  - con mucha latencia, levantar a alguien podía salir gratis;
+  - recibir un golpe letal mientras se levantaba a alguien era una muerte de verdad, aunque el compañero ya estuviera en
+    pie;
+  - la seda se perdía si el caído se iba de la partida mientras se le levantaba.
+- **Arreglado: la Madre Musgosa no volvía a salir después de que el grupo cayera.** Al pelear con ella otra vez
+  (después de haber muerto una vez contra ella), la arena se cerraba pero ella no salía: solo caían hojas y nadie podía
+  hacerle daño a nadie. Ahora sale como siempre.
+- **Arreglado: el final con parry del Fantasma aún podía fallar.** Si alguien caía o abría la pausa justo al empezar, o
+  todavía estaba entrando en la sala, el final fallaba para todos y la pelea seguía. Ahora sigue con quien puede hacer el
+  parry, y quien entraba en la sala se suma en cuanto llega.
+- **Arreglado: quedarse para siempre sin la habilidad de un jefe.** El Fantasma (Puntada Cruzada) y la Viuda (Needolin)
+  se vencen una sola vez para todo el mundo. Quien estaba caído en el remate, o no estaba jugando, nunca la recibía.
+  Ahora la aprende en cuanto vuelve a tener el mando, con un aviso.
+- **Arreglado: un invitado flotaba al volver a unirse.** Si el anfitrión cerraba y volvía a abrir el mundo, el invitado
+  podía llegar sin gravedad y flotar en todas las salas.
+- **Arreglado: las plataformas que se inclinan no notaban al compañero** después de que el anfitrión cerrara y volviera
+  a abrir el mundo en la misma sala.
+- **Arreglado: una captura en grupo te sacaba de una charla.** Si atrapaban a un compañero mientras hablabas, estabas
+  sentado en un banco o en una escena, te llevaba a mitad. Ahora vas en cuanto quedas libre.
+- **Arreglado: un invitado podía perder lo último que jugó.** Si el anfitrión no podía guardar su personaje, el invitado
+  borraba igual su copia local. Ahora la conserva hasta que el anfitrión confirma que lo guardó.
+- **Arreglado: un deseo vuelto a aceptar volvía a «terminado».** Al aceptar por segunda vez un deseo repetible, la copia
+  vieja del compañero lo daba otra vez por terminado y la segunda vuelta no se podía hacer.
+- **Mejorado: recibir cambios de misiones ya no da un pequeño tirón.**
+- **Arreglado: las palancas de atajo que abría un compañero** no se abrían para ti hasta volver a la sala.
+- **Arreglado: fallos menores:**
+  - un mensaje que el anfitrión no entendía cortaba los mensajes a los demás jugadores;
+  - cerrar la partida justo después de una desconexión podía dar un error;
+  - la skin de un compañero podía perderse si la conexión estaba ocupada un rato;
+  - la lava que sube podía tomar la altura del jugador equivocado;
+  - levantar a alguien en la isla del mar no tenía en cuenta el nivel del agua;
+  - el laberinto de polvo podía cambiar otras cosas al azar de la sala;
+  - algunas cosas que crea un jefe en sus ataques podían salirle dobles al compañero;
+  - algunos movimientos del compañero podían verse mal después de que jugara en otra sala;
+  - tras elegir «Es mío» en las copias de un personaje, la lista no mostraba la copia nueva ni dejaba deshacer;
+  - si la sala se cerraba con el anfitrión en la espera, el anfitrión acababa en la página Unirse;
+  - con mando, el menú podía quedarse sin selección al cambiar de página;
+  - salir justo después de elegir tu skin podía dejar tu HUD con el aspecto del juego la vez siguiente;
+  - la skin vieja de un compañero se quedaba en memoria si la cambiaba mientras cargaba la tuya.
+
 ## 0.71.0 (16/12/2026)
 
 - **Arreglado: no se podía levantar a quien caía desde lo alto.** Si alguien caía en el aire y su cuerpo bajaba hasta el

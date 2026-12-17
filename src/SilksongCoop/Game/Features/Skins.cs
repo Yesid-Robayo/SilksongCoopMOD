@@ -620,6 +620,29 @@ internal sealed class Skins {
             }
         }
 
+        // El HUD de la skin propia, igual: las hojas que se quedaron sin textura (la cola se acaba de vaciar) sueltan lo
+        // decodificado y vuelven a esperar. Sin esto seguían «en cola» y en la partida siguiente ese HUD salía a medias
+        if (_local != null && _local.LocalQueued) {
+            var requeue = 0;
+            foreach (var sheet in _local.LocalSheets.Values) {
+                if (sheet.Texture != null || sheet.Failed) {
+                    continue;
+                }
+
+                DropRaw(sheet);
+                if (sheet.Prep == PrepRaw) {
+                    sheet.Prep = PrepPending;
+                }
+
+                requeue++;
+            }
+
+            if (requeue > 0) {
+                _local.LocalQueued = false;
+                Log.Info($"Skin propia: {requeue} hojas del HUD sin terminar al salir; se vuelven a preparar en la próxima partida");
+            }
+        }
+
         // Lo que estaba decodificado y no llegó a textura ya no se crea: el hilo de fondo no debe esperar por ello
         System.Threading.Volatile.Write(ref _preparedAhead, 0);
         _rejected.Clear();
@@ -1556,8 +1579,13 @@ internal sealed class Skins {
         Log.Info($"Skin de {player.Name}: {(parts.Length > 0 ? $"{name} ({parts.Length} partes)" : "normal")}");
         if (previous.Parts != null) {
             foreach (var old in previous.Parts) {
-                if (Array.IndexOf(parts, old) < 0 && !InUse(old)) {
-                    Forget(old);
+                if (Array.IndexOf(parts, old) < 0 && !WornNow(old)) {
+                    if (_loading != null) {
+                        // Se olvida cuando acabe de cargar la propia (ForgetDue)
+                        _forgetAt[old] = Time.unscaledTime;
+                    } else {
+                        Forget(old);
+                    }
                 }
             }
         }
@@ -1642,7 +1670,7 @@ internal sealed class Skins {
                 }
 
                 // Se guarda un rato por si vuelve (reconectar tras un corte); si no, se olvida en ForgetDue
-                if (!InUse(hash) && _skins.ContainsKey(hash)) {
+                if (!WornNow(hash) && _skins.ContainsKey(hash)) {
                     _forgetAt[hash] = Time.unscaledTime + ForgetDelay;
                 }
             }
@@ -1658,7 +1686,8 @@ internal sealed class Skins {
         var now = Time.unscaledTime;
         _forgetDue.Clear();
         foreach (var pair in _forgetAt) {
-            if (InUse(pair.Key) || now >= pair.Value) {
+            // Vuelve a llevarla alguien: se cancela. Vencida mientras carga la propia: espera a que acabe (podría reutilizarla)
+            if (WornNow(pair.Key) || (now >= pair.Value && _loading == null)) {
                 _forgetDue.Add(pair.Key);
             }
         }
@@ -2516,8 +2545,15 @@ internal sealed class Skins {
     /// anunció y cambia un frame después): la skin propia se mira en <see cref="_local"/>. Antes, al quitarse la skin en el
     /// host, sus partes seguían «en uso» y se quedaban en memoria con sus texturas.
     /// </summary>
-    private bool InUse(string hash) {
-        if (IsOwnPart(hash) || _loading != null) {
+    private bool InUse(string hash) => _loading != null || WornNow(hash);
+
+    /// <summary>
+    /// Si alguien la lleva ahora (la propia o un compañero), sin contar la skin propia que se está cargando. Mientras carga,
+    /// <see cref="InUse"/> no deja olvidar nada (puede reutilizar una parte), pero lo que nadie lleva se apunta igual para
+    /// olvidarlo después: antes se quedaba en la memoria de vídeo toda la partida.
+    /// </summary>
+    private bool WornNow(string hash) {
+        if (IsOwnPart(hash)) {
             return true;
         }
 

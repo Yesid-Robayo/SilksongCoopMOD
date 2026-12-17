@@ -88,6 +88,7 @@ internal static class GuestPending {
         }
 
         Delete(_label);
+        Log.Info($"El anfitrión guardó el personaje ({playTime:0} s jugados): la copia local ya no hace falta");
         _storedPlayTime = -1f;
     }
 

@@ -8,7 +8,7 @@ using SilksongCoop.Util;
 namespace SilksongCoop.Game.World;
 
 /// <summary>
-/// Los combates que ofrece una NPC (Pinstress, Shakra, Garmond) son de todo el grupo, como los jefes (decisión del 05/12):
+/// Los combates que ofrece una NPC (Pinstress, Shakra, Garmond) son de todo el grupo, como los jefes:
 /// pelea quien quiera. Al aceptar, la FSM de la NPC apunta un punto de reaparición no letal
 /// (<c>GameManager.SetNonlethalDeathRespawn</c>: marcador, tipo y sala en <c>PlayerData</c>), y sus golpes llevan el aviso
 /// de daño no letal: quien cae ahí reaparece junto a la pelea sin perder rosarios ni dejar capullo. La FSM corre en un solo

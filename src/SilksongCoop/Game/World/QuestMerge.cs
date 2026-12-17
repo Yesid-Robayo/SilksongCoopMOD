@@ -39,5 +39,24 @@ internal static class QuestMerge {
             Math.Max(Clamp(a.CompletedCount), Clamp(b.CompletedCount)));
     }
 
+    /// <summary>
+    /// Con la versión de cada lado (<see cref="QuestVersions"/>): si una es mayor, ese PC cambió la misión después de lo que
+    /// sabía el otro (un deseo vuelto a aceptar frente a la copia vieja terminada), y su aceptada y terminada ganan. Lo visto
+    /// y «terminada alguna vez» se siguen uniendo. Con la misma versión, la unión de siempre.
+    /// </summary>
+    public static QuestState Merge(QuestState a, int aVersion, QuestState b, int bVersion) {
+        if (aVersion == bVersion) {
+            return Merge(a, b);
+        }
+
+        var newer = aVersion > bVersion ? a : b;
+        return new QuestState(
+            newer.HasBeenSeen,
+            newer.IsAccepted || newer.IsCompleted,
+            newer.IsCompleted,
+            a.WasEverCompleted || b.WasEverCompleted || newer.IsCompleted,
+            Clamp(newer.CompletedCount));
+    }
+
     private static int Clamp(int count) => Math.Max(0, Math.Min(MaxCount, count));
 }

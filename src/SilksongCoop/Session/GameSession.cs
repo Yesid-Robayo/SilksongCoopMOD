@@ -13,8 +13,7 @@ public sealed class SessionPlayer {
     public string Name { get; internal set; } = string.Empty;
 
     /// <summary>
-    /// El nombre que el jugador pidió al entrar (el host le pone un número si ya había otro igual: «Hornet 2»). Es el que se
-    /// guarda al expulsarlo, porque al volver a entrar pedirá ese mismo nombre y no el numerado.
+    /// El nombre que el jugador pidió al entrar (el host le pone un número si ya había otro igual: «Hornet 2»).
     /// </summary>
     internal string RequestedName = string.Empty;
 
@@ -40,6 +39,12 @@ public sealed class SessionPlayer {
 
     internal double SceneTokensAt;
     internal bool SceneLimitLogged;
+
+    /// <summary>
+    /// La última sala que mandó el jugador cuando no le quedaban fichas: el host lo pone en ella en cuanto hay una. Sin esto
+    /// el cambio se perdía y el host lo seguía teniendo en la sala vieja hasta el siguiente.
+    /// </summary>
+    internal string PendingScene;
     internal double FloodLoggedAt = double.MinValue;
 
     /// <summary>Mensajes de este jugador que el host tiró por pasarse del límite.</summary>
@@ -284,10 +289,17 @@ public sealed class GameSession : INetListener, IDisposable {
     /// <summary>Versión del mod: el host solo acepta la misma.</summary>
     private readonly string _version;
 
-    /// <summary>Nombres de los jugadores que el host expulsó: no vuelven a entrar mientras dure esta partida.</summary>
+    /// <summary>
+    /// Claves de personaje de los jugadores que el host expulsó: no vuelven a entrar mientras dure esta partida, aunque
+    /// cambien de nombre. Antes se vetaba el nombre, y como casi todos se llaman «Hornet», expulsar a uno dejaba fuera a
+    /// cualquier otro con ese nombre, mientras el expulsado volvía con otro. Nunca van al registro.
+    /// </summary>
     private readonly object _kickedLock = new();
 
-    private readonly HashSet<string> _kicked = new();
+    private readonly HashSet<string> _kickedKeys = new(StringComparer.Ordinal);
+
+    /// <summary>Clave de personaje de cada jugador conectado (la que manda al identificarse), para poder vetarla.</summary>
+    private readonly Dictionary<ushort, string> _characterKeys = new();
 
     /// <summary>
     /// Direcciones de los expulsados (para que no vuelvan con otro nombre). Nunca van al registro. Por Steam es la dirección
@@ -319,18 +331,41 @@ public sealed class GameSession : INetListener, IDisposable {
             return DisconnectReason.VersionMismatch;
         }
 
-        var clean = CleanName(connection.Name);
         var address = RemoteAddressKey(connection);
         lock (_kickedLock) {
-            return _kicked.Contains(clean) || address != null && _kickedAddresses.Contains(address)
-                ? DisconnectReason.Kicked
-                : null;
+            return address != null && _kickedAddresses.Contains(address) ? DisconnectReason.Kicked : null;
         }
     }
 
     /// <summary>
-    /// El host expulsa a un jugador: se cierra su conexión diciéndole por qué y no puede volver a entrar con ese nombre
-    /// mientras dure esta partida. False si no se puede (no es el host, es él mismo o ya no está).
+    /// El host anota la clave de personaje con la que se identificó un jugador. False si es la de alguien expulsado: se le
+    /// cierra la conexión como al expulsarlo (la clave solo llega después de aceptar la conexión).
+    /// </summary>
+    public bool NoteCharacterKey(ushort playerId, string key) {
+        if (_server == null || string.IsNullOrEmpty(key) || !_players.TryGetValue(playerId, out var player)) {
+            return true;
+        }
+
+        bool kicked;
+        lock (_kickedLock) {
+            kicked = _kickedKeys.Contains(key);
+            if (!kicked) {
+                _characterKeys[playerId] = key;
+            }
+        }
+
+        if (!kicked) {
+            return true;
+        }
+
+        _log($"{player} tiene el personaje de alguien expulsado: no puede volver a esta partida");
+        player.Connection?.Disconnect(DisconnectReason.Kicked);
+        return false;
+    }
+
+    /// <summary>
+    /// El host expulsa a un jugador: se cierra su conexión diciéndole por qué y no puede volver a entrar con ese personaje
+    /// ni desde esa dirección mientras dure esta partida. False si no se puede (no es el host, es él mismo o ya no está).
     /// </summary>
     public bool Kick(ushort playerId) {
         if (_server == null || playerId == LocalId || !_players.TryGetValue(playerId, out var player) ||
@@ -339,7 +374,10 @@ public sealed class GameSession : INetListener, IDisposable {
         }
 
         lock (_kickedLock) {
-            _kicked.Add(string.IsNullOrEmpty(player.RequestedName) ? player.Name : player.RequestedName);
+            if (_characterKeys.TryGetValue(playerId, out var key)) {
+                _kickedKeys.Add(key);
+            }
+
             var address = RemoteAddressKey(player.Connection);
             if (address != null) {
                 _kickedAddresses.Add(address);
@@ -371,6 +409,7 @@ public sealed class GameSession : INetListener, IDisposable {
         var start = Stopwatch.GetTimestamp();
         if (_server != null) {
             _server.Update();
+            ApplyPendingScenes();
             var pingsStart = Stopwatch.GetTimestamp();
             BroadcastPings();
             _pingsTicks = Stopwatch.GetTimestamp() - pingsStart;
@@ -554,6 +593,7 @@ public sealed class GameSession : INetListener, IDisposable {
         // empezado, y cada mensaje siguiente volvía a fallar al descartarlo (visto en HKMultiplayer)
         var connection = _client?.Connection ?? throw new InvalidOperationException("Sin conexión con el host");
         _writingLocal = true;
+        _localConnection = connection;
         _localType = (byte) type;
         // Se dejan 2 bytes: el host añade quién lo envía al reenviarlo. Sin ellos, uno de 998-999 bytes no cabía allí
         var writer = MessageRoutes.IsReliable(_localType)
@@ -567,6 +607,12 @@ public sealed class GameSession : INetListener, IDisposable {
 
     private PacketWriter _localStartWriter;
     private int _localStart;
+
+    /// <summary>
+    /// La conexión en la que el invitado empezó el mensaje en curso. La del cliente puede quedar en null entre Begin y End
+    /// (el host cerró): releerla en End lanzaba NullReferenceException.
+    /// </summary>
+    private NetConnection _localConnection;
 
     /// <summary>
     /// Bytes de cada tipo de mensaje que escribió el jugador local (sin cabeceras ni copias del reenvío): para medir qué
@@ -596,7 +642,9 @@ public sealed class GameSession : INetListener, IDisposable {
         }
 
         _writingLocal = false;
-        _client?.Connection?.CancelMessage();
+        var connection = _localConnection;
+        _localConnection = null;
+        connection?.CancelMessage();
         AbandonedMessages++;
         _log("Se descartó un mensaje a medio escribir (su escritor falló)");
     }
@@ -609,7 +657,15 @@ public sealed class GameSession : INetListener, IDisposable {
         _writingLocal = false;
         CountLocal();
         if (_server == null) {
-            _client.Connection.EndMessage();
+            var connection = _localConnection;
+            _localConnection = null;
+            if (connection == null || connection.State != ConnectionState.Connected) {
+                // Se cerró mientras se escribía: el mensaje ya no tiene a quién ir
+                connection?.CancelMessage();
+                return;
+            }
+
+            connection.EndMessage();
             return;
         }
 
@@ -709,12 +765,12 @@ public sealed class GameSession : INetListener, IDisposable {
             return;
         }
 
-        if (_client.IsConnected) {
+        if (_client.IsConnected && _client.Connection is { } connection) {
             DiscardAbandoned();
-            var writer = _client.Connection.BeginReliable();
+            var writer = connection.BeginReliable();
             writer.WriteByte((byte) MessageType.EnterScene);
             writer.WriteString(scene);
-            _client.Connection.EndMessage();
+            connection.EndMessage();
         }
 
         // Se apunta ya en local (el servidor confirmará quién manda)
@@ -753,8 +809,9 @@ public sealed class GameSession : INetListener, IDisposable {
                     reader.Reset(buffer, offset, offset + length);
                     try {
                         Dispatch(type, from, reader);
-                    } catch (Exception e) when (e is not PacketException) {
-                        // Un fallo del host al procesarlo no impide reenviarlo a los demás
+                    } catch (Exception e) {
+                        // Un fallo del host al procesarlo no impide reenviarlo a los demás, tampoco si no lo entiende
+                        // (antes ese error salía de aquí y los que iban después en la lista se quedaban sin el mensaje)
                         if (++_relayErrors <= 20 || _relayErrors % 500 == 0) {
                             _log($"Error al procesar el mensaje {type} de {from.Name} (van {_relayErrors}): {e}");
                         }
@@ -1006,6 +1063,10 @@ public sealed class GameSession : INetListener, IDisposable {
             }
 
             _players.Remove(player.Id);
+            lock (_kickedLock) {
+                _characterKeys.Remove(player.Id);
+            }
+
             if (player.Scene.Length > 0 && _sceneMembers.TryGetValue(player.Scene, out var members)) {
                 members.Remove(player.Id);
                 UpdateOwner(player.Scene, members);
@@ -1088,9 +1149,25 @@ public sealed class GameSession : INetListener, IDisposable {
         return true;
     }
 
+    /// <summary>Pone a cada jugador en la sala que mandó sin fichas, en cuanto vuelve a tener una (solo el host).</summary>
+    private void ApplyPendingScenes() {
+        foreach (var player in _players.Values) {
+            if (player.PendingScene == null || player.IsLocal || !AcceptSceneChange(player)) {
+                continue;
+            }
+
+            var scene = player.PendingScene;
+            player.PendingScene = null;
+            if (player.Scene != scene) {
+                MoveToScene(player, scene);
+            }
+        }
+    }
+
     /// <summary>
     /// Cubo de fichas por jugador: ráfaga de <see cref="SceneChangeBurst"/> y <see cref="SceneChangesPerSecond"/> por
-    /// segundo. Un cambio de sala real ocurre cada pocos segundos; los de más se ignoran y se avisa una vez por ráfaga.
+    /// segundo. Un cambio de sala real ocurre cada pocos segundos; los de más se saltan (queda el último, ver
+    /// <see cref="SessionPlayer.PendingScene"/>) y se avisa una vez por ráfaga.
     /// </summary>
     private bool AcceptSceneChange(SessionPlayer from) {
         var now = NetPeer.Now;
@@ -1127,9 +1204,12 @@ public sealed class GameSession : INetListener, IDisposable {
                 if (!IsValidSceneName(scene)) {
                     _log($"{from} mandó un nombre de sala no válido; se ignora");
                 } else if (AcceptSceneChange(from)) {
+                    from.PendingScene = null;
                     var moveStart = Stopwatch.GetTimestamp();
                     MoveToScene(from, scene);
                     CountFrame(type, Stopwatch.GetTimestamp() - moveStart);
+                } else {
+                    from.PendingScene = scene;
                 }
 
                 return;

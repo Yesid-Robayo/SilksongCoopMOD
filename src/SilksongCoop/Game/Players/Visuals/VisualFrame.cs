@@ -136,7 +136,11 @@ internal struct RootRecord {
 /// </summary>
 internal sealed class VisualFrame {
     public const int MaxParts = 8;
-    public const int MaxRoots = 64;
+    /// <summary>
+    /// Raíces de un cuadro: Hornet y los objetos suyos que se siguen (<c>HeroOwnership.MaxOwnedRoots</c>). Con un tope menor
+    /// que el de quien manda, el otro PC rechazaba el cuadro entero y el compañero se quedaba congelado.
+    /// </summary>
+    public const int MaxRoots = 1 + 96;
     public const int MaxNodes = 512;
     public const int MaxPointsPerLine = 32;
     public const int MaxKeywords = 16;
@@ -201,6 +205,9 @@ internal sealed class VisualFrame {
     }
 
     /// <summary>Añade una raíz; sus nodos son los que se añadan hasta la siguiente.</summary>
+    /// <summary>Si cabe otra raíz en el cuadro sin que el otro PC lo rechace (<see cref="MaxRoots"/>).</summary>
+    public bool HasRoomForRoot => Roots.Count < MaxRoots;
+
     public void BeginRoot(in RootRecord root) {
         var record = root;
         record.NodeStart = Nodes.Count;

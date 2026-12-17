@@ -11,6 +11,33 @@ public static partial class Program {
         Run("Guardado seguro: el nuevo en su sitio, el anterior como .bak y sin .tmp", SafeFileKeepsBackup);
         Run("Guardado seguro: tras un corte entre los dos Move gana el .tmp completo sobre el .bak viejo", SafeFileCutBetweenMoves);
         Run("Guardado seguro: sustituye un archivo dañado y lo deja como .bak", SafeFileReplacesDamaged);
+        Run("Guardado en segundo plano: una escritura fallida sale de la cola pero queda como fallida hasta escribirse bien",
+            SafeFileLaterFailureKept);
+    }
+
+    private static void SafeFileLaterFailureKept() {
+        var dir = TempDir();
+        try {
+            // Un archivo donde debería ir la carpeta: la escritura falla
+            var blocker = Path.Combine(dir, "players");
+            File.WriteAllText(blocker, "no es una carpeta");
+            var bad = Path.Combine(blocker, "abc.json");
+            var good = Path.Combine(dir, "ok.json");
+            SafeFile.WriteLater(bad, "{\"v\":1}");
+            SafeFile.WriteLater(good, "{\"v\":1}");
+            Assert(SafeFile.WaitFor(bad, 5000) && SafeFile.WaitFor(good, 5000), "la cola no terminó");
+            Assert(SafeFile.LastWriteFailed(bad), "una escritura fallida contaba como guardada al salir de la cola");
+            Assert(!SafeFile.LastWriteFailed(good), "una escritura buena contaba como fallida");
+
+            File.Delete(blocker);
+            Directory.CreateDirectory(blocker);
+            SafeFile.WriteLater(bad, "{\"v\":2}");
+            Assert(SafeFile.WaitFor(bad, 5000), "la cola no terminó la segunda vez");
+            Assert(!SafeFile.LastWriteFailed(bad), "tras escribirse bien seguía como fallida");
+            Assert(File.ReadAllText(bad) == "{\"v\":2}", "el segundo intento no quedó en el disco");
+        } finally {
+            Directory.Delete(dir, true);
+        }
     }
 
     private static string TempDir() {

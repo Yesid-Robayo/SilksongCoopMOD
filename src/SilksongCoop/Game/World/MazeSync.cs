@@ -24,6 +24,9 @@ internal static class MazeSync {
     private static int _depth;
 
     private static Random.State _saved;
+
+    /// <summary>Si esta llamada guardó el azar de Unity: solo entonces se devuelve al acabar.</summary>
+    private static bool _seeded;
     private static bool _restoreNeedolin;
     private static string _loggedScene;
 
@@ -59,6 +62,7 @@ internal static class MazeSync {
             var scene = __instance.gameObject.scene.name;
             var seed = Seed(scene, pd);
             _saved = Random.state;
+            _seeded = true;
             Random.InitState(seed);
             _restoreNeedolin = !pd.hasNeedolin;
             pd.hasNeedolin = true;
@@ -73,13 +77,12 @@ internal static class MazeSync {
     }
 
     private static Exception LinkDoorsFinalizer(Exception __exception) {
-        if (--_depth > 0 || !InCoop) {
-            if (_depth < 0) {
-                _depth = 0;
-            }
-
+        if (--_depth > 0) {
             return __exception;
         }
+
+        // Lo que se devuelve depende de lo que se guardó, no de si sigue la sesión (podía cerrarse en medio)
+        _depth = 0;
 
         var pd = PlayerData.instance;
         if (_restoreNeedolin && pd != null) {
@@ -87,7 +90,13 @@ internal static class MazeSync {
         }
 
         _restoreNeedolin = false;
-        Random.state = _saved;
+        // Sin guardar (sin partida o un fallo antes de la semilla) no se toca: antes se ponía un estado viejo o vacío, y el
+        // azar del juego quedaba repetido o roto
+        if (_seeded) {
+            _seeded = false;
+            Random.state = _saved;
+        }
+
         return __exception;
     }
 

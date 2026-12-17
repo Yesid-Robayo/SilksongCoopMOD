@@ -103,6 +103,13 @@ internal static class HostSettings {
     public static readonly HostOption GroupCaptureOption = new("groupCapture", "Captura en grupo", "Group capture",
         YesNoEs, YesNoEn, 0);
 
+    /// <summary>
+    /// Si lo que uno consigue por su cuenta (del suelo, de un NPC, de Eva o del herrero) lo consiguen también los demás (ver
+    /// <see cref="World.SharedItems"/>). Por defecto no, como en HK: cada uno consigue lo suyo.
+    /// </summary>
+    public static readonly HostOption ShareItemsOption = new("shareItems", "Compartir objetos", "Share items",
+        YesNoEs, YesNoEn, 1);
+
     private static readonly string[] BossHealthLabelsEs = { "1×", "1,25×", "1,5×", "2×", "2,5×", "3×", "4×" };
     private static readonly string[] BossHealthLabelsEn = { "1×", "1.25×", "1.5×", "2×", "2.5×", "3×", "4×" };
     private static readonly float[] BossHealthValues = { 1f, 1.25f, 1.5f, 2f, 2.5f, 3f, 4f };
@@ -218,12 +225,16 @@ internal static class HostSettings {
     /// </summary>
     public static readonly HostOption SharedMapOption = new("sharedMap", "Mapa compartido", "Shared map", YesNoEs, YesNoEn, 0);
 
+    /// <summary>
+    /// Todos los ajustes, en el orden en que viajan en el mensaje (por índice): uno nuevo va siempre al final. Uno que esté en
+    /// <see cref="Groups"/> y no aquí no tiene valor (su índice es -1), y leerlo fallaba (el constructor lo avisa).
+    /// </summary>
     public static readonly HostOption[] Options = {
         PauseStopsGame, AllowRosaryGifts, AllowMatchHostOption, AllowPartnerTravel, ReviveFallen, ReviveHealth, ReviveInvulnerability, ReviveBench,
         RespawnWithHostOption, GroupCaptureOption, BossHealthOption, EnemyHealthOption, WholePartyOption, PartnersOnMapOption,
         PartnersOnMapWithoutCompassOption, PartnerMarkersOption, PartnerInRoomOption, DamageTakenOption, ReviveSilkOption,
         ReviveTimeOption, TravelTogetherOption, ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowNoticesOption,
-        ShowBossBarOption, ShowEnemyBarsOption, SharedMapOption
+        ShowBossBarOption, ShowEnemyBarsOption, SharedMapOption, ShareItemsOption
     };
 
     /// <summary>
@@ -256,7 +267,7 @@ internal static class HostSettings {
         },
         new() {
             Name = "partida", Title = "Partida", TitleEn = "Game",
-            Options = new[] { PauseStopsGame, AllowRosaryGifts, AllowMatchHostOption, GroupCaptureOption }
+            Options = new[] { PauseStopsGame, AllowRosaryGifts, AllowMatchHostOption, GroupCaptureOption, ShareItemsOption }
         }
     };
 
@@ -272,6 +283,14 @@ internal static class HostSettings {
         for (var i = 0; i < Options.Length; i++) {
             Choices[i] = Options[i].Choices;
             Defaults[i] = Options[i].Default;
+        }
+
+        foreach (var group in Groups) {
+            foreach (var option in group.Options) {
+                if (IndexOf(option) < 0) {
+                    Log.Error($"Ajuste «{option.Key}» del grupo «{group.Name}» sin valor: falta en HostSettings.Options");
+                }
+            }
         }
 
         ResetToDefaults();
@@ -308,6 +327,8 @@ internal static class HostSettings {
 
     /// <summary>Si al atrapar la Mosca de Losa a uno, los de su sala van también.</summary>
     public static bool GroupCapture => Values[IndexOf(GroupCaptureOption)] == 0;
+
+    public static bool ShareItems => Values[IndexOf(ShareItemsOption)] == 0;
 
     /// <summary>
     /// Las escenas de historia, los jefes y las arenas esperan a que estén todos y empiezan a la vez (ver

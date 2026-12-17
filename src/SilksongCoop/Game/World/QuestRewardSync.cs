@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SilksongCoop.Game.World;
 
 /// <summary>
-/// Las misiones son del grupo (decisión del 02/12): uno las entrega y cada uno recibe la recompensa. El juego da la
+/// Las misiones son del grupo: uno las entrega y cada uno recibe la recompensa. El juego da la
 /// recompensa a quien entrega (el tablón en C#, las NPC con su FSM: <c>GetQuestReward</c> + <c>SavedItemGet</c>) y marca la
 /// misión con <c>FullQuestBase.TryEndQuest</c>, que es por donde pasan todas. Al terminar una misión en un PC se avisa a
 /// todos y cada uno recibe en su PC la recompensa de esa misión (<c>RewardItem</c> × <c>RewardCount</c>), salvo que ya no
@@ -84,6 +84,15 @@ internal sealed class QuestRewardSync {
 
     private static QuestRewardSync _active;
     private static bool _applying;
+
+    /// <summary>Si el mod está dando ahora una recompensa de misión (no es algo que el jugador consiguió por su cuenta).</summary>
+    internal static bool Applying => _applying;
+
+    /// <summary>Cuándo terminó aquí la última misión (su NPC da el premio con su diálogo, unos instantes después).</summary>
+    internal static float LastLocalQuestEnd { get; private set; } = float.NegativeInfinity;
+
+    /// <summary>Si es una herramienta de trueque, que ya llega a los demás por su cuenta (<see cref="TradedTools"/>).</summary>
+    internal static bool IsTradedTool(string name) => name != null && TradedTools.ContainsKey(name);
 
     /// <summary>Cuándo terminó aquí una misión de cada jugador (su habilidad llega con el diálogo del NPC, después).</summary>
     private static float _localIndividualEnd = float.NegativeInfinity;
@@ -285,6 +294,7 @@ internal sealed class QuestRewardSync {
                 return;
             }
 
+            LastLocalQuestEnd = Time.unscaledTime;
             if (IndividualQuests.Is(name)) {
                 // Su NPC da la habilidad unos instantes después (tras el diálogo): mientras, no se toma por una de antes
                 _localIndividualEnd = Time.unscaledTime;
@@ -403,7 +413,7 @@ internal sealed class QuestRewardSync {
     /// <summary>Las misiones de cada jugador terminadas aquí sin su habilidad se borran (ver <see cref="IndividualQuests"/>).</summary>
     private void CheckAbilities() {
         if (_session != null && Time.unscaledTime - _localIndividualEnd > IndividualEndGrace) {
-            SharedProgress.DropQuestsWithoutAbility();
+            SharedProgress.FixIndividualQuests();
         }
     }
 

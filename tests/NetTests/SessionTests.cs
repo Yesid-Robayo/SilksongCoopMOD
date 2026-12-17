@@ -35,8 +35,10 @@ public static partial class Program {
         Run("Sesión: cambios de sala en ráfaga limitados y salas vacías borradas", SessionSceneChangeLimit);
         Run("Sesión: grupo de presencia al azar repartido en la bienvenida", SessionPresenceGroup);
         Run("Sesión: tipo de mensaje sin manejador se avisa una sola vez", SessionUnhandledTypeLoggedOnce);
-        Run("Sesión: el expulsado no vuelve con el mismo nombre", SessionKickedByName);
+        Run("Sesión: el expulsado no vuelve con su personaje y otro con su nombre sí entra", SessionKickedByKey);
         Run("Sesión: nombres repetidos llevan número y caben en el largo máximo", SessionDuplicateNames);
+        Run("Sesión: si el host no entiende un mensaje para todos, los demás lo reciben igual", SessionRelayAfterHostParseError);
+        Run("Sesión: terminar un mensaje después de perder la conexión no falla", SessionEndAfterDisconnect);
     }
 
     /// <summary>Un host y varios clientes sobre la red simulada, con lo que recibe cada uno.</summary>
@@ -368,14 +370,16 @@ public static partial class Program {
         Assert(world.Host.Players.First(p => p.Name == "Ana").Scene == "Town", "dos cambios seguidos no pasaron");
         Assert(!world.HostLog.Any(l => l.Contains("demasiado seguido")), "limitó un uso normal");
 
-        // Una ráfaga de 40 de golpe: pasa la ráfaga permitida y se avisa una sola vez
+        // Una ráfaga de 40 de golpe: pasa la ráfaga permitida, se avisa una sola vez y los de en medio se saltan, pero el
+        // último no se pierde: en cuanto hay ficha, el host pone al invitado en la sala donde de verdad está
         for (var i = 0; i < 40; i++) {
             a.SetLocalScene("S" + i);
         }
 
         world.Settle();
         Assert(world.HostLog.Count(l => l.Contains("demasiado seguido")) == 1, "no se avisó una sola vez");
-        Assert(world.Host.Players.First(p => p.Name == "Ana").Scene != "S39", "no se ignoró ningún cambio");
+        Assert(world.Pump(() => world.Host.Players.First(p => p.Name == "Ana").Scene == "S39", 3),
+            $"el host dejó al invitado en {world.Host.Players.First(p => p.Name == "Ana").Scene} y no en su última sala, S39");
         Assert(a.IsActive, "el invitado quedó fuera");
 
         // Una sala con caracteres de control o demasiado larga se ignora
@@ -414,14 +418,28 @@ public static partial class Program {
         Assert(a.IsActive, "el invitado quedó fuera");
     }
 
-    private static void SessionKickedByName() {
+    private const string KeyA = "0123456789abcdef0123456789abcdef";
+    private const string KeyB = "fedcba9876543210fedcba9876543210";
+
+    private static void SessionKickedByKey() {
         var world = new World();
-        var a = world.JoinOrFail("Ana", "Town");
+        var a = world.JoinOrFail("Hornet", "Town");
+        Assert(world.Host.NoteCharacterKey(a.LocalId, KeyA), "la clave de un jugador sin expulsar se rechazó");
         Assert(world.Host.Kick(a.LocalId), "no se pudo expulsar");
         Assert(world.Pump(() => world.Inbox[a].Disconnects.Contains(DisconnectReason.Kicked), 5), "no se expulsó");
-        var again = world.Join("Ana", "Town");
+
+        // El expulsado vuelve con otro nombre: al identificarse con su personaje, fuera
+        var again = world.JoinOrFail("Otro nombre", "Town");
+        Assert(!world.Host.NoteCharacterKey(again.LocalId, KeyA), "la clave del expulsado se aceptó");
         Assert(world.Pump(() => world.Inbox[again].Disconnects.Contains(DisconnectReason.Kicked), 5),
-            "el expulsado volvió a entrar");
+            "el expulsado volvió a entrar con otro nombre");
+
+        // Otra persona con el mismo nombre (el de siempre, «Hornet») sí entra y se queda
+        var other = world.JoinOrFail("Hornet", "Town");
+        Assert(world.Host.NoteCharacterKey(other.LocalId, KeyB), "otra persona con el nombre del expulsado se rechazó");
+        world.Settle();
+        Assert(other.IsActive && !world.Inbox[other].Disconnects.Contains(DisconnectReason.Kicked),
+            "otra persona con el nombre del expulsado quedó fuera");
     }
 
     private static void SessionDuplicateNames() {
@@ -453,10 +471,46 @@ public static partial class Program {
         var shown = longWorld.Host.Players.Single(p => p.Id == second.LocalId).Name;
         Assert(shown.Length == GameSession.MaxNameLength && shown.EndsWith(" 2"), $"nombre largo mal numerado: «{shown}»");
 
-        // Expulsar al «Ana 2» bloquea el nombre que pedirá al volver, «Ana»
+        // Expulsar al «Ana 2» no deja fuera a la otra «Ana»
         Assert(world.Host.Kick(b.LocalId), "no se pudo expulsar");
-        var again = world.Join("Ana", "Town");
-        Assert(world.Pump(() => world.Inbox[again].Disconnects.Contains(DisconnectReason.Kicked), 5),
-            "el expulsado volvió a entrar con el nombre que pidió");
+        world.Settle();
+        Assert(a.IsActive, "expulsar a «Ana 2» sacó también a «Ana»");
+    }
+
+    /// <summary>Tipo de prueba para todos que el host lee mal (pide más de lo que trae).</summary>
+    private const MessageType BadForHostType = (MessageType) 43;
+
+    private static void SessionRelayAfterHostParseError() {
+        MessageRoutes.Register(BadForHostType, Route.Everyone, reliable: true);
+        var world = new World();
+        var a = world.JoinOrFail("Ana", "Town");
+        var b = world.JoinOrFail("Beto", "Town");
+        world.Settle();
+        var got = new List<uint>();
+        world.Host.On(BadForHostType, (_, reader) => {
+            reader.ReadUInt();
+            reader.ReadUInt();
+        });
+        b.On(BadForHostType, (_, reader) => got.Add(reader.ReadUInt()));
+        Send(a, BadForHostType, 7);
+        Assert(world.Pump(() => got.Count == 1, 3), "Beto no recibió el mensaje que el host no entendió");
+        Assert(got[0] == 7 && a.IsActive && b.IsActive, "el mensaje llegó mal o alguien quedó fuera");
+    }
+
+    private static void SessionEndAfterDisconnect() {
+        var world = new World();
+        var a = world.JoinOrFail("Ana", "Town");
+        world.Settle();
+        var writer = a.Begin(EveryoneType);
+        writer.WriteUInt(1);
+        world.Host.Dispose();
+        Assert(world.Pump(() => world.Inbox[a].Disconnects.Count == 1, 5), "Ana no se enteró de que el host cerró");
+        try {
+            a.End();
+        } catch (Exception e) {
+            Assert(false, $"End() falló sin conexión: {e.GetType().Name}");
+        }
+
+        Assert(!a.IsActive, "Ana sigue activa");
     }
 }

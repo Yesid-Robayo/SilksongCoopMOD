@@ -87,8 +87,8 @@ internal sealed partial class SharedProgress {
 
     private static string Key(string scene, string id) => (scene ?? string.Empty) + "|" + id;
 
-    private bool Watching(object item, bool semiPersistent, string id) =>
-        !_applying && _active && item != null && !semiPersistent && !CharacterData.IsIndividualItem(id);
+    private bool Watching(object item, bool semiPersistent, string scene, string id) =>
+        !_applying && _active && item != null && !semiPersistent && !CharacterData.IsIndividualItem(scene, id);
 
     private bool IsRocks(object collection) =>
         _geoRocksField != null && SceneData.instance != null && ReferenceEquals(_geoRocksField.GetValue(SceneData.instance), collection);
@@ -121,7 +121,7 @@ internal sealed partial class SharedProgress {
     private static void SetBoolPrefix(PersistentItemData<bool> itemData) {
         var progress = _hooked;
         if (progress == null || itemData == null || itemData.Value ||
-            !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.ID)) {
+            !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.SceneName, itemData.ID)) {
             return;
         }
 
@@ -133,7 +133,7 @@ internal sealed partial class SharedProgress {
     private static void SetBoolPostfix(PersistentItemData<bool> itemData) {
         var progress = _hooked;
         if (progress == null || itemData == null || !itemData.Value ||
-            !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.ID)) {
+            !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.SceneName, itemData.ID)) {
             return;
         }
 
@@ -147,7 +147,8 @@ internal sealed partial class SharedProgress {
     private static void SetIntPrefix(SceneData.PersistentItemDataCollection<int, SceneData.SerializableIntData> __instance,
         PersistentItemData<int> itemData) {
         var progress = _hooked;
-        if (progress == null || itemData == null || !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.ID)) {
+        if (progress == null || itemData == null ||
+            !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.SceneName, itemData.ID)) {
             return;
         }
 
@@ -169,7 +170,8 @@ internal sealed partial class SharedProgress {
     private static void SetIntPostfix(SceneData.PersistentItemDataCollection<int, SceneData.SerializableIntData> __instance,
         PersistentItemData<int> itemData) {
         var progress = _hooked;
-        if (progress == null || itemData == null || !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.ID)) {
+        if (progress == null || itemData == null ||
+            !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.SceneName, itemData.ID)) {
             return;
         }
 
@@ -193,7 +195,7 @@ internal sealed partial class SharedProgress {
     /// <summary>Escribe en <see cref="SceneData"/> un objeto de sala que cambió en otro PC.</summary>
     private void ApplyScene(in Change change) {
         var scenes = SceneData.instance;
-        if (scenes == null || CharacterData.IsIndividualItem(change.Id)) {
+        if (scenes == null || CharacterData.IsIndividualItem(change.Scene, change.Id)) {
             return;
         }
 
