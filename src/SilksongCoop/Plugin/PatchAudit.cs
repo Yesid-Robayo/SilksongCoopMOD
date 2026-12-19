@@ -99,6 +99,7 @@ internal static class PatchAudit {
         "HealthManager.TakeDamage",
         "HeroController.AddHealth",
         "HeroController.BindCompleted",
+        "FSMUtility+CheckFsmStateAction.OnEnter",
         "HeroController.Die",
         "HeroController.FixedUpdate",
         "HeroController.HazardRespawnReset",

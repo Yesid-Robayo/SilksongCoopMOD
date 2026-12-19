@@ -152,7 +152,14 @@ internal sealed partial class EnemySync {
     /// Golpe a un enemigo. En una marioneta corre entero (efectos, seda para quien pega) apuntando la vida de antes; los
     /// golpes que no son de la Hornet de aquí (peligros de la sala) no le hacen nada: ya los vive el dueño.
     /// </summary>
-    private static bool HitPrefix(HealthManager __instance, HitInstance hitInstance, out HitState __state) {
+    private static bool HitPrefix(HealthManager __instance, ref HitInstance hitInstance, out HitState __state) {
+        if (_applyingRemote) {
+            // Golpe de otro PC: la seda y los orbes del modo Segador los decide el enemigo mirando la Hornet de aquí
+            // (SilkGain y, aparte, la comprobación de IsInReaperMode en TakeDamage, que no pasa por SilkGain). Sin generar
+            // seda, ninguna de las dos da nada a quien no pegó
+            hitInstance.SilkGeneration = HitSilkGeneration.None;
+        }
+
         __state = new HitState { Hp = int.MinValue };
         var sync = _current;
         if (sync == null || !sync._byHealth.TryGetValue(__instance, out var enemy)) {

@@ -306,7 +306,7 @@ internal sealed class SharedItems {
 
             var name = item.name;
             if (string.IsNullOrEmpty(name) || System.Text.Encoding.UTF8.GetByteCount(name) > MaxNameBytes ||
-                QuestRewardSync.IsTradedTool(name) || IsWorldUnique(item)) {
+                QuestRewardSync.IsTradedTool(name) || IsWorldUnique(item) || !IsInventoryItem(item)) {
                 return;
             }
 
@@ -326,6 +326,17 @@ internal sealed class SharedItems {
             Log.Warn($"Compartir objetos: al avisar de «{item.name}»: {e.GetType().Name}: {e.Message}");
         }
     }
+
+    /// <summary>
+    /// Si es un objeto que se lleva (del inventario, una reliquia, una herramienta o un blasón). Lo demás que el juego «da»
+    /// con las mismas acciones son contadores u objetivos de misión (pulgas liberadas, diario, dinero…) y misiones: no son
+    /// del inventario, ya van con el mundo o con el personaje, y repetirlos en otro PC hacía daño. La pulga liberada
+    /// («FleasCollected Target», <c>QuestTargetPlayerDataBools</c>) marcaba como liberada la pulga de la sala donde estaba
+    /// quien lo recibía, y su aviso, sin nombre, se rompía a medio crear y se quedaba fijo en pantalla («Collected»).
+    /// </summary>
+    private static bool IsInventoryItem(SavedItem item) =>
+        item is CollectableItem or CollectableRelic or ToolBase or FakeCollectable ||
+        item is not QuestTargetCounter && item is not QuestGroupBase;
 
     /// <summary>Un objeto único del mundo (su sí/no no es del personaje): ya lo reparte <see cref="SharedUniqueItems"/>.</summary>
     private static bool IsWorldUnique(SavedItem item) =>
@@ -385,6 +396,11 @@ internal sealed class SharedItems {
         var item = FindItem(pending.Item);
         if (item == null) {
             Log.Warn($"Compartir objetos: {pending.From} consiguió «{pending.Item}», que aquí no se encontró");
+            return;
+        }
+
+        if (!IsInventoryItem(item)) {
+            Log.Info($"Compartir objetos: «{item.name}» de {pending.From} no es un objeto del inventario: no se da");
             return;
         }
 

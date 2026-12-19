@@ -111,7 +111,46 @@ internal sealed partial class RoomRecheck {
         _scene = string.Empty;
     }
 
+    // =====================================================================================================
+    // Pulga liberada por un compañero en esta sala
+    // =====================================================================================================
+
+    /// <summary>Dato de cada pulga liberada: el prefijo más el nombre de su sala.</summary>
+    private const string FleaPrefix = "SavedFlea_";
+
+    /// <summary>Un compañero liberó la pulga de esta sala: falta abrir aquí su jaula.</summary>
+    private bool _fleaRescued;
+
+    /// <summary>
+    /// Un compañero liberó la pulga de esta sala. El dato ya llega (las pulgas son del mundo), pero la jaula solo lo mira al
+    /// cargar: aquí seguía cerrada, con la pulga dentro, hasta volver a entrar. Se le manda el evento con el que se rompe de
+    /// un golpe (<c>BREAK</c>, desde <c>Idle</c>; <c>CUT</c> es un golpe más de los tres): la pulga sale y se va como en el
+    /// PC de quien la liberó, con el aviso del juego. Repetir su <c>Get</c> no cuenta otra pulga (el dato ya está y la lista
+    /// del orden no repite).
+    /// </summary>
+    private void FreeFleaHere() {
+        foreach (var fsm in RoomIndex.All<PlayMakerFSM>()) {
+            if (fsm == null || fsm.FsmName != "Control" || !fsm.gameObject.activeInHierarchy ||
+                !fsm.gameObject.name.StartsWith("Flea Rescue", StringComparison.Ordinal) || fsm.ActiveStateName != "Idle") {
+                continue;
+            }
+
+            var breaks = false;
+            foreach (var transition in fsm.Fsm.ActiveState.Transitions) {
+                breaks |= transition.EventName == "BREAK";
+            }
+
+            if (!breaks) {
+                continue;
+            }
+
+            fsm.SendEvent("BREAK");
+            Log.Info($"{_scene}: un compañero liberó la pulga; aquí se abre su jaula ({fsm.gameObject.name})");
+        }
+    }
+
     private void Clear() {
+        _fleaRescued = false;
         _toggles.Clear();
         _startReaders.Clear();
         _pending.Clear();
@@ -123,6 +162,11 @@ internal sealed partial class RoomRecheck {
 
     private void OnRemoteChange(string field, int before, bool isBool, ushort origin) {
         NoteRemoteChange(field, before);
+        if (isBool && before == 0 && _scene.Length > 0 && field.Length == FleaPrefix.Length + _scene.Length &&
+            field.StartsWith(FleaPrefix, StringComparison.Ordinal) && field.EndsWith(_scene, StringComparison.Ordinal)) {
+            _fleaRescued = true;
+        }
+
         if (field == QuestField) {
             // Las listas de misiones aceptadas y activas se guardan hasta que sube la versión
             try {
@@ -172,6 +216,11 @@ internal sealed partial class RoomRecheck {
         if (_scanStage != 0) {
             ContinueScan();
             return;
+        }
+
+        if (_fleaRescued && CanRecheck()) {
+            _fleaRescued = false;
+            FreeFleaHere();
         }
 
         if (_pending.Count + _pendingItems.Count == 0) {

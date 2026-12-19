@@ -2,6 +2,24 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.73.0 (not released yet)
+
+- **Fixed: too much glow around Hornet when playing together.** Your partner's light was added on top of yours, so
+  standing together lit everything far too brightly. Now two players together look like a single light, and your
+  partner's light comes back as they move away.
+- **Fixed: the "Collected" notice stuck on screen after freeing a flea.** It stayed until leaving the room, and it could
+  also mark as freed the flea of the room where the other player was. The flea's cage now opens for everyone in the room
+  right away.
+- **Fixed: the Reaper crest dropped silk orbs from your partner's hits.** Only your own hits give you silk now.
+- **Fixed: the Bell Bind tool went off when binding to revive a partner.** Reviving no longer uses it; a normal bind
+  still does.
+- **Fixed: gathering wishes counted the same item twice.** If both players picked up the same Pollip flower, the wish
+  counted two hearts. Items each player gets on their own (enemy drops, flowers, items on the ground) no longer add up
+  between players; items only one player can have, like bought or extracted ones, still do.
+- **Fixed: getting trapped by the thorn wall in Sister Splinter's arena.** When one player went in, the wall closed on
+  the other player's screen too, leaving them outside or stuck on the thorns. Now each player's wall closes behind them
+  when they go in, and the fight still starts for everyone.
+
 ## 0.72.0 (2026-12-17)
 
 - **New: host option "Share items".** Whatever one player picks up from the ground or gets from a character (gifts,

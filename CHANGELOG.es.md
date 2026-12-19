@@ -2,6 +2,25 @@
 
 [English](CHANGELOG.md)
 
+## 0.73.0 (sin publicar todavía)
+
+- **Arreglado: demasiado brillo alrededor de Hornet al jugar juntos.** La luz del compañero se sumaba a la tuya y, juntas,
+  lo iluminaban todo de más. Ahora dos jugadores juntos se ven como una sola luz, y la del compañero vuelve a medida que
+  se aleja.
+- **Arreglado: el aviso «Collected» se quedaba fijo al liberar una pulga.** Seguía en pantalla hasta salir de la sala, y
+  además podía dar por liberada la pulga de la sala donde estaba el otro jugador. Ahora la jaula se abre en el acto para
+  todos los de la sala.
+- **Arreglado: el blasón del Segador soltaba orbes de seda con los golpes del compañero.** Ahora solo dan seda tus
+  propios golpes.
+- **Arreglado: la herramienta Bell Bind saltaba al hacer el bind para revivir a un compañero.** Al revivir ya no se usa;
+  en un bind normal sigue funcionando.
+- **Arreglado: los deseos de recoger contaban dos veces el mismo objeto.** Si los dos jugadores cogían la misma flor de
+  Pollip, el deseo contaba dos corazones. Lo que cada jugador consigue por su cuenta (botín de enemigos, flores, objetos
+  del suelo) ya no se suma entre jugadores; lo que solo puede tener uno, como lo comprado o lo extraído, sí.
+- **Arreglado: quedarse atrapado en la pared de espinas de la arena de la Hermana Vastiguera.** Al entrar uno, la pared
+  se cerraba también en la pantalla del otro y lo dejaba fuera o atascado en las espinas. Ahora a cada jugador se le
+  cierra detrás al entrar, y la pelea sigue empezando para todos.
+
 ## 0.72.0 (17/12/2026)
 
 - **Nuevo: opción del anfitrión «Compartir objetos».** Lo que un jugador recoge del suelo o recibe de un personaje

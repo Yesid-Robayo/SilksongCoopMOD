@@ -14,8 +14,9 @@ namespace SilksongCoop.Game.World;
 
 /// <summary>
 /// Los deseos de recoger cuentan lo que llevan todos. Las misiones son del grupo, pero al entregar el juego mira solo el inventario de quien entrega. Si los objetos se repartían
-/// (los Pollip del mundo, que solo recoge uno; lo comprado a un vendedor que luego se va), nadie llegaba al número aunque
-/// entre todos lo tuvieran.
+/// (lo comprado a un vendedor que luego se va, lo extraído por uno), nadie llegaba al número aunque entre todos lo
+/// tuvieran. Lo que cada uno consigue por su cuenta (botín de enemigos, flores de Pollip, objetos del suelo de cada uno) no
+/// se suma: <see cref="OwnSourceItems"/>.
 /// <para>Ahora:</para>
 /// <list type="bullet">
 /// <item>cada jugador avisa a los demás de cuántos lleva de cada objeto que pide un deseo del grupo en curso
@@ -181,12 +182,25 @@ internal sealed class QuestItemPool {
     private static bool IsGroupQuest(FullQuestBase quest) => quest != null && !IndividualQuests.Is(quest.name);
 
     /// <summary>
+    /// Objetos de los deseos que cada jugador consigue por su cuenta: el botín de los enemigos (cada PC corre la muerte y
+    /// suelta el suyo) y los objetos del suelo o las flores que son de cada uno (<see cref="IndividualPickups"/>,
+    /// <c>CharacterData.IndividualItemPrefixes</c>). Cada uno puede llegar solo al número, y sumarlos contaba dos veces lo
+    /// mismo: con una flor de Pollip cada uno, la misma, el deseo marcaba 2. Lo que
+    /// solo puede tener uno (lo extraído o fabricado, lo comprado, lo que no está aquí) se sigue sumando.
+    /// </summary>
+    private static readonly HashSet<string> OwnSourceItems = new(StringComparer.Ordinal) {
+        "Shell Flower", "Silver Bellclapper", "Rock Roller Item", "Pilgrim Rag", "Song Pilgrim Cloak", "Roach Corpse Item",
+        "Crow Feather", "Mossberry", "Bay Gull Egg", "Fishing Hook", "Fine Pin"
+    };
+
+    /// <summary>
     /// Objeto contable normal: su cantidad es la del inventario y <c>Take</c> la quita. Los demás tipos llevan su propia
-    /// cuenta (paquetes, estados, la misión mostrada) y no se tocan.
+    /// cuenta (paquetes, estados, la misión mostrada) y no se tocan, y los que consigue cada uno (<see cref="OwnSourceItems"/>)
+    /// no se suman.
     /// </summary>
     private static bool Poolable(QuestTargetCounter counter, out CollectableItem item) {
         item = counter as CollectableItem;
-        if (item == null) {
+        if (item == null || OwnSourceItems.Contains(item.name)) {
             return false;
         }
 

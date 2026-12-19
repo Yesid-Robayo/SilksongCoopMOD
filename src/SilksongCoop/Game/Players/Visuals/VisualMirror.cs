@@ -75,7 +75,28 @@ internal sealed class VisualMirror {
         public readonly List<int> SetFloats = new();
         public Color? OriginalStartColor;
         public int SpriteId = -1;
+
+        /// <summary>La luz de Hornet («HeroLight» o su dona): su alfa se baja cerca de otra luz (<see cref="LightFactor"/>).</summary>
+        public bool IsLight;
+
+        /// <summary>Color de la luz tal como llega, antes de bajarle el alfa.</summary>
+        public Color LightColor = Color.white;
     }
+
+    /// <summary>Nombres de las piezas de la luz de Hornet: un sprite «HeroLight» y su dona.</summary>
+    private static readonly HashSet<string> LightNames = new() { "HeroLight", "white_light_donut" };
+
+    /// <summary>Las piezas de luz de esta marioneta (pocas: se recorren en cada cuadro).</summary>
+    private readonly List<MirrorNode> _lights = new();
+
+    /// <summary>
+    /// Cuánto se ve la luz de esta marioneta (0–1), que pone <see cref="PlayerSync"/> según lo cerca que está de otra luz.
+    /// La luz de Hornet se mezcla sumándose: dos juntas daban el doble de brillo alrededor de las dos.
+    /// Lejos, la del compañero alumbra como siempre; encima de otra, no suma.
+    /// </summary>
+    public float LightFactor = 1f;
+
+    private float _appliedLightFactor = -1f;
 
     private sealed class MirrorRoot {
         public ushort Id;
@@ -232,6 +253,31 @@ internal sealed class VisualMirror {
 
         if (consumed > 0) {
             _frames.RemoveRange(0, consumed);
+        }
+
+        ApplyLightFactor();
+    }
+
+    /// <summary>
+    /// Pone el alfa de la luz con <see cref="LightFactor"/>. El factor cambia al moverse aunque no llegue nada nuevo del
+    /// compañero, así que va en cada cuadro, pero solo toca los sprites si cambió de verdad.
+    /// </summary>
+    private void ApplyLightFactor() {
+        if (Mathf.Abs(LightFactor - _appliedLightFactor) < 0.004f) {
+            return;
+        }
+
+        _appliedLightFactor = LightFactor;
+        for (var i = _lights.Count - 1; i >= 0; i--) {
+            var node = _lights[i];
+            if (!_nodes.TryGetValue(node.Key, out var current) || current != node || node.Sprite == null) {
+                _lights.RemoveAt(i);
+                continue;
+            }
+
+            var color = node.LightColor;
+            color.a *= LightFactor;
+            node.Sprite.color = color;
         }
     }
 
@@ -664,6 +710,12 @@ internal sealed class VisualMirror {
             : null;
         node.Asset = 0;
         node.SpriteId = -1;
+        node.IsLight = rootId == 0 && node.Sprite != null && LightNames.Contains(node.Copy.name);
+        if (node.IsLight && !_lights.Contains(node)) {
+            _lights.Add(node);
+            _appliedLightFactor = -1f;
+        }
+
         if (node.Line != null) {
             node.Line.useWorldSpace = false;
         }
@@ -869,6 +921,11 @@ internal sealed class VisualMirror {
 
                 node.Sprite.flipX = record.FlipX;
                 node.Sprite.flipY = record.FlipY;
+                if (node.IsLight) {
+                    node.LightColor = color;
+                    color.a *= LightFactor;
+                }
+
                 node.Sprite.color = color;
                 break;
             case VisualKind.Mask when node.Mask != null:

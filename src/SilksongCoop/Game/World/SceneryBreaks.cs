@@ -95,6 +95,9 @@ internal sealed class SceneryBreaks {
 
         /// <summary>Dónde está quien lo dispara, sacado de los argumentos; sin esto, el propio objeto.</summary>
         public Func<object[], Vector2> ArgSource;
+
+        /// <summary>Si este objeto en concreto es de cada PC: no se avisa a los demás (cada uno lo dispara con su Hornet).</summary>
+        public Func<Component, bool> LocalOnly;
     }
 
     private sealed class Pending {
@@ -507,8 +510,39 @@ internal sealed class SceneryBreaks {
             Name = "ActivateChildrenOnContact", Short = "contacto que enciende algo", Entry = Entry.Trigger,
             State = c => Flag(c.GetComponent<Collider2D>() is { enabled: false }),
             Fired = BrokenFired,
-            Apply = (c, p) => InvokeTrigger(c, p, "Player")
+            Apply = (c, p) => InvokeTrigger(c, p, "Player"),
+            LocalOnly = ClosesTheWay
         });
+    }
+
+    /// <summary>Contactos ya mirados: si cierran el paso o no (se mira una vez por objeto).</summary>
+    private static readonly Dictionary<int, bool> ClosesWayCache = new();
+
+    /// <summary>
+    /// Un contacto que levanta una puerta o algo que hace daño (las púas de espinas de la arena de la Reina Astilla, Shellwood_18,
+    /// «Gate Trigger» → «Splinter Queen Gate Spike»): en el juego se cierra detrás de quien cruza. Repetido en el PC del
+    /// compañero, se la cerraba donde estuviera: fuera de la arena o encima de la púa, atrapado entre las espinas sin poder
+    /// moverse. Cada PC la cierra al cruzar su Hornet; la pelea ya empieza en todos
+    /// por su evento de sala.
+    /// </summary>
+    private static bool ClosesTheWay(Component contact) {
+        var id = contact.GetInstanceID();
+        if (ClosesWayCache.TryGetValue(id, out var closes)) {
+            return closes;
+        }
+
+        closes = contact.name.IndexOf("Gate", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 contact.GetComponentsInChildren<DamageHero>(true).Length > 0;
+        if (ClosesWayCache.Count > 256) {
+            ClosesWayCache.Clear();
+        }
+
+        ClosesWayCache[id] = closes;
+        if (closes) {
+            Log.Info($"Escenario: «{contact.name}» cierra el paso o hace daño: cada PC lo dispara con su Hornet, no se avisa");
+        }
+
+        return closes;
     }
 
     /// <summary>Lado del que se abrió cada puente que gira en el PC que lo abrió (lo leen sus animaciones de abrir y cerrar).</summary>
@@ -677,6 +711,10 @@ internal sealed class SceneryBreaks {
 
             // Sin quien toca (GrassCut.BreakSelf) o una marioneta: no es de aquí
             if (kind.Entry == Entry.Trigger && (__0 == null || Coop.IsMirrorCopy(__0.transform))) {
+                return;
+            }
+
+            if (kind.LocalOnly != null && kind.LocalOnly(__instance)) {
                 return;
             }
 

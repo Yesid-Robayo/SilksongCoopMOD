@@ -33,6 +33,7 @@ internal sealed partial class Revive {
     private const string DoBindState = "Do Bind";
     private const string EndBindState = "End Bind";
     private const string BindStartState = "Bind Start";
+    private const string BindBellState = "Bind Bell?";
     private const string BindTimeVariable = "Bind Time";
     private const string CursedVariable = "IsAnyCursed";
 
@@ -73,6 +74,13 @@ internal sealed partial class Revive {
             Log.Warn("No se encontró PlayerDataVariableTest.OnEnter: con el blasón Maldito no se podrá levantar con bind");
         } else {
             harmony.Patch(cursedTest, prefix: new HarmonyMethod(typeof(Revive), nameof(VariableTestPrefix)));
+        }
+
+        var toolCheck = AccessTools.Method(typeof(CheckIfToolEquipped), "OnEnter");
+        if (toolCheck == null) {
+            Log.Warn("No se encontró CheckIfToolEquipped.OnEnter: levantar a un caído con la campana puesta dará su escudo");
+        } else {
+            harmony.Patch(toolCheck, prefix: new HarmonyMethod(typeof(Revive), nameof(ToolCheckPrefix)));
         }
 
         var completed = AccessTools.Method(typeof(HeroController), "BindCompleted");
@@ -139,6 +147,38 @@ internal sealed partial class Revive {
             }
         } catch (Exception e) {
             Log.Error("Al preparar el bind junto a un caído (sigue con el blasón)", e);
+        }
+    }
+
+    /// <summary>
+    /// La campana del bind («Bell Bind», escudo mientras se cura) no sale en el bind que levanta a un caído: es un bind
+    /// normal, sin lo que añaden blasones y herramientas. «Bind Bell?» mira si la
+    /// herramienta está puesta y, si no, sale con FINISHED a «Bind Start» antes de las dos acciones que encienden la
+    /// campana; aquí sale igual que sin ella.
+    /// </summary>
+    /// <remarks>
+    /// <c>CheckIfToolEquipped</c> no tiene <c>OnEnter</c> propio: el parche cae en el de su base
+    /// (<c>FSMUtility.CheckFsmStateAction</c>), que comparten otras comprobaciones; por eso el tipo se mira aquí.
+    /// </remarks>
+    private static bool ToolCheckPrefix(FSMUtility.CheckFsmStateAction __instance) {
+        try {
+            if (_instance == null || !_reviveCandidate || __instance is not CheckIfToolEquipped ||
+                __instance.State?.Name != BindBellState ||
+                __instance.Fsm?.Name != BindFsm) {
+                return true;
+            }
+
+            var hero = HeroController.instance;
+            if (hero == null || __instance.Fsm.GameObject != hero.gameObject) {
+                return true;
+            }
+
+            Log.Info("Bind junto a un caído: sin la campana");
+            __instance.Fsm.Event(FsmEvent.Finished);
+            return false;
+        } catch (Exception e) {
+            Log.Error("Al quitar la campana del bind junto a un caído", e);
+            return true;
         }
     }
 

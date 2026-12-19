@@ -91,6 +91,7 @@ internal sealed partial class PlayerSync {
 
     private readonly PartnerDarkness _darkness = new();
     private readonly List<Vector3> _darknessPartners = new();
+    private readonly PartnerLights _lights = new();
     private Font _font;
 
     public PlayerSync() {
@@ -529,6 +530,7 @@ internal sealed partial class PlayerSync {
         var gm = GameManager.instance;
         var paused = gm != null && gm.isPaused;
         _darknessPartners.Clear();
+        _lights.Begin(_hero);
         foreach (var (remote, state) in _sampled) {
             // Los primeros cuadros de una marioneta se miden: es cuando más copia el espejo (para el registro, si tarda)
             var measuring = remote.Avatar == null || remote.MeasureFrames > 0;
@@ -550,6 +552,7 @@ internal sealed partial class PlayerSync {
             FrameCost.Probe("Avatars.Apply", applyStart);
             var mirrorStart = Stopwatch.GetTimestamp();
             if (remote.Mirror != null) {
+                remote.Mirror.LightFactor = state.Visible ? _lights.Place(remote.Avatar.Position) : 1f;
                 remote.Mirror.Apply(remote.Buffer.RenderTick, remote.Avatar, _hero.transform);
             }
 
