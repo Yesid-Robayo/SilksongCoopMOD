@@ -20,6 +20,9 @@
 - **Arreglado: quedarse atrapado en la pared de espinas de la arena de la Hermana Vastiguera.** Al entrar uno, la pared
   se cerraba también en la pantalla del otro y lo dejaba fuera o atascado en las espinas. Ahora a cada jugador se le
   cierra detrás al entrar, y la pelea sigue empezando para todos.
+- **Arreglado: el Roachkeeper no recibía la aguja del compañero.** Solo deja entrar la aguja desde arriba, y eso lo
+  miraba con el jugador que lo mueve: si ese jugador estaba abajo, los golpes del otro no hacían nada. Ahora cada golpe
+  cuenta desde donde está quien lo da, y los tuyos se ven en tu pantalla.
 
 ## 0.72.0 (17/12/2026)
 

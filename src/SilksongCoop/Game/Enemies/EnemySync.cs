@@ -330,6 +330,12 @@ internal sealed partial class EnemySync {
         /// <summary>Las FSM de las NPC de charla que lleva dentro (ver EnemySync.RangeStarts); null si aún no se buscaron.</summary>
         public PlayMakerFSM[] NpcFsms;
 
+        /// <summary>Escudo contra la aguja que decide la posición de la Hornet (ver EnemySync.NailShield); null si no tiene.</summary>
+        public NailShieldInfo NailShield;
+
+        /// <summary>Ya se buscó <see cref="NailShield"/>.</summary>
+        public bool NailShieldScanned;
+
         /// <summary>Desde cuándo hay solo compañeros en la zona de su NPC de intro (-1 = nadie). Ver EnemySync.RangeStarts.</summary>
         public float RangeRemoteSince = -1f;
 
@@ -477,6 +483,7 @@ internal sealed partial class EnemySync {
     // Diagnóstico
     private int _hitsSent;
     private int _hitsApplied;
+    private int _nailShieldsSwapped;
     private int _hitEffectsSent;
     private int _hitEffectsShown;
     private int _deathsReceived;
@@ -2969,7 +2976,7 @@ internal sealed partial class EnemySync {
         }
 
         text.Append($"enemigos de {_scene}: {_enemies.Count}, muevo {mine}, marionetas {puppets}; golpes enviados {_hitsSent}, " +
-                    $"aplicados {_hitsApplied}, efectos avisados {_hitEffectsSent}, vistos {_hitEffectsShown}, agarres soltados {_grabsReleased}, golpes pasados al director {_directorEventsForwarded}, avisos a púas enviados {_partEventsSent}, repetidos {_partEventsApplied}, púas rotas avisadas {_localBreaksSent}, rotas aquí {_localBreaksApplied}, creados por directores seguidos {_directorSpawnsShown}, sobrantes {_directorSpawnsHidden}, muertes recibidas {_deathsReceived}, tomas {_takeovers}, jefes empezados por zona {_rangeStarts}, despertados por un compañero {_partnerWakes}, FSM de marionetas reapagadas {_puppetFsmsStopped}, carpetas encendidas como en el dueño {_ancestorsActivated}, escondidos como en el dueño {_hiddenByOwner}, traspasos viejos descartados {_staleHandovers}, elecciones de la sala avisadas {_choicesSent}, tomadas {_choicesApplied}; sonidos enviados {_soundsSent}, " +
+                    $"aplicados {_hitsApplied}, aguja decidida por quien pegó {_nailShieldsSwapped}, efectos avisados {_hitEffectsSent}, vistos {_hitEffectsShown}, agarres soltados {_grabsReleased}, golpes pasados al director {_directorEventsForwarded}, avisos a púas enviados {_partEventsSent}, repetidos {_partEventsApplied}, púas rotas avisadas {_localBreaksSent}, rotas aquí {_localBreaksApplied}, creados por directores seguidos {_directorSpawnsShown}, sobrantes {_directorSpawnsHidden}, muertes recibidas {_deathsReceived}, tomas {_takeovers}, jefes empezados por zona {_rangeStarts}, despertados por un compañero {_partnerWakes}, FSM de marionetas reapagadas {_puppetFsmsStopped}, carpetas encendidas como en el dueño {_ancestorsActivated}, escondidos como en el dueño {_hiddenByOwner}, traspasos viejos descartados {_staleHandovers}, elecciones de la sala avisadas {_choicesSent}, tomadas {_choicesApplied}; sonidos enviados {_soundsSent}, " +
                     $"oídos {_soundsPlayed}; creados enviados {_spawnsSent}, copiados {_spawnsMade}, piezas propias mandadas a quien entró {_layoutsSent}; invocaciones enviadas {_summonsSent}, adoptadas {_summonsMade}; entradas tarde {_lateJoins}; vuelven a la vida aquí {_revivesSent}, en otro PC {_revivesReceived}; hilo negro copiado {_threadsApplied}; explosiones avisadas {_launchedEnds}, forzadas {_launchedForced}; daño sin golpe enviado {_extraSent}, paradas {_parriesSent}; arenas empezadas {_battlesStarted}, seguidas {_battlesJoined}; eventos de sala enviados {_roomEventsSent}, repetidos {_roomEventsApplied}; de marionetas al dueño {_eventsToOwner}, recibidos {_eventsFromPuppets}; reclamos enviados {_claimsSent}, recibidos {_claimsReceived}; marcas de jefe enviadas {_flagsSent}, puestas {_flagsApplied}");
         foreach (var enemy in _enemies.Values) {
             if (enemy.Root == null) {

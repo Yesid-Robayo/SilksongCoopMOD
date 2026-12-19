@@ -117,6 +117,9 @@ internal sealed partial class EnemySync {
 
         /// <summary>Quien pegó: ya vio los efectos en su PC (0 si fue un peligro de la sala).</summary>
         public ushort Hitter;
+
+        /// <summary>Inmunidad a la aguja de antes del golpe, si se cambió para él (EnemySync.NailShield).</summary>
+        public bool? Shield;
     }
 
     /// <summary>
@@ -195,6 +198,12 @@ internal sealed partial class EnemySync {
             return false;
         }
 
+        // La inmunidad a la aguja que depende de la altura de Hornet, con la de aquí (EnemySync.NailShield)
+        var hero = HeroController.instance;
+        if (hero != null) {
+            __state.Shield = ShieldFor(enemy, hero.transform.position, hitInstance.AttackType);
+        }
+
         // Lo que el juego descarta al empezar (ya muerto, ventana tras otro golpe): no viaja
         if (!__instance.isDead && EvasionByHit(__instance) <= 0f) {
             __state.Hp = __instance.hp;
@@ -205,6 +214,10 @@ internal sealed partial class EnemySync {
     }
 
     private static void HitPostfix(HealthManager __instance, HitInstance hitInstance, HitState __state) {
+        if (__state.Shield.HasValue && __instance != null) {
+            __instance.SetImmuneToNailAttacks(__state.Shield.Value);
+        }
+
         if (__state.Hp == int.MinValue) {
             return;
         }
@@ -595,13 +608,17 @@ internal sealed partial class EnemySync {
         EvasionByHit(enemy.Health) = 0f;
         _applyingRemote = true;
         _remoteHitter = from;
+        bool? shield = null;
         try {
+            // La inmunidad a la aguja que depende de la altura de Hornet, con la de quien pegó (EnemySync.NailShield)
+            shield = ShieldForHitter(enemy, from, hit.AttackType);
             // El mando vibra solo con los golpes de la Hornet de aquí
             PartnerVibration.Mute(() => enemy.Health.Hit(hit));
             _hitsApplied++;
         } catch (Exception e) {
             Log.Error($"Golpe de {from} a {enemy.Path}", e);
         } finally {
+            RestoreShield(enemy, shield);
             _applyingRemote = false;
             _remoteHitter = 0;
         }

@@ -19,6 +19,9 @@
 - **Fixed: getting trapped by the thorn wall in Sister Splinter's arena.** When one player went in, the wall closed on
   the other player's screen too, leaving them outside or stuck on the thorns. Now each player's wall closes behind them
   when they go in, and the fight still starts for everyone.
+- **Fixed: the Roachkeeper ignored your partner's needle.** It only lets the needle through from above, and it checked
+  that against the player moving it: if that player was below, the other player's hits did nothing. Now each hit
+  counts from the position of whoever lands it, and your own hits show on your screen.
 
 ## 0.72.0 (2026-12-17)
 
