@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.73.0 (sin publicar todavía)
+## 0.73.0 (20/12/2026)
 
 - **Arreglado: demasiado brillo alrededor de Hornet al jugar juntos.** La luz del compañero se sumaba a la tuya y, juntas,
   lo iluminaban todo de más. Ahora dos jugadores juntos se ven como una sola luz, y la del compañero vuelve a medida que

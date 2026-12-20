@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.73.0 (not released yet)
+## 0.73.0 (2026-12-20)
 
 - **Fixed: too much glow around Hornet when playing together.** Your partner's light was added on top of yours, so
   standing together lit everything far too brightly. Now two players together look like a single light, and your
