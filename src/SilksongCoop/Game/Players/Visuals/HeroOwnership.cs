@@ -800,11 +800,14 @@ internal static class HeroOwnership {
         var original = __args is { Length: > 0 } ? __args[0] as Object : null;
         // Copia de algo de la sala (el polvo de una lámpara al golpearla), no de un prefab: en el otro PC no hay prefab que
         // buscar, y buscarlo recorría todo lo cargado de golpe (11–19 ms) para acabar copiándolo desde cero igual
-        var fromScene = original switch {
-            GameObject g => g != null && g.scene.IsValid(),
-            Component c => c != null && c.gameObject.scene.IsValid(),
-            _ => false
+        var source = original switch {
+            GameObject g => g,
+            Component c => c != null ? c.gameObject : null,
+            _ => null
         };
+        // Salvo las partículas, que no se pueden crear desde cero: van con la huella de su nombre, y el otro PC las copia de
+        // la misma plantilla de su sala (la de un ParticleSystemPool, como el «Particle F» del ascensor de los tejedores)
+        var fromScene = source != null && source.scene.IsValid() && source.GetComponent<ParticleSystem>() == null;
         Register(go, original != null ? original.name : go.name, fromScene);
     }
 

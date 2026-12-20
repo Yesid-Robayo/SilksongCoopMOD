@@ -728,6 +728,70 @@ internal sealed class VisualMirror {
         return node;
     }
 
+    private static readonly HarmonyLib.AccessTools.FieldRef<ParticleSystemPool, ParticleSystem> PoolOriginal =
+        HarmonyLib.AccessTools.FieldRefAccess<ParticleSystemPool, ParticleSystem>("original");
+
+    /// <summary>Los ParticleSystemPool de la Hornet de este PC (se miran una vez por Hornet).</summary>
+    private static ParticleSystemPool[] _heroPools;
+
+    private static Transform _heroPoolsOf;
+
+    /// <summary>
+    /// El nodo de la plantilla de un <see cref="ParticleSystemPool"/> (de la sala o de la Hornet de este PC) con la huella
+    /// de ese nombre. Es un objeto de escena, no un prefab: el índice de prefabs no lo tiene, y las partículas no se pueden
+    /// crear de cero.
+    /// </summary>
+    private Transform FindInPoolTemplates(uint prefab, uint path) {
+        try {
+            foreach (var pool in RoomIndex.All<ParticleSystemPool>()) {
+                var found = FindInPoolTemplate(pool, prefab, path);
+                if (found != null) {
+                    return found;
+                }
+            }
+
+            if (_localHero != null) {
+                if (_heroPoolsOf != _localHero || _heroPools == null) {
+                    _heroPoolsOf = _localHero;
+                    _heroPools = _localHero.GetComponentsInChildren<ParticleSystemPool>(true);
+                }
+
+                foreach (var pool in _heroPools) {
+                    var found = FindInPoolTemplate(pool, prefab, path);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            VisualAssets.WarnOnce("pooltemplates", $"Espejo: al buscar plantillas de partículas: {e.GetType().Name}: {e.Message}");
+        }
+
+        return null;
+    }
+
+    private static Transform FindInPoolTemplate(ParticleSystemPool pool, uint prefab, uint path) {
+        var original = pool != null ? PoolOriginal(pool) : null;
+        if (original == null || VisualHash.Of(HeroOwnership.StripClone(original.name)) != prefab) {
+            return null;
+        }
+
+        return VisualAssets.FindInPrefab(original.gameObject, path);
+    }
+
+    /// <summary>Para el registro: de qué pieza es un nodo (Hornet o el prefab de lo que lanzó, con su huella).</summary>
+    private string DescribeRoot(ushort rootId) {
+        if (rootId == 0) {
+            return "Hornet";
+        }
+
+        if (!_roots.TryGetValue(rootId, out var root)) {
+            return $"la pieza {rootId} (sin datos)";
+        }
+
+        return _names.TryGetValue(root.Prefab, out var name) ? $"«{name}»" : $"la pieza {root.Prefab:x8} (aún sin nombre)";
+    }
+
     private GameObject CreateCopy(ushort rootId, in NodeRecord record, Transform parent) {
         _names.TryGetValue(record.Path, out var path);
         Transform source = null;
@@ -757,6 +821,12 @@ internal sealed class VisualMirror {
             if (source == null && path != null && _names.TryGetValue(root.Prefab, out var prefabName)) {
                 source = FindInPrefabs(prefabName, path);
             }
+
+            if (source == null) {
+                // No es un prefab: la copia de una plantilla de un ParticleSystemPool (el ascensor de los tejedores duplica
+                // su «Particle F» si las suyas siguen vivas), que está en la sala o en la Hornet de este PC
+                source = FindInPoolTemplates(root.Prefab, record.Path);
+            }
         }
 
         if (source == null && path != null) {
@@ -772,7 +842,7 @@ internal sealed class VisualMirror {
         if (copy == null && !VisualAssets.Scanning) {
             VisualAssets.WarnOnce($"copy:{rootId}:{record.Path}",
                 $"Espejo: no se pudo copiar «{path ?? record.Path.ToString("x8")}» ({record.Kind}) de {_owner}" +
-                (path == null ? " (aún sin nombre)" : string.Empty));
+                (path == null ? " (aún sin nombre)" : string.Empty) + $" en {DescribeRoot(rootId)}");
         }
 
         return copy;

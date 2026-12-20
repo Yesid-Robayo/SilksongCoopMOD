@@ -39,6 +39,9 @@
   froze for a moment while the mod searched everything loaded; it also happened while the screen faded between rooms,
   and when a partner's quest reward arrived. The mod now finds those things straight away or spreads the work over
   several frames.
+- **Fixed: the weavers' lift effects didn't show on the other player's screen.** When a partner charged the lift more
+  than once, its particles were missing on your screen (and the log filled with "could not copy" warnings). Now you see
+  them too.
 
 ## 0.72.0 (2026-12-17)
 

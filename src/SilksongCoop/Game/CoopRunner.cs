@@ -201,6 +201,8 @@ internal sealed class CoopRunner : MonoBehaviour {
         // Tipos del índice de sala que piden sistemas estáticos (sin constructor que corra al arrancar)
         RoomIndex.Track<RestBenchHelper>();
         RoomIndex.Track<NpcDialogueTitle>();
+        // Plantillas de partículas de la sala que copia el espejo (ver VisualMirror.FindInPoolTemplates)
+        RoomIndex.Track<ParticleSystemPool>();
         // Lo que crea Hornet fuera de su cuerpo, para el espejo
         try {
             global::SilksongCoop.Game.Players.Visuals.HeroOwnership.Install(harmony);

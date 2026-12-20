@@ -41,6 +41,9 @@
   o sus conchas), el juego se paraba un instante mientras el mod buscaba entre todo lo cargado; también pasaba en el
   fundido entre salas y al llegar la recompensa de una misión de un compañero. Ahora el mod las encuentra al momento o
   reparte el trabajo en varios cuadros.
+- **Arreglado: los efectos del ascensor de los tejedores no se veían en la pantalla del otro jugador.** Cuando un
+  compañero cargaba el ascensor más de una vez, sus partículas faltaban en tu pantalla (y el registro se llenaba de avisos
+  «no se pudo copiar»). Ahora las ves también.
 
 ## 0.72.0 (17/12/2026)
 
