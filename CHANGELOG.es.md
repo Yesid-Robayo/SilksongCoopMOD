@@ -31,6 +31,8 @@
 - **Arreglado: los anillos del rugido de los Great Conchflies no paraban.** Si la pelea pasaba al otro jugador durante un
   rugido (por ejemplo, al abrir el anfitrión el menú de pausa), los anillos seguían llenando la pantalla hasta el final de
   la pelea.
+- **Arreglado: la pelea de los Great Conchflies se quedaba parada si un jugador se desconectaba.** Si se iba el jugador en
+  cuya partida corría la pelea, en la del otro los Conchflies se quedaban quietos y la pelea no seguía. Ahora continúa.
 - **Arreglado: un jugador caído podía quedarse tendido sobre los pinchos.** Si el golpe de un enemigo lo lanzaba sobre
   pinchos, ácido o lava, su cuerpo se quedaba allí, y quien lo levantaba tenía que hacer el bind encima y perdía una
   máscara. Ahora el cuerpo va al último suelo seguro.

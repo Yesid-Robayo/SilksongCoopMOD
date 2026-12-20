@@ -29,6 +29,8 @@
   next to her. Now everyone sees it fly, land with its fire and come back, and it hits whoever is in the way.
 - **Fixed: the Great Conchflies' roar rings never stopped.** If the fight passed to the other player during a roar (for
   example, when the host opened the pause menu), the rings kept filling the screen until the end of the fight.
+- **Fixed: the Great Conchflies fight froze if a player disconnected.** If the player whose game was running the fight
+  left, the other player's Conchflies stayed still and the fight never went on. Now it carries on.
 - **Fixed: a downed player could stay lying on spikes.** If an enemy's hit threw them onto spikes, acid or lava, their
   body stayed there, and whoever revived them had to bind on top of it and lost a mask. Now the body goes to the last
   safe ground.

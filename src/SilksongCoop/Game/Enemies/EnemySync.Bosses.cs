@@ -130,12 +130,17 @@ internal sealed partial class EnemySync {
 
     private void ResumeStaleBoss(Enemy enemy) {
         var main = enemy.MainFsm;
-        if (enemy.CalmStates == null || main == null || main.Fsm == null) {
+        var calmStates = enemy.CalmStates;
+        if (calmStates == null) {
+            (main, calmStates) = FollowerCalm(enemy);
+        }
+
+        if (calmStates == null || main == null || main.Fsm == null) {
             return;
         }
 
         var paused = main.ActiveStateName;
-        if (string.IsNullOrEmpty(paused) || enemy.CalmStates.Contains(paused)) {
+        if (string.IsNullOrEmpty(paused) || calmStates.Contains(paused)) {
             return;
         }
 
@@ -150,9 +155,9 @@ internal sealed partial class EnemySync {
             return;
         }
 
-        var calm = enemy.CalmStates.Contains("Idle") ? "Idle" : null;
+        var calm = ResumeStateOf(enemy) ?? (calmStates.Contains("Idle") ? "Idle" : null);
         if (calm == null) {
-            foreach (var state in enemy.CalmStates) {
+            foreach (var state in calmStates) {
                 calm = state;
                 break;
             }
@@ -169,6 +174,67 @@ internal sealed partial class EnemySync {
         } catch (Exception e) {
             Util.Log.Warn($"{enemy.Root.name}: no pudo seguir la pelea desde {calm} ({e.Message})");
         }
+    }
+
+    /// <summary>
+    /// Jefes que no se retoman en su estado de calma sino en otro. Los Drillers de las Great Conchflies salen de «Start
+    /// Idle» con un picado desde donde estén, y retomados así a veces se quedaban quietos en el aire («Fly D») con la pelea
+    /// esperando a que estuvieran listos. En «Away» se esconden bajo tierra, sin colisión, quedan listos y el «Boss AI» les
+    /// manda el siguiente ataque, que los coloca.
+    /// </summary>
+    private static readonly (string Scene, string Enemy, string State)[] ResumeStates = {
+        ("Coral_11", "Driller A", "Away"),
+        ("Coral_11", "Driller B", "Away"),
+    };
+
+    private static string ResumeStateOf(Enemy enemy) {
+        var scene = enemy.Root.scene.name;
+        foreach (var entry in ResumeStates) {
+            if (entry.Scene == scene && entry.Enemy == enemy.Root.name) {
+                return entry.State;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// La FSM principal y los estados de calma de un seguidor de un jefe que no cuenta como jefe. El Driller B de las Great
+    /// Conchflies tiene 1 de vida (el daño va al Driller A) y no pasa por <see cref="ClassifyBoss"/>: si quien lo movía se
+    /// desconectaba a mitad de la pelea, este PC lo tomaba en «Dormant» y el «Boss AI» esperaba para siempre a que
+    /// estuviera listo. Solo vale para un gemelo del jefe (su FSM principal se llama igual y tiene los mismos estados): un
+    /// seguidor que espera dormido a propósito, como las moscas que recicla un jefe, no se despierta. Solo se calcula al
+    /// tomarlo sin traspaso.
+    /// </summary>
+    private static (PlayMakerFSM Main, HashSet<string> Calm) FollowerCalm(Enemy enemy) {
+        var leaderMain = enemy.Leader?.MainFsm;
+        if (enemy.Leader?.CalmStates == null || leaderMain == null || enemy.Root == null) {
+            return (null, null);
+        }
+
+        PlayMakerFSM main = null;
+        var mostStates = 0;
+        var candidates = enemy.Rig != null ? enemy.Rig.GetComponents<PlayMakerFSM>() : enemy.Root.GetComponents<PlayMakerFSM>();
+        foreach (var fsm in candidates) {
+            var count = fsm.FsmStates?.Length ?? 0;
+            if (count > mostStates) {
+                mostStates = count;
+                main = fsm;
+            }
+        }
+
+        if (main == null || main.FsmName != leaderMain.FsmName || main.FsmStates.Length != leaderMain.FsmStates.Length) {
+            return (null, null);
+        }
+
+        HashSet<string> calm = null;
+        foreach (var state in main.FsmStates) {
+            if (IsCalmState(state.Name)) {
+                (calm ??= new HashSet<string>()).Add(state.Name);
+            }
+        }
+
+        return (main, calm);
     }
 
     /// <summary>Cada cuánto cambia de objetivo un jefe con varios jugadores cerca.</summary>
