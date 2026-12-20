@@ -263,7 +263,7 @@ internal sealed partial class EnemySync {
         var scale = t.localScale;
         writer.WriteUInt(enemy.Id);
         // Una invocación no es algo lanzado que haya que seguir: va como enemigo
-        writer.WriteUShort(summon != null ? (ushort) 0 : TrackLaunchedLocal(copy));
+        writer.WriteUShort(summon != null ? (ushort) 0 : TrackLaunchedLocal(copy, enemy));
         writer.WriteString(created.Prefab.Length > 60 ? created.Prefab.Substring(0, 60) : created.Prefab);
         writer.WriteByte((byte) ((created.Pooled ? 1 : 0) | (copy.activeSelf ? 2 : 0) | (summon != null ? SummonFlag : 0)));
         writer.WriteByte(parent);

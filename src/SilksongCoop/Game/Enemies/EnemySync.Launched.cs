@@ -49,7 +49,16 @@ internal sealed partial class EnemySync {
         public bool LocalLifetime;
 
         public bool WasActive;
+
+        /// <summary>El enemigo de este PC que lo creó (solo en lo creado aquí).</summary>
+        public Enemy Creator;
     }
+
+    /// <summary>
+    /// Eventos con los que el creador da por acabado lo que se maneja con su FSM. Si deja de moverlo este PC antes de
+    /// mandarlo, se manda aquí: ver <see cref="EndOrphanedCreations"/>.
+    /// </summary>
+    private static readonly string[] OrphanEndEvents = { "ROAR WAVE END" };
 
     /// <summary>Lo creado aquí que se maneja con su FSM, para avisar cuando se apague (cada frame: son pocos).</summary>
     private readonly List<Launched> _lifetimes = new();
@@ -87,13 +96,13 @@ internal sealed partial class EnemySync {
     }
 
     /// <summary>Lo que este PC acaba de mandar crear en los demás: se sigue con el número que viaja.</summary>
-    private ushort TrackLaunchedLocal(GameObject go) {
+    private ushort TrackLaunchedLocal(GameObject go, Enemy creator) {
         var seq = ++_launchSeq;
-        TrackLaunched(LaunchedKey(_session.LocalId, seq), go, true);
+        TrackLaunched(LaunchedKey(_session.LocalId, seq), go, true, creator);
         return seq;
     }
 
-    private void TrackLaunched(uint key, GameObject go, bool local = false) {
+    private void TrackLaunched(uint key, GameObject go, bool local = false, Enemy creator = null) {
         if (go == null || _launched.Count >= MaxLaunched) {
             return;
         }
@@ -120,7 +129,8 @@ internal sealed partial class EnemySync {
             Simple = simple,
             SeenActiveAt = Time.unscaledTime,
             LocalLifetime = local && fsmDriven,
-            WasActive = go.activeInHierarchy
+            WasActive = go.activeInHierarchy,
+            Creator = creator
         };
         _launched[key] = launched;
         _launchedByObject[objectId] = launched;
@@ -154,6 +164,37 @@ internal sealed partial class EnemySync {
                 SendLaunched(launched, LaunchedKind.End);
             } catch (Exception e) {
                 Log.Warn($"Avisar de que acabó «{go.name}»: {e.Message}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// El enemigo deja de moverse aquí (pasa a otro PC): lo que creó y se maneja con su FSM se quedaría sin el aviso de
+    /// acabar, porque su FSM ya no corre aquí. Las Great Conchflies (Coral_11): en «Roar R» el Driller crea la ola extra
+    /// del rugido («Roar Wave Emitter Extra») y dos segundos después le manda ROAR WAVE END. Si el Driller pasaba al otro
+    /// PC entre medias, la ola no acababa nunca, ni aquí ni su copia en los demás: anillos del rugido toda la pelea. El
+    /// nuevo PC vuelve a entrar en el estado y crea la suya, que sí acaba. Aquí se le manda el fin a la vieja; al apagarse,
+    /// acaba también su copia (<see cref="UpdateLifetimes"/>).
+    /// </summary>
+    private void EndOrphanedCreations(Enemy creator) {
+        foreach (var launched in _lifetimes) {
+            if (launched.Creator != creator || launched.Ended || launched.Go == null || !launched.Go.activeInHierarchy) {
+                continue;
+            }
+
+            foreach (var fsm in launched.Go.GetComponents<PlayMakerFSM>()) {
+                var globals = fsm != null ? fsm.FsmGlobalTransitions : null;
+                if (globals == null) {
+                    continue;
+                }
+
+                foreach (var transition in globals) {
+                    if (transition != null && Array.IndexOf(OrphanEndEvents, transition.EventName) >= 0) {
+                        Log.Info($"«{launched.Go.name}» de {creator.Root.name} acaba aquí con {transition.EventName}: su creador pasa a otro PC antes de mandarlo");
+                        fsm.SendEvent(transition.EventName);
+                        break;
+                    }
+                }
             }
         }
     }

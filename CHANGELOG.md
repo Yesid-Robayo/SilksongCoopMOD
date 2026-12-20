@@ -22,6 +22,16 @@
 - **Fixed: the Roachkeeper ignored your partner's needle.** It only lets the needle through from above, and it checked
   that against the player moving it: if that player was below, the other player's hits did nothing. Now each hit
   counts from the position of whoever lands it, and your own hits show on your screen.
+- **Fixed: Bone Worms stuck hanging from the ceiling.** In the rooms with worm nests, on one player's screen some
+  worms stayed hanging, or none came out at all, while the other player saw them come and go. Now everyone sees the
+  same worms.
+- **Fixed: the Last Judge's censer could only be seen by the player she was attacking.** For everyone else it stayed
+  next to her. Now everyone sees it fly, land with its fire and come back, and it hits whoever is in the way.
+- **Fixed: the Great Conchflies' roar rings never stopped.** If the fight passed to the other player during a roar (for
+  example, when the host opened the pause menu), the rings kept filling the screen until the end of the fight.
+- **Fixed: a downed player could stay lying on spikes.** If an enemy's hit threw them onto spikes, acid or lava, their
+  body stayed there, and whoever revived them had to bind on top of it and lost a mask. Now the body goes to the last
+  safe ground.
 
 ## 0.72.0 (2026-12-17)
 

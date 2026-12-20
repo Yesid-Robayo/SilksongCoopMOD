@@ -26,6 +26,7 @@ internal sealed partial class EnemySync {
     private void RegisterProps(Enemy enemy) {
         var found = new List<Transform>();
         var seen = new HashSet<GameObject>();
+        var forced = ForcedPropsOf(enemy);
         foreach (var fsm in FsmsOf(enemy)) {
             var variables = fsm.FsmVariables?.GameObjectVariables;
             if (variables == null) {
@@ -34,7 +35,8 @@ internal sealed partial class EnemySync {
 
             foreach (var variable in variables) {
                 var go = variable?.Value;
-                if (go == null || !seen.Add(go) || !IsProp(enemy, go)) {
+                if (go == null || !seen.Add(go) ||
+                    !IsProp(enemy, go) && !(IsForcedProp(forced, go) && CanForceProp(enemy, go))) {
                     continue;
                 }
 
@@ -42,13 +44,18 @@ internal sealed partial class EnemySync {
             }
         }
 
+        if (forced != null) {
+            AddMissingForcedProps(enemy, forced, found);
+        }
+
         if (found.Count == 0) {
             return;
         }
 
-        // Si no caben todos, primero los que tienen cuerpo (lo que lanza: se ve volar en otro sitio si falta)
+        // Si no caben todos, primero los forzados y luego los que tienen cuerpo (lo que lanza: se ve volar en otro sitio
+        // si falta)
         if (found.Count > EnemyFrame.MaxProps) {
-            found.Sort((a, b) => (b.GetComponent<Rigidbody2D>() != null ? 1 : 0) - (a.GetComponent<Rigidbody2D>() != null ? 1 : 0));
+            found.Sort((a, b) => PropRank(b, forced) - PropRank(a, forced));
             Log.Warn($"{enemy.Root.name}: {found.Count} objetos que maneja su FSM; van los {EnemyFrame.MaxProps} primeros " +
                      $"(fuera: {string.Join(", ", found.GetRange(EnemyFrame.MaxProps, found.Count - EnemyFrame.MaxProps).ConvertAll(t => t.name))})");
             found.RemoveRange(EnemyFrame.MaxProps, found.Count - EnemyFrame.MaxProps);
@@ -74,6 +81,70 @@ internal sealed partial class EnemySync {
 
         Log.Info($"{enemy.Root.name} maneja {found.Count} objetos sueltos que van con él: {string.Join(", ", found.ConvertAll(t => t.name))}");
     }
+
+    /// <summary>
+    /// Objetos que su FSM mueve y que los filtros de <see cref="IsProp"/> dejan fuera, por sala y jefe. El incensario del
+    /// Último Juez («Censer Throw») lleva FSM propia y su ancla («End Anchor») no tiene dibujo: la FSM del jefe los coloca
+    /// con SetPosition desde sus variables, y en la marioneta, con la FSM apagada, el incensario lanzado no salía de junto
+    /// al jefe. El golpe al caer («Censer Slam») y su llama («Censer Slam Flame») son hijos suyos sin dibujo en la raíz que
+    /// la FSM enciende donde cae.
+    /// </summary>
+    private static readonly (string Scene, string Enemy, string[] Names)[] ForcedProps = {
+        ("Coral_Judge_Arena", "Last Judge", new[] { "Censer Throw", "End Anchor", "Censer Slam", "Censer Slam Flame" }),
+    };
+
+    private static string[] ForcedPropsOf(Enemy enemy) {
+        var scene = enemy.Root.scene.name;
+        foreach (var entry in ForcedProps) {
+            if (entry.Scene == scene && enemy.Root.name == entry.Enemy) {
+                return entry.Names;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsForcedProp(string[] forced, GameObject go) => forced != null && System.Array.IndexOf(forced, go.name) >= 0;
+
+    private static int PropRank(Transform t, string[] forced) =>
+        (IsForcedProp(forced, t.gameObject) ? 2 : 0) + (t.GetComponent<Rigidbody2D>() != null ? 1 : 0);
+
+    /// <summary>Los forzados que no estaban en las variables de sus FSM: de su jerarquía o de la raíz de la sala.</summary>
+    private static void AddMissingForcedProps(Enemy enemy, string[] forced, List<Transform> found) {
+        foreach (var name in forced) {
+            if (found.Exists(t => t != null && t.name == name)) {
+                continue;
+            }
+
+            var go = FindForcedProp(enemy, name);
+            if (go == null) {
+                Log.Warn($"{enemy.Root.name}: no encuentro «{name}», que debía ir con él");
+            } else if (CanForceProp(enemy, go)) {
+                found.Add(go.transform);
+            }
+        }
+    }
+
+    private static GameObject FindForcedProp(Enemy enemy, string name) {
+        foreach (var t in enemy.Transform.GetComponentsInChildren<Transform>(true)) {
+            if (t.name == name) {
+                return t.gameObject;
+            }
+        }
+
+        foreach (var root in enemy.Root.scene.GetRootGameObjects()) {
+            if (root.name == name) {
+                return root;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Un forzado se salta los filtros de FSM propia, cuerpo y dibujo, pero nunca es el jefe, otro enemigo ni Hornet.</summary>
+    private static bool CanForceProp(Enemy enemy, GameObject go) =>
+        go != enemy.Root && go.scene.IsValid() && go.GetComponent<HealthManager>() == null &&
+        go.GetComponentInParent<HeroController>(true) == null && !(enemy.Animator != null && go == enemy.Animator.gameObject);
 
     private static bool IsProp(Enemy enemy, GameObject go) {
         if (go == enemy.Root || !go.scene.IsValid() || go.GetComponent<PlayMakerFSM>() != null ||

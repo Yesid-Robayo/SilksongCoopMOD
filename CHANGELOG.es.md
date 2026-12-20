@@ -23,6 +23,17 @@
 - **Arreglado: el Roachkeeper no recibía la aguja del compañero.** Solo deja entrar la aguja desde arriba, y eso lo
   miraba con el jugador que lo mueve: si ese jugador estaba abajo, los golpes del otro no hacían nada. Ahora cada golpe
   cuenta desde donde está quien lo da, y los tuyos se ven en tu pantalla.
+- **Arreglado: los Bone Worms se quedaban colgados del techo.** En las salas con nidos de gusanos, en la pantalla de uno
+  algunos gusanos se quedaban colgando, o no salía ninguno, mientras el otro los veía salir y volver. Ahora todos ven los
+  mismos gusanos.
+- **Arreglado: el incensario del Último Juez solo lo veía el jugador al que atacaba.** Para los demás se quedaba junto a
+  ella. Ahora todos lo ven volar, caer con su fuego y volver, y golpea a quien esté en medio.
+- **Arreglado: los anillos del rugido de los Great Conchflies no paraban.** Si la pelea pasaba al otro jugador durante un
+  rugido (por ejemplo, al abrir el anfitrión el menú de pausa), los anillos seguían llenando la pantalla hasta el final de
+  la pelea.
+- **Arreglado: un jugador caído podía quedarse tendido sobre los pinchos.** Si el golpe de un enemigo lo lanzaba sobre
+  pinchos, ácido o lava, su cuerpo se quedaba allí, y quien lo levantaba tenía que hacer el bind encima y perdía una
+  máscara. Ahora el cuerpo va al último suelo seguro.
 
 ## 0.72.0 (17/12/2026)
 

@@ -1262,6 +1262,7 @@ internal sealed partial class EnemySync {
 
         ReleaseSilkUse(enemy);
         PauseFsms(enemy);
+        EndOrphanedCreations(enemy);
 
         // La IA en C# (Walker, Crawler, Recoil...): solo la del propio enemigo
         foreach (var behaviour in enemy.Root.GetComponents<MonoBehaviour>()) {

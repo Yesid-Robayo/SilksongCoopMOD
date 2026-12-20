@@ -103,6 +103,10 @@ internal sealed partial class Revive {
     private static int _savedLayer = 9;
     private static float _fellAt;
 
+    /// <summary>Si esta caída ya se llevó una vez fuera de un peligro al tocar el suelo (no se repite si el suelo seguro
+    /// también lo toca).</summary>
+    private static bool _movedOffHazard;
+
     /// <summary>
     /// La caída cambió de sala (viaje con el grupo, ir con un amigo, la orden de pruebas…). Quieta y sin choques, Hornet
     /// seguía de largo con el empujón de la puerta y la sala no terminaba de entrar: durante el cambio vuelve al mundo y,
@@ -650,6 +654,7 @@ internal sealed partial class Revive {
 
         LocalDowned = true;
         _fellAt = Time.unscaledTime;
+        _movedOffHazard = false;
         if (_session != null) {
             _revivedAt.Remove(_session.LocalId);
         }
@@ -794,7 +799,9 @@ internal sealed partial class Revive {
             // En el suelo (o pasado un momento, si quedó en el agua o enganchada), fuera del alcance de los enemigos
             if (LocalDowned && !_hidden && !inTransition && hero != null && !hero.cState.dead &&
                 (hero.cState.onGround || Time.unscaledTime - _fellAt > 2f)) {
-                HideFromEnemies(hero);
+                if (!MoveOffHazard(hero, pd)) {
+                    HideFromEnemies(hero);
+                }
             } else if (LocalDowned && _hidden && !inTransition && hero != null && !hero.cState.dead) {
                 KeepHidden(hero);
             }
@@ -1600,6 +1607,69 @@ internal sealed partial class Revive {
         } catch (Exception e) {
             Log.Warn($"Al devolver el control tras levantarse: {e.Message}");
         }
+    }
+
+    private static readonly Collider2D[] HazardHits = new Collider2D[16];
+    private static ContactFilter2D _hazardFilter = new ContactFilter2D { useTriggers = true };
+
+    /// <summary>
+    /// Si la caída tocó suelo encima de un peligro (pinchos, ácido, lava…), la lleva al último suelo seguro y devuelve
+    /// true; se tiende allí cuando vuelva a tocar suelo. Cae así cuando la derriba un enemigo y el golpe la lanza sobre
+    /// los pinchos: el último golpe no fue del peligro y <see cref="BeginFall"/> la dejaba donde estaba. Quien quería
+    /// levantarla tenía que hacer bind encima de los pinchos y perdía una máscara.
+    /// </summary>
+    private static bool MoveOffHazard(HeroController hero, PlayerData pd) {
+        if (_movedOffHazard || pd == null || pd.hazardRespawnLocation == Vector3.zero) {
+            return false;
+        }
+
+        var hazard = TouchingHazard(hero);
+        if (hazard == null) {
+            return false;
+        }
+
+        _movedOffHazard = true;
+        var from = hero.transform.position;
+        SceneTravel.PlaceHere(hero, (Vector2) pd.hazardRespawnLocation);
+        _fellAt = Time.unscaledTime;
+        var to = hero.transform.position;
+        Log.Info($"Caída: quedó sobre un peligro ({hazard}) en ({from.x:0.0}, {from.y:0.0}); va al suelo seguro ({to.x:0.0}, {to.y:0.0})");
+        return true;
+    }
+
+    /// <summary>El peligro que toca Hornet ahora (su caja, algo ampliada), o null.</summary>
+    private static string TouchingHazard(HeroController hero) {
+        var box = hero.GetComponent<Collider2D>();
+        if (box == null) {
+            return null;
+        }
+
+        var bounds = box.bounds;
+        var count = Physics2D.OverlapBox(bounds.center, (Vector2) bounds.size + new Vector2(0.2f, 0.4f), 0f, _hazardFilter, HazardHits);
+        for (var i = 0; i < count; i++) {
+            var hit = HazardHits[i];
+            HazardHits[i] = null;
+            if (hit == null || !hit.enabled) {
+                continue;
+            }
+
+            var damage = hit.GetComponent<DamageHero>();
+            if (damage == null || !damage.enabled) {
+                continue;
+            }
+
+            if (damage.hazardType is HazardType.SPIKES or HazardType.COAL_SPIKES or HazardType.ACID or HazardType.LAVA or
+                HazardType.COAL or HazardType.ZAP or HazardType.STEAM or HazardType.SINK or HazardType.PIT or
+                HazardType.RESPAWN_PIT) {
+                for (var j = i + 1; j < count; j++) {
+                    HazardHits[j] = null;
+                }
+
+                return $"{hit.name}, {damage.hazardType}";
+            }
+        }
+
+        return null;
     }
 
     private static void HideFromEnemies(HeroController hero) {

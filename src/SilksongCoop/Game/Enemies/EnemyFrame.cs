@@ -123,9 +123,9 @@ internal static class EnemyFrame {
 
     /// <summary>
     /// Objetos sueltos de un jefe que viajan como mucho. Eran 8 y Lace perdida maneja 13: los que quedaban fuera (sus
-    /// látigos de tentáculo) no salían en los demás PC.
+    /// látigos de tentáculo) no salían en los demás PC. Luego 16, y el Último Juez llega a 19 con su incensario.
     /// </summary>
-    public const int MaxProps = 16;
+    public const int MaxProps = 24;
 
     /// <summary>
     /// Un objeto suelto de un jefe: lo maneja su FSM pero no cuelga de él (la aguja del Fantasma nace en él, su FSM la

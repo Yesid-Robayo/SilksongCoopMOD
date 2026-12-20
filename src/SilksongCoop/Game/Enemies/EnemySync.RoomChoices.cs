@@ -185,12 +185,37 @@ internal sealed partial class EnemySync {
         }
 
         parent = fsm.GetOwnerDefaultTarget(action.gameObject);
-        if (parent == null || parent.GetComponentInChildren<HealthManager>(true) == null) {
+        if (parent == null || parent.GetComponentInChildren<HealthManager>(true) == null || IsWorkerPool(parent)) {
             return false;
         }
 
         key = EnemyFrame.Hash(PathOf(owner.transform) + "/" + fsm.Name + "/" + fsm.ActiveStateName);
         return true;
+    }
+
+    /// <summary>
+    /// Un grupo de enemigos que se reutilizan, no una elección de una vez: todos sus hijos son enemigos ya encendidos. El
+    /// «Worm Pool» de Crawl_01 y Crawl_03b: cada «Bone Worm Nest» elige un gusano cada segundo y le manda SPAWN; el gusano
+    /// sale a la raíz de la sala, cae, se mete y vuelve al grupo. Cambiar de sitio lo que salió aquí por lo del dueño
+    /// movía marionetas entre el grupo y la raíz y les cambiaba la ruta (y con ella el Id): los estados del PC que las
+    /// mueve dejaban de llegarles y se quedaban colgadas del techo, o no salía ninguna. Aquí cada gusano lo mueve un solo
+    /// PC y lo que el nido de otro PC le manda a una marioneta ya se le pasa a su dueño.
+    /// </summary>
+    private static bool IsWorkerPool(GameObject parent) {
+        var enemies = 0;
+        foreach (Transform child in parent.transform) {
+            if (child.GetComponent<HealthManager>() == null) {
+                continue;
+            }
+
+            if (!child.gameObject.activeSelf) {
+                return false;
+            }
+
+            enemies++;
+        }
+
+        return enemies >= 2;
     }
 
     /// <summary>El grupo de elecciones de esta carga de la sala: si el padre es otro objeto (la sala se volvió a cargar), empieza de cero.</summary>
