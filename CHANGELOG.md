@@ -34,6 +34,11 @@
 - **Fixed: a downed player could stay lying on spikes.** If an enemy's hit threw them onto spikes, acid or lava, their
   body stayed there, and whoever revived them had to bind on top of it and lost a mask. Now the body goes to the last
   safe ground.
+- **Fixed: short stutters in some fights, when changing rooms and when a partner hands in a quest.** The first time an
+  enemy created certain things on the other player's screen (like the Great Conchflies' roar or their shells), the game
+  froze for a moment while the mod searched everything loaded; it also happened while the screen faded between rooms,
+  and when a partner's quest reward arrived. The mod now finds those things straight away or spreads the work over
+  several frames.
 
 ## 0.72.0 (2026-12-17)
 

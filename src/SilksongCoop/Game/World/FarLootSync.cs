@@ -704,7 +704,8 @@ internal sealed class FarLootSync {
 
         var given = new List<string>();
         foreach (var pair in drop.Items) {
-            var item = Resources.FindObjectsOfTypeAll<SavedItem>().FirstOrDefault(found => found != null && found.name == pair.Key);
+            // De las listas del juego: recorrer todo lo cargado por cada objeto costaba varios ms al entrar en la sala
+            var item = SharedItems.FindItem(pair.Key);
             if (item == null || !item.CanGetMore()) {
                 continue;
             }

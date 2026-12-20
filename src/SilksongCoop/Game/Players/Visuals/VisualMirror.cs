@@ -769,7 +769,7 @@ internal sealed class VisualMirror {
         }
 
         var copy = VisualCopy.FromScratch(record.Kind, parent, _localHero != null ? _localHero.GetComponent<Renderer>() : null);
-        if (copy == null) {
+        if (copy == null && !VisualAssets.Scanning) {
             VisualAssets.WarnOnce($"copy:{rootId}:{record.Path}",
                 $"Espejo: no se pudo copiar «{path ?? record.Path.ToString("x8")}» ({record.Kind}) de {_owner}" +
                 (path == null ? " (aún sin nombre)" : string.Empty));
@@ -900,7 +900,7 @@ internal sealed class VisualMirror {
                         node.Tk2d.SetSprite(collection, record.SpriteId);
                         node.Asset = record.Asset;
                         node.SpriteId = record.SpriteId;
-                    } else {
+                    } else if (!VisualAssets.Scanning) {
                         VisualAssets.WarnOnce($"coll:{record.Asset:x8}", $"Espejo: colección tk2d {record.Asset:x8} no cargada en este PC");
                     }
                 }
@@ -914,7 +914,7 @@ internal sealed class VisualMirror {
                     if (sprite != null) {
                         node.Sprite.sprite = sprite;
                         node.Asset = record.Asset;
-                    } else {
+                    } else if (!VisualAssets.Scanning) {
                         VisualAssets.WarnOnce($"sprite:{record.Asset:x8}", $"Espejo: sprite {record.Asset:x8} no cargado en este PC");
                     }
                 }

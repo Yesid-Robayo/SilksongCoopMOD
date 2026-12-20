@@ -53,6 +53,14 @@ internal static class FrameCost {
     private static int _slowFrames;
     private static float _nextSlowWarn;
 
+    /// <summary>Cuántos cuadros lentos a la vista se registran como mucho por arranque del juego.</summary>
+    private const int MaxVisibleWarns = 200;
+
+    private static int _visibleWarns;
+
+    /// <summary>Un cuadro del juego más largo que esto: estaba parado (cargando), y un tirón del mod ahí no se nota.</summary>
+    private const float StalledGameSeconds = 0.25f;
+
     /// <summary>Recolecciones de basura contadas al cerrar el frame anterior (para decir si un tirón fue una).</summary>
     private static int _lastCollections;
 
@@ -128,7 +136,7 @@ internal static class FrameCost {
         }
 
         NextSlowCall[name] = now + SlowCallInterval;
-        Log.Info($"Lento: {name} tardó {ms:0.0} ms en un cuadro");
+        Log.Info($"Lento: {name} tardó {ms:0.0} ms en un cuadro{(Hidden() ? " (a negro)" : string.Empty)}");
     }
 
     /// <summary>
@@ -181,6 +189,18 @@ internal static class FrameCost {
         return Stopwatch.GetTimestamp();
     }
 
+    /// <summary>
+    /// Con partida y aún en el título: el mundo se está cargando (el juego entero va a tirones esos cuadros, y cada parte del
+    /// mod sale inflada, hasta las que no hacen nada). Cuenta aparte de lo que se ve jugando.
+    /// </summary>
+    private static bool InTitle() {
+        var gm = GameManager.instance;
+        return gm != null && gm.GameState == GlobalEnums.GameState.MAIN_MENU;
+    }
+
+    /// <summary>Sin partida en este cuadro: lo medido no se suma a nada (las partes de los menús corren igual).</summary>
+    public static void Discard() => FrameCalls.Clear();
+
     /// <summary>Al final del frame del mod: suma lo de este frame y avisa si fue un tirón.</summary>
     public static void EndFrame() {
         long sum = 0;
@@ -204,18 +224,32 @@ internal static class FrameCost {
         _lastCollections = collections;
         if (sum * MsPerTick > SlowFrameMs) {
             _slowFrames++;
-            if (UnityEngine.Time.unscaledTime >= _nextSlowWarn) {
-                _nextSlowWarn = UnityEngine.Time.unscaledTime + SlowWarnInterval;
+            // Con la pantalla a la vista se dicen todos (hasta MaxVisibleWarns): son los que se notan, y con la espera entre
+            // avisos uno de 128 ms quedaba sin registrar detrás de otro de 17 ms a negro
+            // (si el juego mismo estaba parado, cargando la partida en el título, no se ve: cuenta como a negro)
+            var stalled = UnityEngine.Time.unscaledDeltaTime > StalledGameSeconds;
+            var visible = !Hidden() && !stalled && !InTitle();
+            if (visible ? _visibleWarns < MaxVisibleWarns : UnityEngine.Time.unscaledTime >= _nextSlowWarn) {
+                if (visible) {
+                    _visibleWarns++;
+                } else {
+                    _nextSlowWarn = UnityEngine.Time.unscaledTime + SlowWarnInterval;
+                }
+
                 Log.Warn($"El mod tardó {sum * MsPerTick:0} ms en un frame: {Breakdown(Frame, 1)}" +
                          (FrameCalls.Length > 0 ? $" ({FrameCalls})" : string.Empty) +
-                         (collected ? " (con una recolección de basura en este frame)" : string.Empty));
+                         (collected ? " (con una recolección de basura en este frame)" : string.Empty) +
+                         (Hidden() ? " (con la pantalla a negro)" : string.Empty) +
+                         (stalled ? $" (el juego estaba parado: {UnityEngine.Time.unscaledDeltaTime * 1000f:0} ms de cuadro)" : string.Empty) +
+                         (InTitle() ? " (en el título, cargando la partida)" : string.Empty));
             }
         }
 
-        if (sum > _worstVisible && !Hidden()) {
+        if (sum > _worstVisible && !Hidden() && !InTitle()) {
             _worstVisible = sum;
             _worstVisibleWhat = Breakdown(Frame, 1) + (FrameCalls.Length > 0 ? $"; {FrameCalls}" : string.Empty) +
-                                (collected ? "; con GC" : string.Empty);
+                                (collected ? "; con GC" : string.Empty) +
+                                $"; cuadro del juego {UnityEngine.Time.unscaledDeltaTime * 1000f:0} ms, a los {UnityEngine.Time.unscaledTime:0.0} s";
         }
 
         FrameCalls.Clear();

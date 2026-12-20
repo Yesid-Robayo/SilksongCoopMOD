@@ -19,8 +19,6 @@ internal static class VisualAssets {
 
     private static readonly Dictionary<uint, Sprite> SpritesByHash = new();
     private static readonly Dictionary<uint, tk2dSpriteCollectionData> CollectionsByHash = new();
-    private static readonly Dictionary<string, List<GameObject>> PrefabsByName = new();
-    private static readonly Dictionary<uint, List<GameObject>> PrefabsByHash = new();
     private static readonly Dictionary<GameObject, Dictionary<uint, Transform>> PrefabMaps = new();
     private static readonly Dictionary<Shader, Dictionary<uint, string>> ShaderNames = new();
 
@@ -107,17 +105,8 @@ internal static class VisualAssets {
             return sprite;
         }
 
-        if (MissedSprites.Contains(hash) || !CanScan(_spritesBuilt)) {
-            return null;
-        }
-
-        ScanSprites($"el sprite {hash:X8}");
-        if (SpritesByHash.TryGetValue(hash, out sprite)) {
-            return sprite;
-        }
-
-        MissedSprites.Add(hash);
-        return Missing<Sprite>("sprite", hash);
+        Want(ScanKind.Sprites, MissedSprites.Contains(hash), PendingSprites, hash);
+        return null;
     }
 
     public static tk2dSpriteCollectionData FindCollection(uint hash) {
@@ -129,17 +118,8 @@ internal static class VisualAssets {
             return collection;
         }
 
-        if (MissedCollections.Contains(hash) || !CanScan(_collectionsBuilt)) {
-            return null;
-        }
-
-        ScanCollections($"la colección {hash:X8}");
-        if (CollectionsByHash.TryGetValue(hash, out collection)) {
-            return collection;
-        }
-
-        MissedCollections.Add(hash);
-        return Missing<tk2dSpriteCollectionData>("colección", hash);
+        Want(ScanKind.Collections, MissedCollections.Contains(hash), PendingCollections, hash);
+        return null;
     }
 
     /// <summary>Material cargado (un recurso, no una copia) por la huella de su nombre.</summary>
@@ -152,21 +132,53 @@ internal static class VisualAssets {
             return material;
         }
 
-        if (MissedMaterials.Contains(hash) || !CanScan(_materialsBuilt)) {
+        Want(ScanKind.Materials, MissedMaterials.Contains(hash), PendingMaterials, hash);
+        return null;
+    }
+
+    /// <summary>Prefabs cargados (no de una escena) con ese nombre.</summary>
+    public static List<GameObject> FindPrefabs(string name) {
+        if (string.IsNullOrEmpty(name)) {
             return null;
         }
 
-        ScanMaterials($"el material {hash:X8}");
-        if (MaterialsByHash.TryGetValue(hash, out material)) {
-            return material;
+        if (_prefabsByName.TryGetValue(name, out var list) && list.Count > 0 && list[0] != null) {
+            return list;
         }
 
-        MissedMaterials.Add(hash);
-        return Missing<Material>("material", hash);
+        if (!MissedPrefabNames.Contains(name) && StartOrJoin(ScanKind.Prefabs, "«" + name + "»")) {
+            PendingPrefabNames.Add(name);
+        }
+
+        return null;
+    }
+
+    /// <summary>Prefabs cargados por la huella de su nombre (sin esperar a que llegue el nombre).</summary>
+    public static List<GameObject> FindPrefabs(uint hash) {
+        if (hash == 0) {
+            return null;
+        }
+
+        if (_prefabsByHash.TryGetValue(hash, out var list) && list.Count > 0 && list[0] != null) {
+            return list;
+        }
+
+        Want(ScanKind.Prefabs, MissedPrefabHashes.Contains(hash), PendingPrefabHashes, hash);
+        return null;
+    }
+
+    /// <summary>
+    /// Lo buscado no está en la caché: si no se dio ya por ausente, espera al recorrido de su tipo (lo empieza si se puede).
+    /// Al terminar el recorrido, lo que siga sin aparecer se da por ausente hasta la próxima sala.
+    /// </summary>
+    private static void Want(ScanKind kind, bool missed, HashSet<uint> pending, uint hash) {
+        if (!missed && StartOrJoin(kind, hash.ToString("X8"))) {
+            pending.Add(hash);
+        }
     }
 
     // =====================================================================================================
-    // Recorrer todo lo cargado: solo con la pantalla a negro
+    // Recorrer todo lo cargado: con la pantalla a negro y repartido en varios cuadros
     // =====================================================================================================
 
     /// <summary>
@@ -175,13 +187,57 @@ internal static class VisualAssets {
     /// </summary>
     private const float HiddenRescanInterval = 1f;
 
+    /// <summary>
+    /// Tiempo por cuadro para mirar lo que devolvió el juego. La llamada del juego que lo junta todo (2–8 ms) no se puede
+    /// partir y va sola en su cuadro; mirar uno por uno (nombre, escena, padre) costaba otros 5–10 ms en el mismo cuadro, y
+    /// los dos juntos eran los tirones de 10–16 ms de cada cambio de sala.
+    /// </summary>
+    private const double ScanSliceMs = 1.0;
+
+    private enum ScanKind {
+        None,
+        Prefabs,
+        Collections,
+        Sprites,
+        Materials,
+    }
+
     private static int _hiddenFrame = -1;
     private static bool _hidden;
     private static int _scanStep;
 
+    // El recorrido en curso: lo que devolvió el juego y por dónde va
+    private static ScanKind _job;
+    private static Object[] _jobItems;
+    private static int _jobNext;
+    private static string _jobWanted;
+    private static double _jobCallMs;
+    private static double _jobMs;
+    private static int _jobFrames;
+    private static int _jobStartFrame = -1;
+    private static int _jobCollections;
+
+    // El índice de prefabs que se está armando: reemplaza al actual al terminar, y mientras tanto se busca en el anterior
+    private static Dictionary<string, List<GameObject>> _prefabsByName = new();
+    private static Dictionary<uint, List<GameObject>> _prefabsByHash = new();
+    private static Dictionary<string, List<GameObject>> _buildingByName = new();
+    private static Dictionary<uint, List<GameObject>> _buildingByHash = new();
+
+    // Lo buscado mientras se recorría: lo que no aparezca al terminar se da por ausente
+    private static readonly HashSet<uint> PendingSprites = new();
+    private static readonly HashSet<uint> PendingCollections = new();
+    private static readonly HashSet<uint> PendingMaterials = new();
+    private static readonly HashSet<uint> PendingPrefabHashes = new();
+    private static readonly HashSet<string> PendingPrefabNames = new();
+
+    /// <summary>Si hay un recorrido en curso: lo que no se encuentra puede aparecer en unos cuadros (aún no se avisa).</summary>
+    public static bool Scanning => _job != ScanKind.None;
+
+    /// <summary>Si en este cuadro empezó un recorrido (la llamada pesada del juego): lo demás que pese, al siguiente.</summary>
+    public static bool StartedThisFrame => _jobStartFrame == Time.frameCount;
+
     /// <summary>
-    /// Si la pantalla está a negro en este cuadro. Recorrer lo cargado cuesta 5-10 ms solo en la llamada del juego (no se
-    /// puede repartir): jugando, las búsquedas salen de la caché que se hizo durante la carga.
+    /// Si la pantalla está a negro en este cuadro. Jugando, las búsquedas salen de la caché que se hizo durante la carga.
     /// </summary>
     private static bool ScreenHidden() {
         var frame = Time.frameCount;
@@ -196,73 +252,227 @@ internal static class VisualAssets {
 
     /// <summary>
     /// Con la pantalla a negro, cada <see cref="HiddenRescanInterval"/>. Jugando, solo si ese tipo nunca se recorrió en esta
-    /// sesión (empezó sin pasar por una carga): mejor un tirón una vez que no ver lo del compañero hasta la siguiente sala.
+    /// sesión (empezó sin pasar por una carga): repartido, no se nota, y si no, no se vería lo del compañero hasta la
+    /// siguiente sala.
     /// </summary>
     private static bool CanScan(float built) =>
         built < 0f || ScreenHidden() && Time.unscaledTime - built >= HiddenRescanInterval;
 
+    private static ref float BuiltOf(ScanKind kind) {
+        switch (kind) {
+            case ScanKind.Prefabs:
+                return ref _prefabsBuilt;
+            case ScanKind.Collections:
+                return ref _collectionsBuilt;
+            case ScanKind.Sprites:
+                return ref _spritesBuilt;
+            default:
+                return ref _materialsBuilt;
+        }
+    }
+
     /// <summary>
-    /// Cada cuadro con partida: con la pantalla a negro, un recorrido por cuadro (prefabs, colecciones, sprites, materiales)
-    /// si el suyo es de hace más de <see cref="HiddenRescanInterval"/>.
+    /// Si lo buscado puede esperar a un recorrido de su tipo: el que ya está en curso o uno nuevo, si se puede empezar ahora
+    /// (uno a la vez, y nunca dos llamadas pesadas del juego en el mismo cuadro).
+    /// </summary>
+    private static bool StartOrJoin(ScanKind kind, string wanted) {
+        if (_job == kind) {
+            return true;
+        }
+
+        if (_job != ScanKind.None || StartedThisFrame || !CanScan(BuiltOf(kind))) {
+            return false;
+        }
+
+        Start(kind, wanted);
+        return true;
+    }
+
+    /// <summary>
+    /// Cada cuadro con partida: sigue el recorrido en curso y, con la pantalla a negro, empieza otro (prefabs y colecciones
+    /// juntos, sprites, materiales) si el suyo es de hace más de <see cref="HiddenRescanInterval"/>. Las colecciones de tk2d
+    /// salen del recorrido de prefabs (cada una es un componente de su prefab): su llamada propia costaba 3–8 ms aunque
+    /// devuelva unas 50, y solo se hace si falta una.
     /// </summary>
     public static void Tick() {
-        if (!ScreenHidden()) {
+        if (_job != ScanKind.None) {
+            if (!StartedThisFrame) {
+                Continue();
+            }
+
             return;
         }
 
-        for (var tries = 0; tries < 4; tries++) {
-            var step = _scanStep;
-            _scanStep = (_scanStep + 1) % 4;
-            switch (step) {
-                case 0 when CanScan(_prefabsBuilt):
-                    RebuildPrefabs("(durante la carga)");
-                    return;
-                case 1 when CanScan(_collectionsBuilt):
-                    ScanCollections("(durante la carga)");
-                    return;
-                case 2 when CanScan(_spritesBuilt):
-                    ScanSprites("(durante la carga)");
-                    return;
-                case 3 when CanScan(_materialsBuilt):
-                    ScanMaterials("(durante la carga)");
-                    return;
+        if (!ScreenHidden() || StartedThisFrame || HeroOwnership.PreparedThisFrame) {
+            return;
+        }
+
+        for (var tries = 0; tries < 3; tries++) {
+            var kind = _scanStep switch {
+                0 => ScanKind.Prefabs,
+                1 => ScanKind.Sprites,
+                _ => ScanKind.Materials,
+            };
+            _scanStep = (_scanStep + 1) % 3;
+            if (CanScan(BuiltOf(kind))) {
+                Start(kind, "(durante la carga)");
+                return;
             }
         }
     }
 
-    private static void ScanSprites(string wanted) {
-        _spritesBuilt = Time.unscaledTime;
+    /// <summary>Pide al juego todo lo cargado de ese tipo (en este cuadro solo eso) y lo mira en los siguientes.</summary>
+    private static void Start(ScanKind kind, string wanted) {
+        BuiltOf(kind) = Time.unscaledTime;
         var since = FrameCost.Now;
-        foreach (var s in Resources.FindObjectsOfTypeAll<Sprite>()) {
-            HashOf(s);
+        _jobItems = kind switch {
+            ScanKind.Prefabs => Resources.FindObjectsOfTypeAll<GameObject>(),
+            ScanKind.Collections => Resources.FindObjectsOfTypeAll<tk2dSpriteCollectionData>(),
+            ScanKind.Sprites => Resources.FindObjectsOfTypeAll<Sprite>(),
+            _ => Resources.FindObjectsOfTypeAll<Material>(),
+        };
+        _job = kind;
+        _jobNext = 0;
+        _jobWanted = wanted;
+        _jobMs = 0;
+        _jobFrames = 0;
+        _jobCollections = 0;
+        _jobStartFrame = Time.frameCount;
+        if (kind == ScanKind.Prefabs) {
+            _buildingByName.Clear();
+            _buildingByHash.Clear();
         }
 
-        FrameCost.Probe("Assets.Sprites", since);
-        NoteScan("sprites", wanted, since);
+        _jobCallMs = (FrameCost.Now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        FrameCost.Probe(ProbeName(kind), since);
     }
 
-    private static void ScanCollections(string wanted) {
-        _collectionsBuilt = Time.unscaledTime;
-        var since = FrameCost.Now;
-        foreach (var c in Resources.FindObjectsOfTypeAll<tk2dSpriteCollectionData>()) {
-            HashOf(c);
-        }
+    private static string ProbeName(ScanKind kind) => kind switch {
+        ScanKind.Prefabs => "Assets.Prefabs",
+        ScanKind.Collections => "Assets.Collections",
+        ScanKind.Sprites => "Assets.Sprites",
+        _ => "Assets.Materials",
+    };
 
-        FrameCost.Probe("Assets.Collections", since);
-        NoteScan("colecciones", wanted, since);
-    }
-
-    private static void ScanMaterials(string wanted) {
-        _materialsBuilt = Time.unscaledTime;
+    /// <summary>Mira lo que quede del recorrido en curso durante <see cref="ScanSliceMs"/> y lo cierra al acabar.</summary>
+    private static void Continue() {
         var since = FrameCost.Now;
-        foreach (var m in Resources.FindObjectsOfTypeAll<Material>()) {
-            if (m != null && m.GetInstanceID() > 0) {
-                MaterialsByHash[VisualHash.Of(LocalVisuals.BaseName(m.name))] = m;
+        var limit = since + (long)(ScanSliceMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+        var items = _jobItems;
+        var kind = _job;
+        while (_jobNext < items.Length) {
+            var end = Math.Min(items.Length, _jobNext + 32);
+            for (; _jobNext < end; _jobNext++) {
+                Visit(kind, items[_jobNext]);
+            }
+
+            if (FrameCost.Now >= limit) {
+                break;
             }
         }
 
-        FrameCost.Probe("Assets.Materials", since);
-        NoteScan("materiales", wanted, since);
+        _jobFrames++;
+        _jobMs += (FrameCost.Now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        FrameCost.Probe(ProbeName(kind), since);
+        if (_jobNext >= items.Length) {
+            Finish(kind);
+        }
+    }
+
+    private static void Visit(ScanKind kind, Object item) {
+        switch (kind) {
+            case ScanKind.Prefabs:
+                var go = item as GameObject;
+                if (go == null || go.scene.IsValid() || go.transform.parent != null) {
+                    return;
+                }
+
+                var key = HeroOwnership.StripClone(go.name);
+                if (!_buildingByName.TryGetValue(key, out var entries)) {
+                    entries = new List<GameObject>(1);
+                    _buildingByName[key] = entries;
+                    _buildingByHash[VisualHash.Of(key)] = entries;
+                }
+
+                entries.Add(go);
+                if (go.TryGetComponent<tk2dSpriteCollectionData>(out var data)) {
+                    HashOf(data);
+                    _jobCollections++;
+                }
+
+                return;
+            case ScanKind.Collections:
+                HashOf(item as tk2dSpriteCollectionData);
+                return;
+            case ScanKind.Sprites:
+                HashOf(item as Sprite);
+                return;
+            default:
+                var m = item as Material;
+                if (m != null && m.GetInstanceID() > 0) {
+                    MaterialsByHash[VisualHash.Of(LocalVisuals.BaseName(m.name))] = m;
+                }
+
+                return;
+        }
+    }
+
+    /// <summary>Cierra el recorrido: estrena el índice de prefabs y da por ausente lo que se buscó y no apareció.</summary>
+    private static void Finish(ScanKind kind) {
+        var count = _jobItems.Length;
+        _jobItems = null;
+        _job = ScanKind.None;
+        switch (kind) {
+            case ScanKind.Prefabs:
+                (_prefabsByName, _buildingByName) = (_buildingByName, _prefabsByName);
+                (_prefabsByHash, _buildingByHash) = (_buildingByHash, _prefabsByHash);
+                _buildingByName.Clear();
+                _buildingByHash.Clear();
+                PrefabMaps.Clear();
+                foreach (var name in PendingPrefabNames) {
+                    if (!_prefabsByName.ContainsKey(name)) {
+                        MissedPrefabNames.Add(name);
+                    }
+                }
+
+                foreach (var hash in PendingPrefabHashes) {
+                    if (!_prefabsByHash.ContainsKey(hash)) {
+                        MissedPrefabHashes.Add(hash);
+                    }
+                }
+
+                PendingPrefabNames.Clear();
+                PendingPrefabHashes.Clear();
+                // Las colecciones también salieron de aquí: una que falte se busca con su propia llamada (a negro)
+                if (_collectionsBuilt < 0f) {
+                    _collectionsBuilt = _prefabsBuilt;
+                }
+
+                break;
+            case ScanKind.Collections:
+                Settle(PendingCollections, MissedCollections, CollectionsByHash, "colección");
+                break;
+            case ScanKind.Sprites:
+                Settle(PendingSprites, MissedSprites, SpritesByHash, "sprite");
+                break;
+            default:
+                Settle(PendingMaterials, MissedMaterials, MaterialsByHash, "material");
+                break;
+        }
+
+        NoteScan(kind, count);
+    }
+
+    private static void Settle<T>(HashSet<uint> pending, HashSet<uint> missed, Dictionary<uint, T> found, string what)
+        where T : Object {
+        foreach (var hash in pending) {
+            if (!found.ContainsKey(hash)) {
+                missed.Add(hash);
+                Missing<T>(what, hash);
+            }
+        }
+
+        pending.Clear();
     }
 
     /// <summary>
@@ -274,98 +484,26 @@ internal static class VisualAssets {
         return null;
     }
 
-    /// <summary>Prefabs cargados (no de una escena) con ese nombre.</summary>
-    public static List<GameObject> FindPrefabs(string name) {
-        if (string.IsNullOrEmpty(name)) {
-            return null;
-        }
-
-        if (PrefabsByName.TryGetValue(name, out var list) && list.Count > 0 && list[0] != null) {
-            return list;
-        }
-
-        if (MissedPrefabNames.Contains(name) || !RebuildPrefabs("«" + name + "»")) {
-            return null;
-        }
-
-        if (PrefabsByName.TryGetValue(name, out list)) {
-            return list;
-        }
-
-        MissedPrefabNames.Add(name);
-        return null;
-    }
-
-    /// <summary>Prefabs cargados por la huella de su nombre (sin esperar a que llegue el nombre).</summary>
-    public static List<GameObject> FindPrefabs(uint hash) {
-        if (hash == 0) {
-            return null;
-        }
-
-        if (PrefabsByHash.TryGetValue(hash, out var list) && list.Count > 0 && list[0] != null) {
-            return list;
-        }
-
-        if (MissedPrefabHashes.Contains(hash) || !RebuildPrefabs(hash.ToString("X8"))) {
-            return null;
-        }
-
-        if (PrefabsByHash.TryGetValue(hash, out list)) {
-            return list;
-        }
-
-        MissedPrefabHashes.Add(hash);
-        return null;
-    }
-
-    private static bool RebuildPrefabs(string wanted) {
-        if (!CanScan(_prefabsBuilt)) {
-            return false;
-        }
-
-        _prefabsBuilt = Time.unscaledTime;
-        var since = FrameCost.Now;
-        PrefabsByName.Clear();
-        PrefabsByHash.Clear();
-        PrefabMaps.Clear();
-        foreach (var go in Resources.FindObjectsOfTypeAll<GameObject>()) {
-            if (go == null || go.scene.IsValid() || go.transform.parent != null) {
-                continue;
-            }
-
-            var key = HeroOwnership.StripClone(go.name);
-            if (!PrefabsByName.TryGetValue(key, out var entries)) {
-                entries = new List<GameObject>(1);
-                PrefabsByName[key] = entries;
-                PrefabsByHash[VisualHash.Of(key)] = entries;
-            }
-
-            entries.Add(go);
-        }
-
-        FrameCost.Probe("Assets.Prefabs", since);
-        NoteScan("prefabs", wanted, since);
-        return true;
-    }
-
     private static int _scanNotes;
 
     /// <summary>
-    /// Para el diagnóstico: los primeros recorridos de la sesión y cualquiera con la pantalla a la vista (no debería haber:
-    /// si lo hay, es un tirón que se ve).
+    /// Para el diagnóstico: los primeros recorridos de la sesión y cualquiera empezado con la pantalla a la vista (solo el
+    /// primero de la sesión, si empezó sin pasar por una carga).
     /// </summary>
-    private static void NoteScan(string what, string wanted, long since) {
-        if (_scanNotes >= 12 && ScreenHidden()) {
-            return;
-        }
-
-        if (_scanNotes >= 60) {
+    private static void NoteScan(ScanKind kind, int count) {
+        if (_scanNotes >= 12 && ScreenHidden() || _scanNotes >= 60) {
             return;
         }
 
         _scanNotes++;
-        var ms = (FrameCost.Now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-        Log.Info($"Espejo: recorrer {what} cargados {wanted} tardó {ms:0.0} ms{(ScreenHidden() ? " (a negro)" : string.Empty)}");
+        var what = kind switch {
+            ScanKind.Prefabs => $"prefabs ({_jobCollections} colecciones de tk2d)",
+            ScanKind.Collections => "colecciones",
+            ScanKind.Sprites => "sprites",
+            _ => "materiales",
+        };
+        Log.Info($"Espejo: recorrer {count} {what} cargados {_jobWanted}: {_jobCallMs:0.0} ms la llamada del juego y " +
+                 $"{_jobMs:0.0} ms en {_jobFrames} cuadros{(ScreenHidden() ? " (a negro)" : string.Empty)}");
     }
 
     /// <summary>Nodo de un prefab por la huella de su ruta (la raíz misma si es la ruta vacía).</summary>
@@ -522,9 +660,16 @@ internal static class VisualAssets {
         CollectionHashes.Clear();
         SpritesByHash.Clear();
         CollectionsByHash.Clear();
-        PrefabsByName.Clear();
-        PrefabsByHash.Clear();
+        _prefabsByName.Clear();
+        _prefabsByHash.Clear();
         PrefabMaps.Clear();
+        PendingSprites.Clear();
+        PendingCollections.Clear();
+        PendingMaterials.Clear();
+        PendingPrefabNames.Clear();
+        PendingPrefabHashes.Clear();
+        _job = ScanKind.None;
+        _jobItems = null;
         ShaderNames.Clear();
         MaterialsByHash.Clear();
         _spritesBuilt = _collectionsBuilt = _prefabsBuilt = _materialsBuilt = -100f;

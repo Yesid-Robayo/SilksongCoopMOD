@@ -417,20 +417,52 @@ internal sealed class QuestRewardSync {
         }
     }
 
+    /// <summary>
+    /// La misión por su nombre: de la lista del juego (inmediato). Recorrer todo lo cargado tardaba 8 ms en el cuadro en que
+    /// llegaba la recompensa, y se hacía dos veces; queda solo si la lista no la tiene, y lo que no aparece se recuerda.
+    /// </summary>
     private FullQuestBase Quest(string name) {
-        if (_quests.TryGetValue(name, out var cached) && cached != null) {
-            return cached;
-        }
+        if (_quests.TryGetValue(name, out var cached)) {
+            if (cached != null) {
+                return cached;
+            }
 
-        foreach (var found in Resources.FindObjectsOfTypeAll<FullQuestBase>()) {
-            if (found != null && found.name == name) {
-                _quests[name] = found;
-                return found;
+            if (_missedQuests.Contains(name)) {
+                return null;
             }
         }
 
-        return null;
+        FullQuestBase quest = null;
+        try {
+            foreach (var basic in QuestManager.GetAllQuests()) {
+                if (basic is FullQuestBase full && full != null && full.name == name) {
+                    quest = full;
+                    break;
+                }
+            }
+        } catch (Exception) {
+            // Sin la lista del juego: se busca entre lo cargado
+        }
+
+        if (quest == null) {
+            foreach (var found in Resources.FindObjectsOfTypeAll<FullQuestBase>()) {
+                if (found != null && found.name == name) {
+                    quest = found;
+                    break;
+                }
+            }
+        }
+
+        _quests[name] = quest;
+        if (quest == null) {
+            _missedQuests.Add(name);
+        }
+
+        return quest;
     }
+
+    /// <summary>Misiones que no aparecieron ni en la lista del juego ni entre lo cargado.</summary>
+    private readonly HashSet<string> _missedQuests = new();
 
     private void Give(string name) {
         if (name.StartsWith(TradePrefix, StringComparison.Ordinal)) {
@@ -498,24 +530,8 @@ internal sealed class QuestRewardSync {
         }
     }
 
-    /// <summary>Un objeto por su nombre: herramienta (lista del juego) u otro objeto guardable cargado.</summary>
-    private static SavedItem FindItem(string itemName) {
-        try {
-            if (ToolItemManager.GetToolByName(itemName) is { } tool) {
-                return tool;
-            }
-        } catch (Exception) {
-            // Sin el gestor de herramientas: se busca entre los objetos cargados
-        }
-
-        foreach (var found in Resources.FindObjectsOfTypeAll<SavedItem>()) {
-            if (found != null && found.name == itemName) {
-                return found;
-            }
-        }
-
-        return null;
-    }
+    /// <summary>Un objeto por su nombre (ver <see cref="SharedItems.FindItem"/>).</summary>
+    private static SavedItem FindItem(string itemName) => SharedItems.FindItem(itemName);
 
     private void Notify(FullQuestBase quest, string name) {
         _given++;

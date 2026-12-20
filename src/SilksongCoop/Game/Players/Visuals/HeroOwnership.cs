@@ -375,6 +375,7 @@ internal static class HeroOwnership {
                 _rescanned = false;
             } else if (!_rescanned) {
                 _rescanned = true;
+                _rescannedFrame = Time.frameCount;
                 EnqueueTypesOf(hero);
             }
 
@@ -383,8 +384,17 @@ internal static class HeroOwnership {
 
         _prepared = hero;
         _rescanned = hidden;
+        _rescannedFrame = Time.frameCount;
         EnqueueTypesOf(hero);
     }
+
+    /// <summary>
+    /// Si en este cuadro se recorrieron los componentes de Hornet (2–6 ms): los recorridos de recursos del espejo empiezan
+    /// en otro.
+    /// </summary>
+    public static bool PreparedThisFrame => _rescannedFrame == Time.frameCount;
+
+    private static int _rescannedFrame = -1;
 
     /// <summary>Si ya se volvió a mirar a Hornet en este cambio de sala (ver <see cref="Prepare"/>).</summary>
     private static bool _rescanned;
@@ -922,6 +932,11 @@ internal static class HeroOwnership {
         var gm = GameManager.instance;
         var hidden = gm != null && (gm.IsInSceneTransition || gm.GameState == GlobalEnums.GameState.LOADING);
         var watch = Stopwatch.StartNew();
+        if (hidden && VisualAssets.StartedThisFrame) {
+            // El espejo pidió al juego todo lo cargado en este cuadro (2–8 ms): los parches, al siguiente
+            return;
+        }
+
         if (hidden) {
             // A negro: de los primeros a los últimos, mientras quede tiempo en el cuadro. Los que suelen pasar del presupuesto
             // solo mientras se carga la escena (pantalla ya negra del todo); en los fundidos todavía se ve el juego.

@@ -36,6 +36,11 @@
 - **Arreglado: un jugador caído podía quedarse tendido sobre los pinchos.** Si el golpe de un enemigo lo lanzaba sobre
   pinchos, ácido o lava, su cuerpo se quedaba allí, y quien lo levantaba tenía que hacer el bind encima y perdía una
   máscara. Ahora el cuerpo va al último suelo seguro.
+- **Arreglado: pequeños tirones en algunas peleas, al cambiar de sala y al entregar una misión un compañero.** La
+  primera vez que un enemigo creaba ciertas cosas en la pantalla del otro jugador (como el rugido de los Great Conchflies
+  o sus conchas), el juego se paraba un instante mientras el mod buscaba entre todo lo cargado; también pasaba en el
+  fundido entre salas y al llegar la recompensa de una misión de un compañero. Ahora el mod las encuentra al momento o
+  reparte el trabajo en varios cuadros.
 
 ## 0.72.0 (17/12/2026)
 

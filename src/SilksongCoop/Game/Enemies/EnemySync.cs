@@ -617,6 +617,7 @@ internal sealed partial class EnemySync {
         _alertFlagsSent.Clear();
         _prefabs.Clear();
         _prefabIndex = null;
+        _fsmPrefabs.Clear();
         _context = null;
         ContextStack.Clear();
         _localEvents.Clear();

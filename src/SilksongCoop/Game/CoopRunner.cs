@@ -1322,12 +1322,16 @@ internal sealed class CoopRunner : MonoBehaviour {
         UpdateParts();
         if (measured) {
             FrameCost.Lap(FrameCost.Part.Update);
+        } else {
+            FrameCost.Discard();
         }
     }
 
     private void UpdateParts() {
         // Lo que terminó en segundo plano (mundo para quien entra, personaje del invitado) vuelve aquí
+        var probeDrain = FrameCost.Now;
         MainThread.Drain();
+        FrameCost.Probe("MainThread.Drain", probeDrain);
         // Antes que los sistemas: lo publicado cambia aquí, nunca mientras alguno recorre sus listas
         var probeIndex = FrameCost.Now;
         RoomIndex.Update();
@@ -1335,57 +1339,73 @@ internal sealed class CoopRunner : MonoBehaviour {
         NoticeVersionRejections();
         try {
             // Con o sin partida: Hornet apartada por una caída que se canceló sin ella (al salir al menú) vuelve al mundo
+            var probeRevive = FrameCost.Now;
             Features.Revive.RestoreIfLeftHidden();
             Features.Revive.WatchStuckKinematic();
+            FrameCost.Probe("Revive.Watch", probeRevive);
         } catch (Exception e) {
             Log.Error("Devolver a Hornet tras una caída cancelada", e);
         }
 
         try {
+            var probeReconnect = FrameCost.Now;
             UpdateReconnect();
+            FrameCost.Probe("Reconnect.Update", probeReconnect);
         } catch (Exception e) {
             Log.Error("La reconexión", e);
         }
 
         // Una sola consulta de versiones por sesión (si el jugador no la apagó); sin red o con el repositorio privado, solo el registro
         try {
+            var probeUpdateCheck = FrameCost.Now;
             UpdateCheck.Begin(this);
             UpdateCheck.Update();
+            FrameCost.Probe("UpdateCheck.Update", probeUpdateCheck);
         } catch (Exception e) {
             Log.Error("La búsqueda de actualizaciones", e);
         }
 
         // El botón «Multijugador» del título: se añade en cuanto el menú principal existe (y se rehace si el juego lo recrea)
         try {
+            var probeMenu = FrameCost.Now;
             UI.MultiplayerMenu.EnsureInstalled();
             UI.MultiplayerMenu.ShowRoomWhileClosed(this);
+            FrameCost.Probe("MultiplayerMenu.Update", probeMenu);
         } catch (Exception e) {
             Log.Error("El menú Multijugador", e);
         }
 
         // Plantillas del espejo para lo que lanza cada herramienta: en el menú o con la pantalla a negro
         try {
+            var probeTemplates = FrameCost.Now;
             SilksongCoop.Game.Players.Visuals.VisualMirror.WarmToolTemplatesTick();
+            FrameCost.Probe("Mirror.ToolTemplates", probeTemplates);
         } catch (Exception e) {
             Log.Error("Las plantillas de las herramientas", e);
         }
 
         try {
+            var probeSaves = FrameCost.Now;
             CoopSaves.Update();
+            FrameCost.Probe("CoopSaves.Update", probeSaves);
         } catch (Exception e) {
             Log.Error("Los mundos coop", e);
         }
 
         // Un viaje a otra sala termina aunque la partida se haya cerrado por el camino
         try {
+            var probeTravel = FrameCost.Now;
             SceneTravel.Update();
+            FrameCost.Probe("SceneTravel.Update", probeTravel);
         } catch (Exception e) {
             Log.Error("El viaje entre salas", e);
         }
 
         // Steam: avisos, invitaciones y «Unirse» de los amigos. Sin Steam no hace nada
         try {
+            var probeSteam = FrameCost.Now;
             UpdateSteam();
+            FrameCost.Probe("Steam.Update", probeSteam);
         } catch (Exception e) {
             Log.Error("Steam", e);
         }
@@ -1393,7 +1413,9 @@ internal sealed class CoopRunner : MonoBehaviour {
         // «Multijugador» en la pausa, solo con partida coop
         try {
             // También en el mundo propio con la partida cerrada: desde ahí se vuelve a abrir
+            var probeSessionMenu = FrameCost.Now;
             UI.SessionMenu.UpdateInstalled(Session != null || Coop.IsWorldHost);
+            FrameCost.Probe("SessionMenu.Update", probeSessionMenu);
         } catch (Exception e) {
             Log.Error("El menú Multijugador de la pausa", e);
         }

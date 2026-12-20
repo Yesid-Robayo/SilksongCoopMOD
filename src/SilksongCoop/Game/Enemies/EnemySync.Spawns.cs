@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using HutongGames.PlayMaker;
 using SilksongCoop.Game.Players.Visuals;
 using SilksongCoop.Net;
 using SilksongCoop.Session;
@@ -481,7 +482,7 @@ internal sealed partial class EnemySync {
 
     private GameObject SpawnCopy(Enemy enemy, string name, bool pooled, bool active, byte parentIndex, Vector3 position,
         float rotation, Vector2 scale, Vector2 velocity, float gravity) {
-        var prefab = PrefabNamed(name);
+        var prefab = PrefabNamed(enemy, name);
         if (prefab == null) {
             return null;
         }
@@ -535,15 +536,28 @@ internal sealed partial class EnemySync {
     private Dictionary<string, GameObject> _prefabIndex;
     private float _prefabIndexAt;
 
-    /// <summary>El prefab con ese nombre cargado en este PC (la marioneta tiene en memoria lo mismo que el original).</summary>
-    private GameObject PrefabNamed(string name) {
+    /// <summary>
+    /// Lo que nombran las FSM de cada enemigo que crea algo (el objeto de sus CreateObject, SpawnObjectFromGlobalPool…), por
+    /// nombre: se mira una vez por enemigo y sala.
+    /// </summary>
+    private readonly Dictionary<Enemy, Dictionary<string, GameObject>> _fsmPrefabs = new();
+
+    /// <summary>Por tipo de acción de PlayMaker, sus campos que pueden llevar un objeto (ver <see cref="FsmPrefabsOf"/>).</summary>
+    private static readonly Dictionary<Type, FieldInfo[]> ObjectFields = new();
+
+    /// <summary>
+    /// El prefab con ese nombre cargado en este PC (la marioneta tiene en memoria lo mismo que el original). Primero lo que
+    /// ya se usó, luego las piscinas del juego, lo que nombran las FSM de quien lo crea y los prefabs que el espejo indexó con
+    /// la pantalla a negro: recorrer todos los objetos cargados tarda 15–20 ms, un tirón en medio de la pelea (el rugido de
+    /// los Great Conchflies lo hacía con «Roar Wave Emitter Extra»), y queda solo para lo que no aparece de ninguna forma.
+    /// </summary>
+    private GameObject PrefabNamed(Enemy creator, string name) {
         if (_prefabs.TryGetValue(name, out var prefab) && prefab != null) {
             return prefab;
         }
 
-        // Casi todo lo que crean los enemigos sale de las piscinas del juego: buscarlo entre sus prefabs es inmediato,
-        // y recorrer todos los objetos cargados tarda ~20 ms (un tirón en medio de la pelea)
-        prefab = PooledPrefabNamed(name);
+        prefab = PooledPrefabNamed(name) ?? FsmPrefabNamed(creator, name) ?? FsmPrefabNamed(creator?.Leader, name) ??
+                 LoadedPrefabNamed(name);
         if (prefab != null) {
             _prefabs[name] = prefab;
             return prefab;
@@ -551,13 +565,13 @@ internal sealed partial class EnemySync {
 
         var now = Time.unscaledTime;
         if (_prefabIndex == null) {
-            RebuildPrefabIndex(now);
+            RebuildPrefabIndex(now, name);
         }
 
         if (!_prefabIndex.TryGetValue(name, out prefab) || prefab == null) {
             // Ausente: se reconstruye como mucho cada PrefabRebuildInterval, porque cargar una escena puede traerlo
             if (now - _prefabIndexAt >= PrefabRebuildInterval) {
-                RebuildPrefabIndex(now);
+                RebuildPrefabIndex(now, name);
             }
 
             _prefabIndex.TryGetValue(name, out prefab);
@@ -570,6 +584,124 @@ internal sealed partial class EnemySync {
         }
 
         return prefab;
+    }
+
+    /// <summary>Lo que nombra alguna FSM del enemigo con ese nombre (null si no hay).</summary>
+    private GameObject FsmPrefabNamed(Enemy creator, string name) {
+        if (creator?.Root == null) {
+            return null;
+        }
+
+        if (!_fsmPrefabs.TryGetValue(creator, out var map)) {
+            var since = FrameCost.Now;
+            map = FsmPrefabsOf(creator.Root);
+            _fsmPrefabs[creator] = map;
+            FrameCost.Probe("Enemies.FsmPrefabs", since);
+        }
+
+        return map.TryGetValue(name, out var found) && found != null ? found : null;
+    }
+
+    /// <summary>Los objetos que nombran las variables y las acciones de las FSM de un enemigo, por nombre.</summary>
+    private static Dictionary<string, GameObject> FsmPrefabsOf(GameObject root) {
+        var map = new Dictionary<string, GameObject>();
+        try {
+            foreach (var component in root.GetComponentsInChildren<PlayMakerFSM>(true)) {
+                var fsm = component.Fsm;
+                if (fsm == null) {
+                    continue;
+                }
+
+                foreach (var variable in fsm.Variables.GameObjectVariables) {
+                    AddNamed(map, variable.Value);
+                }
+
+                foreach (var state in fsm.States) {
+                    foreach (var action in state.Actions) {
+                        if (action == null) {
+                            continue;
+                        }
+
+                        foreach (var field in ObjectFieldsOf(action.GetType())) {
+                            switch (field.GetValue(action)) {
+                                case FsmGameObject variable:
+                                    AddNamed(map, variable.Value);
+                                    break;
+                                case GameObject go:
+                                    AddNamed(map, go);
+                                    break;
+                                case FsmGameObject[] variables:
+                                    foreach (var item in variables) {
+                                        AddNamed(map, item?.Value);
+                                    }
+
+                                    break;
+                                case GameObject[] gos:
+                                    foreach (var item in gos) {
+                                        AddNamed(map, item);
+                                    }
+
+                                    break;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.Warn($"Al mirar lo que crean las FSM de {root.name}: {e.Message}");
+        }
+
+        return map;
+    }
+
+    /// <summary>Entre varios con el mismo nombre gana un prefab (no de una escena), como en el índice completo.</summary>
+    private static void AddNamed(Dictionary<string, GameObject> map, GameObject go) {
+        if (go == null) {
+            return;
+        }
+
+        var name = go.name;
+        if (!map.TryGetValue(name, out var known) || known == null || known.scene.IsValid() && !go.scene.IsValid()) {
+            map[name] = go;
+        }
+    }
+
+    private static FieldInfo[] ObjectFieldsOf(Type type) {
+        if (ObjectFields.TryGetValue(type, out var fields)) {
+            return fields;
+        }
+
+        var found = new List<FieldInfo>();
+        for (var t = type; t != null && t != typeof(object); t = t.BaseType) {
+            foreach (var field in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
+                                              BindingFlags.DeclaredOnly)) {
+                var kind = field.FieldType;
+                if (kind == typeof(FsmGameObject) || kind == typeof(GameObject) || kind == typeof(FsmGameObject[]) ||
+                    kind == typeof(GameObject[])) {
+                    found.Add(field);
+                }
+            }
+        }
+
+        fields = found.ToArray();
+        ObjectFields[type] = fields;
+        return fields;
+    }
+
+    /// <summary>Un prefab cargado (no de una escena) con ese nombre, del índice que el espejo hace con la pantalla a negro.</summary>
+    private static GameObject LoadedPrefabNamed(string name) {
+        var prefabs = VisualAssets.FindPrefabs(name);
+        if (prefabs == null) {
+            return null;
+        }
+
+        foreach (var prefab in prefabs) {
+            if (prefab != null) {
+                return prefab;
+            }
+        }
+
+        return null;
     }
 
     private static readonly AccessTools.FieldRef<ObjectPool, Dictionary<GameObject, List<GameObject>>> PooledObjects =
@@ -599,10 +731,11 @@ internal sealed partial class EnemySync {
     /// Recorre una vez todos los objetos cargados y los indexa por nombre. Entre varios con el mismo nombre gana el primer
     /// prefab (mejor que una copia ya creada en la sala) y, si no hay ninguno, la primera copia.
     /// </summary>
-    private void RebuildPrefabIndex(float now) {
+    private void RebuildPrefabIndex(float now, string wanted) {
         var since = FrameCost.Now;
         var index = new Dictionary<string, GameObject>();
-        foreach (var candidate in Resources.FindObjectsOfTypeAll<GameObject>()) {
+        var all = Resources.FindObjectsOfTypeAll<GameObject>();
+        foreach (var candidate in all) {
             if (candidate == null) {
                 continue;
             }
@@ -616,5 +749,7 @@ internal sealed partial class EnemySync {
         _prefabIndex = index;
         _prefabIndexAt = now;
         FrameCost.Probe("Enemies.RebuildPrefabIndex", since);
+        Log.Info($"Lo que crean los enemigos: «{wanted}» no está en las piscinas, ni en sus FSM, ni entre los prefabs: se " +
+                 $"recorrieron {all.Length} objetos cargados ({(FrameCost.Now - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms)");
     }
 }

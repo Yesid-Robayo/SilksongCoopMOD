@@ -528,8 +528,11 @@ internal sealed class SharedItems {
         }
     }
 
-    /// <summary>Un objeto por su nombre: herramienta, blasón u otro objeto guardable cargado.</summary>
-    private static SavedItem FindItem(string itemName) {
+    /// <summary>
+    /// Un objeto por su nombre: herramienta, blasón u objeto de las listas del juego (inmediato) o, si no, otro objeto
+    /// guardable cargado (recorrer todo lo cargado cuesta varios ms). Lo usan también las recompensas y el botín lejano.
+    /// </summary>
+    internal static SavedItem FindItem(string itemName) {
         try {
             if (ToolItemManager.GetToolByName(itemName) is { } tool) {
                 return tool;
