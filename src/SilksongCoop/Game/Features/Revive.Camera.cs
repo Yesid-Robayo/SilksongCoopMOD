@@ -131,8 +131,15 @@ internal sealed partial class Revive {
 
     private void UpdateSpectator(HeroController hero, GameManager gm, string scene) {
         var controller = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
-        if (controller == null || Time.unscaledTime - _fellAt < SpectateDelay || gm.isPaused || gm.IsInSceneTransition ||
-            gm.GameState != GlobalEnums.GameState.PLAYING) {
+        if (controller == null || gm.isPaused || gm.IsInSceneTransition || gm.GameState != GlobalEnums.GameState.PLAYING) {
+            return;
+        }
+
+        if (_spectating == 0) {
+            FollowMasks(hero.transform.position);
+        }
+
+        if (Time.unscaledTime - _fellAt < SpectateDelay) {
             return;
         }
 
@@ -191,6 +198,7 @@ internal sealed partial class Revive {
         }
 
         FollowDarkness(position);
+        FollowMasks(position);
     }
 
     /// <summary>Si se puede mirar a ese jugador: en esta sala, dibujado y en pie.</summary>
@@ -210,6 +218,7 @@ internal sealed partial class Revive {
     /// <summary>Devuelve la cámara al juego (al levantarse, al morir de verdad, al cancelar la caída o sin nadie a quien mirar).</summary>
     /// <param name="restoreMode">Con false solo vuelven la luz y la viñeta (murió de verdad: la cámara es del juego).</param>
     private static void ReleaseCamera(bool restoreMode = true) {
+        RestoreMasks();
         if (_spectating == 0) {
             return;
         }

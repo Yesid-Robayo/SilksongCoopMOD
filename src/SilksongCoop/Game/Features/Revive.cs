@@ -294,6 +294,7 @@ internal sealed partial class Revive {
 
     static Revive() {
         RoomIndex.Track<DarknessRegion>();
+        RoomIndex.Track<Remasker>();
         RoomIndex.Track<SaltWater>();
         MessageRoutes.Register(Downed, Route.Server, reliable: true);
         MessageRoutes.Register(ReviveRequest, Route.Server, reliable: true);
