@@ -2,6 +2,26 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.74.0 (not released yet)
+
+- **Fixed: a player got trapped in a memory if their partner was outside.** The orb that ends it waited for everyone in
+  the session, even players who could not get in. Now it only waits for the players inside; if you are both there, you
+  still leave together.
+- **Fixed: a repeatable wish went back to "not finished" when you turned it in.** It happened to players who joined after
+  the others had already repeated it.
+- **Fixed: in a wish that asks for several different items, like Soul Snare, only one was taken from your partner.** The
+  others stayed in their inventory.
+- **Fixed: restoring an old copy of the world could cost you a key.** The mod remembered doors opened after that copy and
+  charged you their key when you joined.
+- **Fixed: a slightly older version of a guest's character could sometimes be saved over the new one.**
+- **Fixed: Cogwork Dancers could become impossible to beat.** When you healed, paused, or the PC running the fight changed,
+  the dancers jumped from one pattern to another, the music stopped, and hits did not count in the last phase. The fight
+  now carries on from where it was, even if the player running it pauses, leaves the room or disconnects.
+- **Fixed: black screen when you go down and watch your partner.** In rooms with hidden areas you could only see your
+  partner's name. Now you see the area they are in, and your own while you are on the ground.
+- **Fixed: a Bone Worm stayed hanging from the ceiling and the others were invisible.** It depended on the exact moment
+  each player entered the room. Now everyone sees the same worms in the same place.
+
 ## 0.73.0 (2026-12-20)
 
 - **Fixed: too much glow around Hornet when playing together.** Your partner's light was added on top of yours, so

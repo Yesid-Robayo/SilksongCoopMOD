@@ -2,6 +2,26 @@
 
 [English](CHANGELOG.md)
 
+## 0.74.0 (sin publicar todavía)
+
+- **Arreglado: un jugador se quedaba atrapado en una memoria si su compañero estaba fuera.** El orbe que la cierra
+  esperaba a todos los de la partida, también a quien no podía entrar. Ahora solo espera a los que están dentro; si
+  están los dos, siguen saliendo juntos.
+- **Arreglado: un deseo repetible volvía a «sin terminar» al entregarlo.** Le pasaba a quien entraba a la partida después
+  de que los demás lo hubieran repetido.
+- **Arreglado: en un deseo que pide varios objetos distintos, como Soul Snare, al compañero solo se le gastaba uno.** Los
+  demás se quedaban en su inventario.
+- **Arreglado: al restaurar una copia antigua del mundo podías perder una llave.** El mod recordaba puertas abiertas
+  después de esa copia y te cobraba su llave al entrar.
+- **Arreglado: a veces podía guardarse una versión algo más vieja del personaje de un invitado encima de la nueva.**
+- **Arreglado: Cogwork Dancers podía volverse imposible de vencer.** Al curarte, al pausar o al cambiar el PC que mueve
+  la pelea, los bailarines saltaban de un patrón a otro, la música se paraba y en la última fase los golpes no contaban.
+  Ahora la pelea sigue en su punto, también si quien la llevaba pausa, sale de la sala o se desconecta.
+- **Arreglado: pantalla negra al caer y mirar al compañero.** En salas con zonas ocultas solo se veía el nombre del
+  compañero. Ahora se ve la zona donde está él, y la tuya mientras estás en el suelo.
+- **Arreglado: un Bone Worm se quedaba colgado del techo y los demás no se veían.** Dependía del instante en que entraba
+  cada jugador en la sala. Ahora salen los mismos y en el mismo sitio para todos.
+
 ## 0.73.0 (20/12/2026)
 
 - **Arreglado: demasiado brillo alrededor de Hornet al jugar juntos.** La luz del compañero se sumaba a la tuya y, juntas,
