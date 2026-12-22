@@ -792,6 +792,17 @@ internal static class WorldStore {
                     }
                 }
 
+                // Una copia de antes de la primera llave o del primer botín pendiente no trae su archivo: el de ahora habla de
+                // cosas que en ese mundo aún no pasaron (al entrar, un jugador pagaba una llave por una puerta cerrada)
+                foreach (var name in new[] { KeyDoors.LedgerName, FarLootSync.StoreName }) {
+                    var path = Path.Combine(dir, name + ".json");
+                    if (!File.Exists(Path.Combine(source, name + ".json")) && SafeFile.Candidates(path).Any(File.Exists)) {
+                        written.Add(path);
+                        DeleteExtra(info.Id, name);
+                        Log.Info($"Restaurar {info.Name}: se quita {name}.json (la copia es de antes de que existiera)");
+                    }
+                }
+
                 var players = Path.Combine(source, PlayersFolder);
                 if (Directory.Exists(players)) {
                     var target = Path.Combine(dir, PlayersFolder);

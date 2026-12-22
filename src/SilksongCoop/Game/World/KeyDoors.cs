@@ -35,7 +35,8 @@ internal sealed class KeyDoors {
     /// <summary>Lo que pagó un jugador de lo que debía (jugador → host).</summary>
     public const MessageType Paid = (MessageType) 86;
 
-    private const string LedgerName = "keys";
+    /// <summary>Archivo del mundo con lo gastado y lo pagado.</summary>
+    internal const string LedgerName = "keys";
 
     /// <summary>
     /// Marca de un mensaje de deuda que en realidad es una devolución. Los PC antiguos no la entienden: ven un objeto

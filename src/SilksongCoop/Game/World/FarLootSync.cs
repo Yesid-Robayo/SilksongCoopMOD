@@ -38,7 +38,7 @@ internal sealed class FarLootSync {
     /// <summary>Botín aplicado: el anfitrión lo borra (jugador → anfitrión).</summary>
     public const MessageType Collected = (MessageType) 120;
 
-    private const string StoreName = "far-loot";
+    internal const string StoreName = "far-loot";
     private const string HostKey = "@host";
     private const int MaxSceneBytes = 96;
     private const int MaxItemBytes = 64;
