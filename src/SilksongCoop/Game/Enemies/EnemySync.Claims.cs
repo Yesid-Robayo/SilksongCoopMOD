@@ -49,6 +49,13 @@ internal sealed partial class EnemySync {
             return;
         }
 
+        // El director de una pelea no es una escena: sus estados ya se siguen por su camino (EnemySync.Directors). Si Hornet
+        // se curaba a mitad de la pelea (sin mando un momento), el patrón de los Bailarines se tomaba por una escena de ese
+        // PC, y al pasar luego la pelea a otro, este metía en la suya estados ya pasados: el jefe saltaba de patrón
+        if (sync.DirectorOf(__instance) != null) {
+            return;
+        }
+
         // De qué estado viene (al entrar, el activo ya es el nuevo)
         sync._lastEntered.TryGetValue(__instance, out var previous);
         sync._lastEntered[__instance] = state;

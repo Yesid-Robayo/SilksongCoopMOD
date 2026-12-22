@@ -36,7 +36,7 @@ internal sealed partial class EnemySync {
     /// <summary>Las últimas variables recibidas de cada enemigo (por su Id), con la hora.</summary>
     private readonly Dictionary<uint, KeyValuePair<List<FsmVarsSnapshot>, float>> _handoverVars = new();
 
-    private void SendHandoverVars(Enemy enemy) {
+    private void SendHandoverVars(Enemy enemy, bool quiet = false) {
         if (enemy.Puppet || enemy.Root == null) {
             return;
         }
@@ -102,7 +102,9 @@ internal sealed partial class EnemySync {
         writer.Seek(end);
         var bytes = writer.Length;
         _session.End();
-        Log.Info($"{enemy.Root.name}: variables de {written} FSM con el traspaso ({bytes} bytes)");
+        if (!quiet) {
+            Log.Info($"{enemy.Root.name}: variables de {written} FSM con el traspaso ({bytes} bytes)");
+        }
     }
 
     /// <summary>Las mismas FSM que el traspaso, en el mismo orden: la principal primero y luego las encendidas.</summary>

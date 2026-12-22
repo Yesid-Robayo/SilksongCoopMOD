@@ -155,6 +155,18 @@ internal sealed partial class EnemySync {
         /// <summary>Si en el último frame este PC lo corría.</summary>
         public bool WasLeading;
 
+        /// <summary>Huella de las últimas variables mandadas (ver EnemySync.DirectorVars).</summary>
+        public int? VarsSent;
+
+        /// <summary>La última fase con la que se mandaron las variables de los jefes que guía.</summary>
+        public int PhaseSent;
+
+        /// <summary>Los objetos de las variables de sus FSM al revisar la sala; null si no guía a un jefe.</summary>
+        public GameObject[][] InitialObjects;
+
+        /// <summary>Las variables de objeto (FSM, índice) que ya cambiaron alguna vez: se siguen mandando.</summary>
+        public readonly HashSet<(int, int)> ChangedObjects = new();
+
         /// <summary>
         /// En uno de la sala, los estados por los que pasó cada FSM en este frame (en el PC que lo corre). Pasa por varios
         /// en un frame (el Padre de la Llama invoca en «Summon» y acaba en «Wait»): quien lo sigue los recorre todos.
@@ -618,6 +630,7 @@ internal sealed partial class EnemySync {
 
                 _directors.Add(new Director {
                     Go = t.gameObject, Fsms = fsms, Lead = enemy, Id = enemy.Id, Sent = sent,
+                    InitialObjects = ReadObjectVariables(fsms),
                     WasLeading = enemy.Controller == _session?.LocalId
                 });
                 Log.Info($"{t.name} dirige a {enemy.Root.name}: sus {fsms.Length} FSM corren solo en el PC que lo mueve");
@@ -844,6 +857,24 @@ internal sealed partial class EnemySync {
             : OwnerOfScene() == _session.LocalId;
     }
 
+    /// <summary>La FSM de un director que solo pone la canción de cada fase (Bailarines de Engranaje).</summary>
+    private const string MusicFsmName = "Music Control";
+
+    /// <summary>
+    /// Si este jefe baila lo que le marca un director (Bailarines de Engranaje), él o su líder. No persigue a nadie: el
+    /// patrón es el mismo para todos, y sus estados de calma son pausas de un instante a mitad del baile. Pasarlo de PC por
+    /// turnos o por cercanía cortaba el patrón, con el otro bailarín en plena embestida.
+    /// </summary>
+    private bool Choreographed(Enemy enemy) {
+        foreach (var director in _directors) {
+            if (director.Lead != null && director.Go != null && (director.Lead == enemy || director.Lead == enemy.Leader)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Cada frame: quien lo corre avisa de sus cambios de estado; quien pasa a correrlo sigue desde ahí.</summary>
     private void UpdateDirectors() {
         _spawningDirector = null;
@@ -862,7 +893,10 @@ internal sealed partial class EnemySync {
             if (leading && !director.WasLeading && director.Following) {
                 // Ahora lo mueve este PC: sus FSM estaban paradas siguiendo al otro; vuelven a entrar donde están
                 foreach (var fsm in director.Fsms) {
-                    RestartState(fsm);
+                    // La música ya suena aquí: volver a entrar en su estado la empezaba desde el principio
+                    if (fsm != null && fsm.FsmName != MusicFsmName) {
+                        RestartState(fsm);
+                    }
                 }
 
                 Log.Info($"{director.Go.name}: ahora lo corre este PC, desde donde iba");
@@ -888,6 +922,7 @@ internal sealed partial class EnemySync {
                 SendActiveChildren(director, Time.unscaledTime);
             }
 
+            var stateSent = false;
             var poseSent = director.GuideName == null;
             for (var i = 0; i < director.Fsms.Length; i++) {
                 var fsm = director.Fsms[i];
@@ -926,7 +961,13 @@ internal sealed partial class EnemySync {
 
                 director.Sent[i] = state;
                 _directorStatesSent++;
+                stateSent = true;
                 SendDirectorState(director, fsm, state, false);
+            }
+
+            if (stateSent) {
+                // Detrás de los estados: lo que sus acciones cambiaron al repetirlos allí queda como aquí
+                SendDirectorVars(director, force: false);
             }
 
             if (poseSent && director.GuideName != null) {
@@ -1287,6 +1328,7 @@ internal sealed partial class EnemySync {
 
             Array.Clear(director.Sent, 0, director.Sent.Length);
             director.ActiveSent = null;
+            director.VarsSent = null;
             director.NextActiveSend = 0f;
             director.NextPose = 0f;
             count++;

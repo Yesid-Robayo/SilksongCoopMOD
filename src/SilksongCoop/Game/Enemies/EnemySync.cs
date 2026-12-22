@@ -496,6 +496,7 @@ internal sealed partial class EnemySync {
         MessageRoutes.Register(Health, Route.SameScene, reliable: true);
         MessageRoutes.Register(Handover, Route.SameScene, reliable: true);
         MessageRoutes.Register(HandoverVarsMessage, Route.SameScene, reliable: true);
+        MessageRoutes.Register(DirectorVarsMessage, Route.SameScene, reliable: true);
         MessageRoutes.Register(Sounds, Route.SameScene, reliable: true);
         MessageRoutes.Register(Spawns, Route.SameScene, reliable: true);
         MessageRoutes.Register(LaunchedEvent, Route.SameScene, reliable: true);
@@ -522,6 +523,7 @@ internal sealed partial class EnemySync {
         session.On(Health, OnHealth);
         session.On(Handover, OnHandover);
         session.On(HandoverVarsMessage, OnHandoverVars);
+        session.On(DirectorVarsMessage, OnDirectorVars);
         session.On(Sounds, OnSounds);
         session.On(Spawns, OnSpawns);
         session.On(LaunchedEvent, OnLaunched);
@@ -544,6 +546,7 @@ internal sealed partial class EnemySync {
             _session.On(Health, null);
             _session.On(Handover, null);
             _session.On(HandoverVarsMessage, null);
+            _session.On(DirectorVarsMessage, null);
             _session.On(Sounds, null);
             _session.On(Spawns, null);
             _session.On(LaunchedEvent, null);
@@ -2468,6 +2471,9 @@ internal sealed partial class EnemySync {
 
         // Las variables de sus FSM van antes, para que el nuevo dueño las tenga al tomarlo
         SendHandoverVars(enemy);
+        if (!enemy.Puppet && LedDirectorOf(enemy) is { } led) {
+            SendDirectorVars(led, force: true);
+        }
 
         // Lo último del estado y la vida antes de soltarlo, para que el nuevo dueño parta de lo mismo
         handover.Write(_session.Begin(Handover));
@@ -2811,12 +2817,19 @@ internal sealed partial class EnemySync {
                 target = InRoom(enemy.Controller) ? enemy.Controller : _session.LocalId;
             } else {
                 // Escondido aquí porque su dueño no lo tiene en su sala: también se reparte, para que lo mueva quien sí
-                target = enemy.Alive && (enemy.Root.activeInHierarchy || AbsentFor(enemy, enemy.Controller, now))
+                // Y el escondido de alguien que ya no está en la sala: su FSM solo corre en el PC que lo mueve, así que nadie
+                // lo volvía a sacar
+                target = enemy.Alive && (enemy.Root.activeInHierarchy || AbsentFor(enemy, enemy.Controller, now) ||
+                                         !InRoom(enemy.Controller))
                     ? Pick(enemy, now)
                     : enemy.Controller;
             }
 
             enemy.Planned = target != 0 ? target : _session.LocalId;
+        }
+
+        if (!nobodyUp) {
+            ReplaceAbsentLeaders(now);
         }
 
         foreach (var enemy in _enemies.Values) {
@@ -2863,6 +2876,39 @@ internal sealed partial class EnemySync {
                 SetController(enemy, change.Controller);
             }
         }
+    }
+
+    /// <summary>
+    /// Un líder escondido no se reparte, y los suyos van con él. Si su dueño cayó o está en pausa, los que siguen a la vista
+    /// se quedaban sin nadie que los moviera (los Bailarines de Engranaje: el primero ya murió y el segundo va con él).
+    /// </summary>
+    private void ReplaceAbsentLeaders(float now) {
+        foreach (var enemy in _enemies.Values) {
+            if (!enemy.Alive || !enemy.Root.activeInHierarchy) {
+                continue;
+            }
+
+            var leader = LeaderOf(enemy);
+            if (leader == null || leader.Root == null || !leader.Alive || InSharedFinal(leader) || IsCandidate(leader.Planned)) {
+                continue;
+            }
+
+            var target = Pick(leader, now);
+            if (target != 0) {
+                leader.Planned = target;
+            }
+        }
+    }
+
+    /// <summary>Si ese jugador está en la sala y en pie: puede recibir enemigos.</summary>
+    private bool IsCandidate(ushort id) {
+        foreach (var candidate in _candidates) {
+            if (candidate.Key == id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -2930,6 +2976,12 @@ internal sealed partial class EnemySync {
 
         // Tiene agarrada a la Hornet de su dueño: sigue con él hasta soltarla
         if (enemy.Holding) {
+            enemy.Candidate = 0;
+            return enemy.Controller;
+        }
+
+        // Una coreografía sigue en su PC mientras pueda (si su dueño cae, pausa o se va, ya cambió arriba)
+        if (Choreographed(enemy)) {
             enemy.Candidate = 0;
             return enemy.Controller;
         }
