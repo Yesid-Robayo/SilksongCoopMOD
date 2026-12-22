@@ -26,7 +26,8 @@ namespace SilksongCoop.Game.Features;
 /// <c>Capture Hero</c>, <c>RelinquishControl</c>…). Los bancos, los viajes y las FSM de enemigos no cuentan.</item>
 /// <item>Si la dispara uno y falta alguien en la sala, no empieza: abajo a la derecha sale «Esperando a X para la escena»
 /// y a quien falta, «X te espera para una escena». Los dos avisos se quedan hasta que llegan todos o hasta que quien
-/// espera sale de la zona de la escena (entonces se deja de esperar; al volver a entrar, se espera otra vez).</item>
+/// espera sale de la zona de la escena (entonces se deja de esperar; al volver a entrar, se espera otra vez). En una
+/// memoria solo se espera a los que están dentro.</item>
 /// <item>Cuando están todos, empieza a la vez en todos los PC de la sala (a quien está lejos se le pone donde la
 /// disparó el otro). Cada uno la vive con su Hornet y sus diálogos; lo que cambia en el mundo ya se comparte.</item>
 /// </list>
@@ -1447,12 +1448,31 @@ internal sealed class SharedScenes {
 
     /// <summary>
     /// Los compañeros que faltan: no están en la sala o, si están, aún no llegaron a la zona de la escena o de la pelea
-    /// (estar en la sala no basta: la arena puede quedar lejos de la puerta).
+    /// (estar en la sala no basta: la arena puede quedar lejos de la puerta). En una memoria solo cuentan los que están
+    /// dentro (ver <see cref="CanCome"/>).
     /// </summary>
     private List<SessionPlayer> Missing(Start start, Vector2 origin) =>
-        _session.Players.Where(p => !p.IsLocal && (p.Scene != _scene ||
-                                                   !Coop.TryGetPartnerPosition(p.Id, out var position) ||
-                                                   !InZone(start, origin, position, 1.5f))).ToList();
+        _session.Players.Where(p => !p.IsLocal && CanCome(p) &&
+                                    (p.Scene != _scene ||
+                                     !Coop.TryGetPartnerPosition(p.Id, out var position) ||
+                                     !InZone(start, origin, position, 1.5f))).ToList();
+
+    /// <summary>
+    /// Si ese compañero puede llegar hasta aquí. A una memoria no se entra desde fuera cuando ya empezó, y de ella solo se
+    /// sale por su final: esperar a quien se quedó fuera dejaba atrapado para siempre a quien estaba dentro. En las de una
+    /// sala cuentan los que están en ella; Clover es una memoria de muchas salas y cuentan los que están en cualquiera.
+    /// </summary>
+    private bool CanCome(SessionPlayer player) {
+        var gm = GameManager.instance;
+        return player.Scene == _scene || gm == null || !gm.IsMemoryScene() ||
+               (IsCloverScene(_scene) && IsCloverScene(player.Scene));
+    }
+
+    private static bool IsCloverScene(string scene) {
+        var map = SceneTeleportMap.GetTeleportMap();
+        return map != null && !string.IsNullOrEmpty(scene) && map.TryGetValue(scene, out var info) &&
+               info.MapZone == GlobalEnums.MapZone.CLOVER;
+    }
 
     // =====================================================================================================
     // Red
