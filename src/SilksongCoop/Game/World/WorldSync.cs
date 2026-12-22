@@ -766,6 +766,8 @@ internal sealed class WorldSync {
             }
 
             _lastCharacterAt[from.Id] = now;
+            // Uno apartado es más viejo que este: guardarlo después pisaría lo nuevo
+            _deferredCharacter.Remove(from.Id);
             ReceiveCharacter(from, data);
         }
     }
