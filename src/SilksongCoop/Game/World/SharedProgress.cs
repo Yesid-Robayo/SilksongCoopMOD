@@ -299,6 +299,28 @@ internal sealed partial class SharedProgress {
     }
 
     /// <summary>
+    /// Host: tras mandar el mundo a quien entra, las misiones con sus números de esta sesión (nada si ninguna cambió). El
+    /// mundo no los lleva; llegan antes de que lo cargue y se ponen al cargarlo.
+    /// </summary>
+    internal static void SendQuestVersions(SessionPlayer target) {
+        var progress = _hooked;
+        var session = progress?._session;
+        if (session == null || !session.IsHost || !progress._active || target == null || target.IsLocal || !QuestVersions.Any) {
+            return;
+        }
+
+        // Lo ya leído en la última comparación: releerlo ahora costaría ~1,5 ms más, y un cambio posterior se manda solo
+        var index = Array.FindIndex(JsonFields, f => f.Name == IndividualQuests.Field);
+        var json = index >= 0 && index < progress._jsons.Length ? progress._jsons[index] : null;
+        if (json == null) {
+            return;
+        }
+
+        session.SendLargeTo(target, LargeField, GzipText.Compress(IndividualQuests.Field + "\n" + QuestVersions.Attach(json)));
+        Log.Info($"Mundo: al jugador {target.Id} se le mandan también los números de las misiones de esta sesión");
+    }
+
+    /// <summary>
     /// El detector de desincronía encontró un dato del mundo distinto en un invitado y sigue igual en la comparación
     /// siguiente: el anfitrión le manda su valor. Pasa con datos que el juego cambia al cargar la partida en un PC (antes
     /// de la primera comparación, así que nunca se mandaban): «CrowCourtInSession», «farmer_grubGrown_1» y

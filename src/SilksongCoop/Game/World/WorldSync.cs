@@ -600,6 +600,7 @@ internal sealed class WorldSync {
             }
 
             session.SendLargeTo(target, LargeWorld, data);
+            SharedProgress.SendQuestVersions(target);
             Log.Info($"Mundo enviado al jugador {target.Id} ({data.Length / 1024} KB, {inGame:0.0} ms en el juego: {parts}; personaje " +
                      $"{(character != null ? "guardado" : "nuevo desde cero")}: {summary})");
             // Las misiones que el grupo terminó sin él: recibe sus recompensas al entrar

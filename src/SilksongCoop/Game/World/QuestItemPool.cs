@@ -566,7 +566,8 @@ internal sealed class QuestItemPool {
             return;
         }
 
-        var key = from.Id + "|" + questName;
+        // Con el objeto: un deseo que pide varios (Soul Snare, tres almas) los pide todos seguidos en la misma entrega
+        var key = from.Id + "|" + questName + "|" + itemName;
         if (_lastRequest.TryGetValue(key, out var last) && Time.unscaledTime - last < RequestCooldown) {
             Log.Warn($"Pedido de objetos de {from.Id} para «{questName}» repetido en menos de {RequestCooldown:0} s: se ignora");
             return;

@@ -11,7 +11,9 @@ namespace SilksongCoop.Game.World;
 /// (terminado): el O lo dejaba terminado y la segunda vuelta no se podía hacer. Cada PC sube el número de las misiones que
 /// cambian aquí y lo manda con la lista; al unir gana el estado con el número más alto, y con el mismo número se une como
 /// antes (dos que terminan a la vez cosas distintas no se pisan). Al recibir, cada PC se queda con el mayor.
-/// <para>Solo vive en la sesión: al empezar todos están en 0 y el mundo que reciben ya es el mismo.</para>
+/// <para>Solo vive en la sesión: al empezar todos están en 0. A quien entra después se le mandan con el mundo
+/// (<see cref="SharedProgress.SendQuestVersions"/>): si empezaba en 0, su primera entrega de un deseo que el grupo ya había
+/// cambiado perdía contra el número del anfitrión y se deshacía.</para>
 /// </summary>
 internal static class QuestVersions {
     /// <summary>Clave que se añade al JSON de misiones que se envía (el juego no la conoce: se quita antes de ponerlo).</summary>
@@ -28,6 +30,9 @@ internal static class QuestVersions {
         Versions.Clear();
         _last = null;
     }
+
+    /// <summary>Si alguna misión cambió en esta sesión.</summary>
+    public static bool Any => Versions.Count > 0;
 
     public static int Of(string name) => name != null && Versions.TryGetValue(name, out var version) ? version : 0;
 
