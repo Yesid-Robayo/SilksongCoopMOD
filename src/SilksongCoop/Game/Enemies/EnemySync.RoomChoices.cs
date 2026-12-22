@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
@@ -199,9 +200,14 @@ internal sealed partial class EnemySync {
     /// sale a la raíz de la sala, cae, se mete y vuelve al grupo. Cambiar de sitio lo que salió aquí por lo del dueño
     /// movía marionetas entre el grupo y la raíz y les cambiaba la ruta (y con ella el Id): los estados del PC que las
     /// mueve dejaban de llegarles y se quedaban colgadas del techo, o no salía ninguna. Aquí cada gusano lo mueve un solo
-    /// PC y lo que el nido de otro PC le manda a una marioneta ya se le pasa a su dueño.
+    /// PC y lo que el nido de otro PC le manda a una marioneta ya se le pasa a su dueño. Se recuerda: con casi todos fuera
+    /// quedaría uno solo dentro, y esa vez se tomaba por una elección.
     /// </summary>
-    private static bool IsWorkerPool(GameObject parent) {
+    private bool IsWorkerPool(GameObject parent) {
+        if (_workerPools.Contains(parent.GetInstanceID())) {
+            return true;
+        }
+
         var enemies = 0;
         foreach (Transform child in parent.transform) {
             if (child.GetComponent<HealthManager>() == null) {
@@ -215,7 +221,36 @@ internal sealed partial class EnemySync {
             enemies++;
         }
 
-        return enemies >= 2;
+        if (enemies < 2) {
+            return false;
+        }
+
+        _workerPools.Add(parent.GetInstanceID());
+        KeepPoolPaths(parent);
+        return true;
+    }
+
+    /// <summary>Grupos de reutilización ya reconocidos en esta sala, por el número de su objeto.</summary>
+    private readonly HashSet<int> _workerPools = new();
+
+    /// <summary>La ruta de cada enemigo de esos grupos con el grupo entero, para su identidad.</summary>
+    private readonly Dictionary<HealthManager, string> _poolPaths = new();
+
+    /// <summary>
+    /// Con uno ya fuera, los que quedan cambian de número entre hermanos y el de fuera, de padre. El nido saca el primero
+    /// nada más entrar y la sala se revisa un momento después: según el instante, cada PC les daba otra identidad y en uno
+    /// se quedaba un gusano colgado para siempre y no se veían los demás. Aquí es la primera elección, con todos dentro.
+    /// </summary>
+    private void KeepPoolPaths(GameObject parent) {
+        foreach (var gone in _poolPaths.Keys.Where(health => health == null).ToList()) {
+            _poolPaths.Remove(gone);
+        }
+
+        foreach (Transform child in parent.transform) {
+            if (child.TryGetComponent<HealthManager>(out var health)) {
+                _poolPaths[health] = PathOf(child);
+            }
+        }
     }
 
     /// <summary>El grupo de elecciones de esta carga de la sala: si el padre es otro objeto (la sala se volvió a cargar), empieza de cero.</summary>

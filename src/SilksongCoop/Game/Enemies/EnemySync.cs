@@ -1002,7 +1002,7 @@ internal sealed partial class EnemySync {
             return false;
         }
 
-        var path = PathOf(health.transform);
+        var path = _poolPaths.TryGetValue(health, out var poolPath) ? poolPath : PathOf(health.transform);
         var id = summonId != 0 ? summonId : EnemyFrame.Hash(path);
         while (summonId == 0 && _enemies.ContainsKey(id)) {
             // Dos con la misma ruta (clones con el mismo nombre): el orden de búsqueda es el mismo en todos los PC
