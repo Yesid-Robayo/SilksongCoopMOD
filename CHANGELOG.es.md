@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.74.0 (sin publicar todavía)
+## 0.74.0 (23/12/2026)
 
 - **Funciona con el parche de Silksong del 22 de diciembre (1.1.33502).** El mod sigue funcionando también con la
   1.1.33404 y la 1.1.33339; todos en la partida tienen que tener la misma versión del juego.

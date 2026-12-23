@@ -78,12 +78,15 @@ los mismos enemigos y jefes. Hasta 4 jugadores, sobre [BepInEx](https://github.c
   recompensa. El diario del cazador cuenta para todos.
 - **Caer no es el final**: quien cae queda tendido y un compañero lo levanta usando **Enlazar** a su lado. Si caen
   todos, se reaparece en el banco.
+- **Volver al último banco**: un botón en *Pausa › Multijugador › Compañeros* te lleva al último banco donde descansaste,
+  sin morir y sin perder rosarios. Va solo quien lo pulsa, y los demás ven un aviso. No funciona en peleas ni en
+  memorias. Viene apagado: el anfitrión lo activa en los ajustes de la partida.
 - **Minijuegos y retos juntos**: dados, juegos de las pulgas con marcador, la pesca del insecto del bote en
   competencia, carreras, galería, laberinto, desafíos y duelos que ofrecen las NPC (Garmond, Shakra, Pinstress). Needolin a dúo: lo que reacciona a tu Needolin también
   reacciona al de tu compañero.
 - **Nadie se mueve sin pedirlo**: viajar o entrar en una escena con el grupo siempre es una invitación.
 - **En la pausa, *Multijugador***: la vida y la zona de cada compañero, dar rosarios, ir a su lado, un duelo amistoso,
-  desatascarse, ponerse al nivel del host desde un banco, los ajustes de la partida y reportar un problema.
+  desatascarse, volver al último banco, ponerse al nivel del host desde un banco, los ajustes de la partida y reportar un problema.
 - **Mensajes rápidos y chat**: teclas 1 a 4 (en el mando, L3 o R3 y el stick derecho) para «¡Aquí!», «¡A por él!»,
   «¡Ayuda!» y «¡Espera!», con marcas que ven todos; **Enter** para escribir.
 - **Compañeros en el mapa** (con la brújula puesta, como en el juego) y sus marcas del mapa.
@@ -265,7 +268,7 @@ Si ya tienes Patchwork instalado (`BepInEx\plugins\Patchwork`), sus hojas salen 
 | Algo distinto en cada PC (un enemigo, una puerta, un objeto) | El mod compara las partidas cada pocos segundos y corrige con lo del host. Si se repite, manda el registro de los dos. |
 | Lag o tirones | Casi siempre es el Wi-Fi o la VPN: prueben por cable o por Steam. Cierra lo que gaste mucha CPU o tarjeta gráfica (otros juegos, grabar, un navegador con vídeo). `SilksongCoop.log` apunta el ping y los tirones («El juego estuvo parado…», «El mod tardó … ms»): mándalo si se repite. |
 | Hay otro mod coop (SSMP, SilklessCoop) en la misma carpeta | Pueden chocar con este. Quítalo de `BepInEx\plugins` (el instalador avisa si encuentra uno) o deja un solo mod coop instalado. |
-| Te quedas atascado | *Pausa › Multijugador › Desatascar* (o *Ir a su lado* para ir con un compañero). Primero cierra una charla, una pregunta de sí/no o un nombre que se quedó en pantalla y te devuelve el mando; si no había nada abierto, te lleva al último suelo seguro. Si una charla no te deja pausar, mantén la pausa 3 segundos. |
+| Te quedas atascado | *Pausa › Multijugador › Desatascar* (o *Ir a su lado* para ir con un compañero). Primero cierra una charla, una pregunta de sí/no o un nombre que se quedó en pantalla y te devuelve el mando; si no había nada abierto, te lleva al último suelo seguro. Si el anfitrión lo activó, *Volver al último banco* te lleva a tu banco. Si una charla no te deja pausar, mantén la pausa 3 segundos. |
 | Steam actualizó el juego | Con otra versión del juego el mod se apaga solo y el juego va normal. Espera a la versión del mod para la nueva. |
 | El antivirus borra el instalador | Es un falso positivo: el instalador es de código abierto y cada release trae el SHA-256 para comprobar el zip. |
 

@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.74.0 (not released yet)
+## 0.74.0 (2026-12-23)
 
 - **Works with Silksong's December 22 patch (1.1.33502).** The mod still works with 1.1.33404 and 1.1.33339 too;
   everyone in the game needs the same game version.

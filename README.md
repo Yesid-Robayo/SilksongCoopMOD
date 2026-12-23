@@ -78,12 +78,15 @@ enemies and bosses together. Up to 4 players, built on [BepInEx](https://github.
   hunter's journal counts for everyone.
 - **Falling isn't the end**: a fallen player lies down and a partner gets them up by **binding** next to them. If
   everyone falls, you respawn at the bench.
+- **Return to the last bench**: a button in *Pause › Multiplayer › Partners* takes you to the last bench you rested at,
+  without dying or losing rosaries. Only the player who presses it travels, and the others see a notice. It doesn't work
+  in fights or memories. It's off by default: the host turns it on in the game settings.
 - **Minigames and challenges together**: dice, flea games with a scoreboard, the boatbug's fishing game as a
   competition, races, the gallery, the maze, challenges and duels offered by NPCs (Garmond, Shakra, Pinstress).
   Needolin duet: whatever reacts to your Needolin also reacts to your partner's.
 - **Nobody gets moved without asking**: travelling or entering a cutscene with the group is always an invitation.
 - **In the pause menu, *Multiplayer***: each partner's health and area, give rosaries, go to them, a friendly duel,
-  unstuck, match the host's level from a bench, the game settings and report a problem.
+  unstuck, return to the last bench, match the host's level from a bench, the game settings and report a problem.
 - **Quick messages and chat**: keys 1 to 4 (on a controller, L3 or R3 and the right stick) for "Here!", "Get it!",
   "Help!" and "Wait!", with markers everyone sees; **Enter** to type.
 - **Partners on the map** (with the compass equipped, as in the game) and their map markers.
@@ -263,7 +266,7 @@ If you already have Patchwork installed (`BepInEx\plugins\Patchwork`), its sheet
 | Something differs between PCs (an enemy, a door, an item) | The mod compares the games every few seconds and corrects them with the host's. If it keeps happening, send both logs. |
 | Lag or stutter | Wi-Fi and VPNs are the usual cause: try a cable, or Steam. Close whatever uses a lot of CPU or graphics card (other games, recording, a browser playing video). `SilksongCoop.log` notes the ping and the stutters ("The game was stopped…", "The mod took … ms"): send it if it keeps happening. |
 | Another co-op mod (SSMP, SilklessCoop) is in the same folder | They can clash with this one. Remove it from `BepInEx\plugins` (the installer warns you if it finds one), or keep only one co-op mod installed. |
-| You're stuck | *Pause › Multiplayer › Unstuck* (or *Go to them* to go to a partner). It first closes a conversation, a yes/no question or a name left on screen and gives you back control; if nothing was left open, it takes you to the last safe ground. If a conversation won't let you pause, hold pause for 3 seconds. |
+| You're stuck | *Pause › Multiplayer › Unstuck* (or *Go to them* to go to a partner). It first closes a conversation, a yes/no question or a name left on screen and gives you back control; if nothing was left open, it takes you to the last safe ground. If the host turned it on, *Return to last bench* takes you to your bench. If a conversation won't let you pause, hold pause for 3 seconds. |
 | Steam updated the game | With another game version the mod turns itself off and the game runs normally. Wait for the mod version for the new one. |
 | The antivirus deletes the installer | It's a false positive: the installer is open source and each release comes with the SHA-256 to check the zip. |
 
