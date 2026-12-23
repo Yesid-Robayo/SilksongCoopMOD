@@ -25,7 +25,9 @@ internal sealed partial class EnemySync {
     /// enemigos, con la elección del dueño de la sala.
     /// </summary>
     private static readonly HashSet<string> SharedRandomScenery = new(StringComparer.Ordinal) {
-        "Catching Game weather sets"
+        "Catching Game weather sets",
+        // Islas, rocas o algas alrededor de la barca de la pesca
+        "Catching Game island sets"
     };
 
     private static void InstallRandomChild(Harmony harmony) {

@@ -172,9 +172,35 @@ internal static class SceneTravel {
             hero.AffectedByGravity(true);
         }
 
+        RestoreBody(hero);
         hero.RegainControl();
         hero.SetHazardRespawn(position, hero.cState.facingRight);
         Log.Info($"Llegada a {gm.sceneName} ({position.x:0.0}, {position.y:0.0})");
+    }
+
+    /// <summary>
+    /// Las colisiones y el dibujo de Hornet, si venían apagados. Algunas llegadas del juego la esconden sin colisiones hasta
+    /// que terminan (el submarino que lleva a la isla del tesoro): quien entraba a la partida apareciendo allí, con el
+    /// anfitrión en otra sala, se iba con él a mitad de esa llegada, y caía invisible y sin fin a través del suelo.
+    /// </summary>
+    private static void RestoreBody(HeroController hero) {
+        var collider = hero.GetComponent<Collider2D>();
+        var renderer = hero.GetComponent<MeshRenderer>();
+        var solid = collider == null || collider.enabled;
+        var visible = renderer == null || renderer.enabled;
+        if (solid && visible) {
+            return;
+        }
+
+        Log.Info($"Al llegar, Hornet venía {(solid ? "" : "sin colisiones")}{(solid || visible ? "" : " y ")}" +
+                 $"{(visible ? "" : "oculta")}: vuelve a ser sólida y a verse");
+        if (collider != null) {
+            collider.enabled = true;
+        }
+
+        if (renderer != null) {
+            renderer.enabled = true;
+        }
     }
 
     /// <summary>Coloca a Hornet en un punto de la sala en la que está (sin viaje).</summary>

@@ -72,6 +72,16 @@ internal sealed class LavaSync {
 
         public string RestartVia;
 
+        /// <summary>
+        /// Si quien cayó reaparece a esta altura o más abajo, vuelve a empezar aunque la pelea haya empezado: arriba, el
+        /// peligro cubriría el punto donde reaparece y caería una y otra vez. Es la altura que mira el juego desde la
+        /// 1.1.33502 (con el punto de reaparición de la Hornet de ese PC, no el del compañero que cayó).
+        /// </summary>
+        public float RestartBelowRespawn = float.NegativeInfinity;
+
+        /// <summary>Estado al que va una caída al final de la subida cuando el peligro se queda arriba.</summary>
+        public string StayUpState;
+
         /// <summary>Hijo del peligro con la FSM que, en ese estado, lo deja arriba (la pelea ya empezó).</summary>
         public string HoldChild;
 
@@ -124,7 +134,8 @@ internal sealed class LavaSync {
             RisingStates = new[] { "Rise", "Rise Fast", "Rise End" }, DeathEvent = "HERO HAZARD DEATH",
             ResetEvent = "HAZARD RESPAWN PRE RESTORE", RespawnedEvent = "HAZARD RESPAWNED",
             GroupTargetEverywhere = true, SendOnlyActive = true,
-            RestartStates = new[] { "End" }, RestartVia = "Hazard Stop",
+            RestartStates = new[] { "End" }, RestartVia = "Hazard Stop", RestartBelowRespawn = 45f,
+            StayUpState = "Hazard Stop End",
             HoldChild = "Cam Controller", HoldFsm = "Camera Control", HoldState = "End Free Mode",
             ResetBelowRespawn = 11f, ResetStates = new[] { "Reset Pos", "Restart Pause" }, SurfaceOffset = 4.6f
         }
@@ -512,7 +523,7 @@ internal sealed class LavaSync {
 
         NoteRespawn(y);
         if (Array.IndexOf(_hazard.RisingStates, _fsm.ActiveStateName) < 0) {
-            if (!TryRestart($"el jugador {from.Id}")) {
+            if (!TryRestart($"el jugador {from.Id}", y)) {
                 Log.Info($"{Label}: {from.Id} cayó, pero no está subiendo ({_fsm.ActiveStateName}): no se para");
             }
 
@@ -528,21 +539,27 @@ internal sealed class LavaSync {
         _target.transform.position = new Vector3(x, y, _target.transform.position.z);
         _queued.Clear();
         _fsm.SendEvent(_hazard.DeathEvent);
+        if (_hazard.StayUpState != null && _fsm.ActiveStateName == _hazard.StayUpState && y <= _hazard.RestartBelowRespawn) {
+            // La FSM miró el punto de reaparición de este PC (o ninguno), y el de quien cayó queda bajo el agua
+            _fsm.Fsm.SetState(_hazard.RestartVia);
+        }
+
         _queued.Add((now, _hazard.ResetEvent));
         _queued.Add((now + RespawnedDelay, _hazard.RespawnedEvent));
     }
 
     /// <summary>
-    /// Alguien se ahogó con el mar ya arriba y la pelea sin empezar: estaba en el submarino, que lo protege, o llegó tarde a
+    /// Alguien se ahogó con el mar ya arriba y la pelea sin empezar (o reaparece por debajo): estaba en el submarino, que lo protege, o llegó tarde a
     /// la sala. Reaparecía bajo el agua, con la cámara en la superficie, sin poder subir. En una partida de uno no pasa,
     /// porque el mar solo sube mientras Hornet trepa: vuelve a bajar para todos y sube otra vez, como tras ahogarse.
     /// </summary>
-    private bool TryRestart(string who) {
-        if (_hazard.RestartStates == null || Array.IndexOf(_hazard.RestartStates, _fsm.ActiveStateName) < 0 || Held()) {
+    private bool TryRestart(string who, float respawnY) {
+        if (_hazard.RestartStates == null || Array.IndexOf(_hazard.RestartStates, _fsm.ActiveStateName) < 0 ||
+            (Held() && respawnY > _hazard.RestartBelowRespawn)) {
             return false;
         }
 
-        Log.Info($"{Label}: {who} se ahogó con el agua ya arriba y sin pelea; baja para todos y vuelve a subir");
+        Log.Info($"{Label}: {who} se ahogó con el agua ya arriba (reaparece en y={respawnY:0.0}); baja para todos y vuelve a subir");
         var now = Time.unscaledTime;
         _queued.Clear();
         _fsm.Fsm.SetState(_hazard.RestartVia);
@@ -648,7 +665,7 @@ internal sealed class LavaSync {
         if (IsOwner) {
             // En los estados de subir ya la para su FSM; arriba del todo, no
             NoteRespawn(position.y);
-            TryRestart("la Hornet local");
+            TryRestart("la Hornet local", position.y);
             return;
         }
 

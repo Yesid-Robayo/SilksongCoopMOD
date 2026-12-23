@@ -13,7 +13,10 @@ internal static class SupportedGameBuilds {
         ("A6C208D7ED092493D569D13FAA772E68FB2D7BAE11E5723E8A354F9AC5DEF937", "1.1.33339"),
         // Parche del 14/12/2026: comprobaciones de null, carga de escenas más robusta y la versión. Ninguna firma ni campo
         // del guardado cambia, así que el mismo mod sirve para las dos (la versión del guardado se lee del juego que
-        // corre). La última de la lista es la de la compilación
+        // corre)
         ("FA5ED2CDBA017D457C745A4181EAF6573165EAF6A2B1D4BA2C80F6F9318A13D4", "1.1.33404"),
+        // Parche del 22/12/2026: arreglos sueltos (pesca, herramientas, viajes, salas). Tampoco cambia firmas ni el guardado.
+        // La última de la lista es la de la compilación
+        ("38B721584AC2B205BF0771A55DEF07F93C1E6270E1CC2927EAB078DE803A2139", "1.1.33502"),
     };
 }

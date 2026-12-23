@@ -4,6 +4,8 @@
 
 ## 0.74.0 (sin publicar todavía)
 
+- **Funciona con el parche de Silksong del 22 de diciembre (1.1.33502).** El mod sigue funcionando también con la
+  1.1.33404 y la 1.1.33339; todos en la partida tienen que tener la misma versión del juego.
 - **Arreglado: un jugador se quedaba atrapado en una memoria si su compañero estaba fuera.** El orbe que la cierra
   esperaba a todos los de la partida, también a quien no podía entrar. Ahora solo espera a los que están dentro; si
   están los dos, siguen saliendo juntos.
@@ -27,6 +29,12 @@
   compañero. Ahora se ve la zona donde está él, y la tuya mientras estás en el suelo.
 - **Arreglado: un Bone Worm se quedaba colgado del techo y los demás no se veían.** Dependía del instante en que entraba
   cada jugador en la sala. Ahora salen los mismos y en el mismo sitio para todos.
+- **Arreglado: en la pesca del Boatbug, cada jugador veía un mar distinto.** A uno le salían rocas y al otro algas
+  alrededor de la barca. Ahora todos ven el mismo.
+- **Arreglado: al volver a una partida podías caer al vacío, invisible.** Le pasaba a quien había guardado en la isla del
+  tesoro si el anfitrión estaba en otra sala. Ahora llegas de pie a su lado.
+- **Arreglado: si te ahogabas en la pelea final del pirata, podías quedarte abajo sin forma de volver.** Ahora el mar baja
+  para todos y puedes subir otra vez.
 
 ## 0.73.0 (20/12/2026)
 

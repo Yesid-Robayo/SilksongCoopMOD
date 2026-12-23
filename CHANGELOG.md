@@ -4,6 +4,8 @@
 
 ## 0.74.0 (not released yet)
 
+- **Works with Silksong's December 22 patch (1.1.33502).** The mod still works with 1.1.33404 and 1.1.33339 too;
+  everyone in the game needs the same game version.
 - **Fixed: a player got trapped in a memory if their partner was outside.** The orb that ends it waited for everyone in
   the session, even players who could not get in. Now it only waits for the players inside; if you are both there, you
   still leave together.
@@ -27,6 +29,12 @@
   partner's name. Now you see the area they are in, and your own while you are on the ground.
 - **Fixed: a Bone Worm stayed hanging from the ceiling and the others were invisible.** It depended on the exact moment
   each player entered the room. Now everyone sees the same worms in the same place.
+- **Fixed: in the Boatbug fishing game, each player saw a different sea.** One player got rocks around the raft and the
+  other got seaweed. Now everyone sees the same one.
+- **Fixed: when rejoining a game you could fall forever, invisible.** It happened if you had saved on the treasure
+  island and the host was in another room. Now you arrive standing next to them.
+- **Fixed: if you drowned in the final pirate fight, you could be stuck below with no way back.** Now the sea goes down for
+  everyone and you can climb up again.
 
 ## 0.73.0 (2026-12-20)
 

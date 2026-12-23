@@ -889,6 +889,8 @@ internal sealed class CatchingGameSync {
         HitEffectRef(fish)?.ReceiveHitEffect(damageInstance);
         puppet.Fsm?.SendEvent("HIT");
         FSMUtility.SendEventToGameObject(damageInstance.Source, "HIT LANDED");
+        // Desde la 1.1.33502 el juego también lo avisa aquí (herramientas que cuentan los golpes que hacen daño)
+        FSMUtility.SendEventToGameObject(damageInstance.Source, "DEALT ACTUAL DAMAGE");
         if (_session.CanSend) {
             var writer = _session.Begin(HitMessage);
             writer.WriteUInt(_round);
