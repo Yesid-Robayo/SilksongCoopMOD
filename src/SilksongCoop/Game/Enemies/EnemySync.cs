@@ -2664,10 +2664,11 @@ internal sealed partial class EnemySync {
             ? (AttackTypes) health.AttackType
             : AttackTypes.Generic;
         // Las piezas apagadas (como la plantilla del cadáver de un jefe) recuperan sus FSM antes de morir: lo que el juego
-        // copie de ellas al morir (Instantiate copia también la FSM apagada) tiene que funcionar como en el dueño
+        // copie de ellas al morir (Instantiate copia también la FSM apagada) tiene que funcionar como en el dueño. Las del
+        // cadáver, siempre: es quien termina la pelea en la sala (rejas, corazón de seda)
         foreach (var paused in enemy.Paused) {
             var fsm = paused.Key;
-            if (fsm != null && !fsm.gameObject.activeInHierarchy) {
+            if (fsm != null && (!fsm.gameObject.activeInHierarchy || IsCorpsePart(enemy, fsm.gameObject))) {
                 fsm.Fsm.RestartOnEnable = paused.Value;
                 fsm.enabled = true;
             }

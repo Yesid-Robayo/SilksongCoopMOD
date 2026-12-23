@@ -7,6 +7,12 @@
 - **Fixed: a player got trapped in a memory if their partner was outside.** The orb that ends it waited for everyone in
   the session, even players who could not get in. Now it only waits for the players inside; if you are both there, you
   still leave together.
+- **Fixed: after defeating the Bell Beast, only one player could take the Silk Heart.** On the other player's screen the
+  beast stayed there, the heart never appeared, and one of you ended up alone in the memory. Now it appears for both and
+  you enter together.
+- **Fixed: you could be left out of a Silk Heart's memory.** If your partner touched the heart while yours was still
+  forming, they went in without you. Now you both go in, and if one of you is already inside, the other can touch the
+  heart and join them without waiting.
 - **Fixed: a repeatable wish went back to "not finished" when you turned it in.** It happened to players who joined after
   the others had already repeated it.
 - **Fixed: in a wish that asks for several different items, like Soul Snare, only one was taken from your partner.** The

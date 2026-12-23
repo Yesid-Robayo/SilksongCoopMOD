@@ -1449,10 +1449,10 @@ internal sealed class SharedScenes {
     /// <summary>
     /// Los compañeros que faltan: no están en la sala o, si están, aún no llegaron a la zona de la escena o de la pelea
     /// (estar en la sala no basta: la arena puede quedar lejos de la puerta). En una memoria solo cuentan los que están
-    /// dentro (ver <see cref="CanCome"/>).
+    /// dentro (ver <see cref="CanCome"/>), y para entrar en una no se espera a quien ya está en ella.
     /// </summary>
     private List<SessionPlayer> Missing(Start start, Vector2 origin) =>
-        _session.Players.Where(p => !p.IsLocal && CanCome(p) &&
+        _session.Players.Where(p => !p.IsLocal && CanCome(p) && !LeadsTo(start, p.Scene) &&
                                     (p.Scene != _scene ||
                                      !Coop.TryGetPartnerPosition(p.Id, out var position) ||
                                      !InZone(start, origin, position, 1.5f))).ToList();
@@ -1467,6 +1467,14 @@ internal sealed class SharedScenes {
         return player.Scene == _scene || gm == null || !gm.IsMemoryScene() ||
                (IsCloverScene(_scene) && IsCloverScene(player.Scene));
     }
+
+    /// <summary>
+    /// Si la escena lleva a la memoria donde ya está ese compañero (el corazón de seda guarda su nombre en «Memory Scene»):
+    /// quien se quedó fuera entra con él en vez de esperar a que salga.
+    /// </summary>
+    private static bool LeadsTo(Start start, string scene) =>
+        !string.IsNullOrEmpty(scene) && start.Fsm != null && start.Fsm.Fsm != null &&
+        start.Fsm.FsmVariables.FindFsmString("Memory Scene")?.Value == scene;
 
     private static bool IsCloverScene(string scene) {
         var map = SceneTeleportMap.GetTeleportMap();
@@ -1690,8 +1698,9 @@ internal sealed class SharedScenes {
     }
 
     /// <summary>
-    /// Si la FSM, en otro estado, aún está antes de la escena: en su primer estado, en uno que espera la zona o en otro
-    /// de los arranques conocidos. Así no se repite una escena que aquí ya pasó.
+    /// Si la FSM, en otro estado, aún está antes de la escena: en su primer estado, en uno que espera la zona, en otro
+    /// de los arranques conocidos o camino de ellos (el corazón de seda tarda unos 4 s en formarse). Así no se repite una
+    /// escena que aquí ya pasó.
     /// </summary>
     private bool CanJump(Start start, string current) {
         if (string.IsNullOrEmpty(start.ToState) || start.Fsm.Fsm.GetState(start.ToState) == null || current == start.ToState) {
@@ -1704,7 +1713,38 @@ internal sealed class SharedScenes {
 
         var state = start.Fsm.Fsm.GetState(current);
         return state != null && ZoneAction(state) != null ||
-               _starts.TryGetValue(start.Fsm.Fsm, out var list) && list.Any(s => s.State == current);
+               _starts.TryGetValue(start.Fsm.Fsm, out var list) && list.Any(s => s.State == current) ||
+               state != null && ComesBefore(start.Fsm.Fsm, current, start.ToState);
+    }
+
+    /// <summary>Si a ese estado se llega desde el inicio sin pasar por la escena, y la escena nunca vuelve a él.</summary>
+    private static bool ComesBefore(Fsm fsm, string current, string sceneState) =>
+        Reaches(fsm, fsm.StartState, current, sceneState) && Reaches(fsm, current, sceneState, null) &&
+        !Reaches(fsm, sceneState, current, null);
+
+    /// <summary>Si siguiendo las transiciones se llega de un estado a otro sin pasar por <paramref name="avoid"/>.</summary>
+    private static bool Reaches(Fsm fsm, string from, string to, string avoid) {
+        var seen = new HashSet<string> { from };
+        var queue = new Queue<string>();
+        queue.Enqueue(from);
+        while (queue.Count > 0) {
+            foreach (var transition in fsm.GetState(queue.Dequeue())?.Transitions ?? Array.Empty<FsmTransition>()) {
+                var next = transition?.ToState;
+                if (string.IsNullOrEmpty(next) || next == avoid) {
+                    continue;
+                }
+
+                if (next == to) {
+                    return true;
+                }
+
+                if (seen.Add(next)) {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        return false;
     }
 
     private string NameOf(SessionPlayer player) =>

@@ -355,6 +355,11 @@ internal sealed partial class EnemySync {
             return;
         }
 
+        // El cadáver corre entero en cada PC. Sus primeras acciones pasan dentro de Die, antes de avisar de la muerte
+        if (IsCorpsePart(enemy, __instance.Fsm?.GameObject)) {
+            return;
+        }
+
         __state = true;
         _inMirroredAction++;
         try {

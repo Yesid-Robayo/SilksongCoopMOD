@@ -7,6 +7,12 @@
 - **Arreglado: un jugador se quedaba atrapado en una memoria si su compañero estaba fuera.** El orbe que la cierra
   esperaba a todos los de la partida, también a quien no podía entrar. Ahora solo espera a los que están dentro; si
   están los dos, siguen saliendo juntos.
+- **Arreglado: al vencer a la Bell Beast, solo un jugador podía coger el Corazón de Seda.** En la pantalla del otro la
+  bestia seguía ahí, el corazón no salía y uno de los dos acababa solo en la memoria. Ahora les sale a los dos y entran
+  juntos.
+- **Arreglado: podías quedarte fuera de la memoria de un Corazón de Seda.** Si tu compañero lo tocaba mientras el tuyo
+  aún se estaba formando, entraba sin ti. Ahora entran los dos y, si uno ya está dentro, el otro puede tocar el corazón y
+  reunirse con él sin esperar.
 - **Arreglado: un deseo repetible volvía a «sin terminar» al entregarlo.** Le pasaba a quien entraba a la partida después
   de que los demás lo hubieran repetido.
 - **Arreglado: en un deseo que pide varios objetos distintos, como Soul Snare, al compañero solo se le gastaba uno.** Los
