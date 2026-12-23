@@ -1457,12 +1457,17 @@ internal sealed class Skins {
 
     public void Update() {
         _frameWatch.Restart();
+        var step = FrameCost.Now;
         UpdateLocal();
+        step = FrameCost.Step("Skins.Local", step);
         FinishLoads();
+        step = FrameCost.Step("Skins.FinishLoads", step);
         DrainSaved();
         ForgetDue();
         ScheduleLoads();
+        step = FrameCost.Step("Skins.Schedule", step);
         UpdateDrawing();
+        step = FrameCost.Step("Skins.Drawing", step);
         if (Time.unscaledTime >= _nextTrim) {
             _nextTrim = Time.unscaledTime + 5f;
             LargeBuffers.TrimIdle();
@@ -1474,6 +1479,7 @@ internal sealed class Skins {
 
         PumpOutboxes();
         RetryStaleRequests();
+        FrameCost.Step("Skins.Send", step);
 
         // Una skin solo de HUD no se anuncia: para los demás es la Hornet normal
         var parts = _local != null && _local.Parts.Count > 0 ? _local.Parts : null;
