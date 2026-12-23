@@ -110,6 +110,13 @@ internal static class HostSettings {
     public static readonly HostOption ShareItemsOption = new("shareItems", "Compartir objetos", "Share items",
         YesNoEs, YesNoEn, 1);
 
+    /// <summary>
+    /// Si cada uno puede volver a su último banco desde el panel (ver <see cref="Features.BenchReturn"/>). Por defecto no: a
+    /// algunos grupos les quita dificultad.
+    /// </summary>
+    public static readonly HostOption BenchReturnOption = new("benchReturn", "Volver al último banco",
+        "Return to last bench", YesNoEs, YesNoEn, 1);
+
     private static readonly string[] BossHealthLabelsEs = { "1×", "1,25×", "1,5×", "2×", "2,5×", "3×", "4×" };
     private static readonly string[] BossHealthLabelsEn = { "1×", "1.25×", "1.5×", "2×", "2.5×", "3×", "4×" };
     private static readonly float[] BossHealthValues = { 1f, 1.25f, 1.5f, 2f, 2.5f, 3f, 4f };
@@ -234,7 +241,8 @@ internal static class HostSettings {
         RespawnWithHostOption, GroupCaptureOption, BossHealthOption, EnemyHealthOption, WholePartyOption, PartnersOnMapOption,
         PartnersOnMapWithoutCompassOption, PartnerMarkersOption, PartnerInRoomOption, DamageTakenOption, ReviveSilkOption,
         ReviveTimeOption, TravelTogetherOption, ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowNoticesOption,
-        ShowBossBarOption, ShowEnemyBarsOption, SharedMapOption, ShareItemsOption
+        ShowBossBarOption, ShowEnemyBarsOption, SharedMapOption, ShareItemsOption,
+        BenchReturnOption
     };
 
     /// <summary>
@@ -263,7 +271,7 @@ internal static class HostSettings {
         },
         new() {
             Name = "viajes", Title = "Viajes", TitleEn = "Travel",
-            Options = new[] { AllowPartnerTravel, TravelTogetherOption, RespawnWithHostOption }
+            Options = new[] { AllowPartnerTravel, TravelTogetherOption, RespawnWithHostOption, BenchReturnOption }
         },
         new() {
             Name = "partida", Title = "Partida", TitleEn = "Game",
@@ -327,6 +335,9 @@ internal static class HostSettings {
 
     /// <summary>Si al atrapar la Mosca de Losa a uno, los de su sala van también.</summary>
     public static bool GroupCapture => Values[IndexOf(GroupCaptureOption)] == 0;
+
+    /// <summary>Si cada uno puede volver a su último banco desde el panel.</summary>
+    public static bool BenchReturn => Values[IndexOf(BenchReturnOption)] == 0;
 
     public static bool ShareItems => Values[IndexOf(ShareItemsOption)] == 0;
 

@@ -143,6 +143,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     private GameObject _levelRow;
     private MenuButton _matchButton;
     private MenuButton _undoMatchButton;
+    private MenuButton _benchButton;
     private int _lastMatchVersion;
     private int _lastGiftCount;
 
@@ -578,6 +579,9 @@ internal sealed class SessionMenu : GameStyledMenu {
         var help = AddMenuRow(page, "Help", spacing: RowSpacing);
         AddButton(help, Lang.T("Desatascar", "Unstuck"), () => Resume(CoopRunner.Instance?.Travel.RequestUnstuck()));
         AddButton(help, Lang.T("Recargar la sala", "Reload room"), () => Resume(CoopRunner.Instance?.Travel.RequestReload()));
+        // Solo sale si el anfitrión lo permite
+        _benchButton = AddButton(help, Lang.T("Volver al último banco", "Return to last bench"),
+            () => Resume(CoopRunner.Instance?.BenchReturn.Request()));
         // Solo para invitados: igualar su personaje al del host desde un banco (y deshacerlo)
         _levelRow = AddMenuRow(page, "Level", spacing: RowSpacing);
         _matchButton = AddButton(_levelRow, Lang.T("Ponerme al nivel del host", "Match the host's level"), MatchLevel);
@@ -1034,6 +1038,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         }
 
         RefreshLevelRow(session);
+        _benchButton.gameObject.SetActive(HostSettings.BenchReturn);
         // El mensaje de abajo solo ocupa sitio si dice algo
         _partnersMessage.gameObject.SetActive(!string.IsNullOrEmpty(_partnersMessage.text));
     }

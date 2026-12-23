@@ -6,6 +6,9 @@
 
 - **Funciona con el parche de Silksong del 22 de diciembre (1.1.33502).** El mod sigue funcionando también con la
   1.1.33404 y la 1.1.33339; todos en la partida tienen que tener la misma versión del juego.
+- **Nuevo: volver al último banco.** Un botón del menú de pausa te lleva al último banco donde descansaste, sin morir y
+  sin perder rosarios. Va solo quien lo pulsa, y los demás ven un aviso. No funciona en peleas ni en memorias. Viene
+  apagado: el anfitrión lo activa con «Volver al último banco» en los ajustes de la partida. Sugerido en Discord.
 - **Arreglado: un jugador se quedaba atrapado en una memoria si su compañero estaba fuera.** El orbe que la cierra
   esperaba a todos los de la partida, también a quien no podía entrar. Ahora solo espera a los que están dentro; si
   están los dos, siguen saliendo juntos.

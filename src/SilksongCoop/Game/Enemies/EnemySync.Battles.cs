@@ -43,6 +43,33 @@ internal sealed partial class EnemySync {
         health != null && _current != null && _current._byHealth.TryGetValue(health, out var enemy) &&
         enemy.CalmStates != null;
 
+    /// <summary>
+    /// Si en la sala hay una arena empezada y sin terminar o una reja de batalla cerrada. De los jefes sin arena ni rejas
+    /// (el pirata de la isla del tesoro) lo sabe su barra (<see cref="Features.BossBar.Fighting"/>).
+    /// Las rejas que la sala trae cerradas de fábrica («Quick Close») no cuentan: seguirían cerradas sin pelea alguna.
+    /// </summary>
+    internal static bool ArenaFightHere() {
+        var sync = _current;
+        if (sync == null) {
+            return false;
+        }
+
+        foreach (var battle in sync._battles.Values) {
+            if (battle != null && battle.isActiveAndEnabled && BattleStarted(battle) && !BattleCompleted(battle)) {
+                return true;
+            }
+        }
+
+        foreach (var fsm in sync._roomFsms.Values) {
+            if (fsm != null && fsm.isActiveAndEnabled && fsm.FsmName == "BG Control" &&
+                fsm.ActiveStateName.StartsWith("Close", StringComparison.Ordinal)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private int _battlesStarted;
     private int _battlesJoined;
 

@@ -6,6 +6,10 @@
 
 - **Works with Silksong's December 22 patch (1.1.33502).** The mod still works with 1.1.33404 and 1.1.33339 too;
   everyone in the game needs the same game version.
+- **New: return to the last bench.** A button in the pause menu takes you to the last bench you rested at, without dying
+  or losing rosaries. Only the player who presses it travels, and the others see a notice. It doesn't work in fights or
+  memories. It's off by default: the host turns it on with "Return to last bench" in the game settings. Suggested on
+  Discord.
 - **Fixed: a player got trapped in a memory if their partner was outside.** The orb that ends it waited for everyone in
   the session, even players who could not get in. Now it only waits for the players inside; if you are both there, you
   still leave together.

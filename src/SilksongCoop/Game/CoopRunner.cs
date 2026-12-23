@@ -132,6 +132,8 @@ internal sealed class CoopRunner : MonoBehaviour {
     /// <summary>Ir con un compañero, desatascarse y recargar la sala.</summary>
     public PartnerTravel Travel { get; } = new();
 
+    public BenchReturn BenchReturn { get; } = new();
+
     /// <summary>Viajar juntos en campana o en tubo, aceptándolo.</summary>
     public TravelInvite Invites { get; } = new();
 
@@ -979,6 +981,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         Connection.Detach();
         Gifts.Detach();
         Travel.Detach();
+        BenchReturn.Detach();
         Invites.Detach();
         Endings.Detach();
         Cocoons.Detach();
@@ -1014,6 +1017,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         Connection.Attach(session);
         Gifts.Attach(session, Vitals);
         Travel.Attach(session);
+        BenchReturn.Attach(session);
         Invites.Attach(session);
         Endings.Attach(session);
         Revive.Attach(session, Vitals, Players);
@@ -1765,6 +1769,7 @@ internal sealed class CoopRunner : MonoBehaviour {
             FrameCost.Probe("Map.Update", probe41);
             var probe42 = FrameCost.Now;
             Travel.Update();
+            BenchReturn.Update();
             StuckRescue.Update();
             FrameCost.Probe("Travel.Update", probe42);
             var probe43 = FrameCost.Now;

@@ -575,5 +575,11 @@
   "The world \"{0}\" was not deleted (is it open?)": "世界「{0}」未被刪除（它是否已開啟？）",
   "The world \"{0}\" could not be deleted (see the log)": "無法刪除世界「{0}」（請查看日誌）",
   "Share items": "共享物品",
-  "Free": "免費"
+  "Free": "免費",
+  "Return to last bench": "返回上一個長椅",
+  "The host doesn't allow returning to the last bench": "主機不允許返回上一個長椅",
+  "Not now: there's a fight in this room": "現在不行：這個房間正在戰鬥",
+  "You haven't rested at any bench yet": "你還沒有在任何長椅上休息過",
+  "Couldn't return to the last bench": "無法返回上一個長椅",
+  "{0} returned to their last bench": "{0} 返回了上一個長椅"
 }

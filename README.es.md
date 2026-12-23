@@ -304,6 +304,7 @@ al momento sin poder cambiarlos.
 | Compañeros en el mapa sin brújula | Sí · No | No |
 | Mapa compartido (con No, cada jugador tiene su propio mapa) | Sí · No | Sí |
 | Viajar juntos | Sí · No | Sí |
+| Volver al último banco (un botón en la pausa te lleva allí sin morir; no en peleas ni en memorias) | Sí · No | No |
 | Regalar rosarios · Ir con un compañero · Ponerse al nivel del host | Sí · No | Sí |
 | La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
 

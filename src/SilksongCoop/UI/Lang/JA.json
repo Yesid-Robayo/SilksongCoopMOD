@@ -575,5 +575,11 @@
  "The world \"{0}\" was not deleted (is it open?)": "ワールド「{0}」は削除されませんでした（開いていませんか？）",
  "The world \"{0}\" could not be deleted (see the log)": "ワールド「{0}」を削除できませんでした（ログを参照）",
  "Share items": "アイテムを共有",
- "Free": "無料"
+ "Free": "無料",
+ "Return to last bench": "最後のベンチに戻る",
+ "The host doesn't allow returning to the last bench": "ホストが最後のベンチに戻ることを許可していません",
+ "Not now: there's a fight in this room": "今はできません：この部屋で戦闘中です",
+ "You haven't rested at any bench yet": "まだどのベンチでも休んでいません",
+ "Couldn't return to the last bench": "最後のベンチに戻れませんでした",
+ "{0} returned to their last bench": "{0} が最後のベンチに戻りました"
 }

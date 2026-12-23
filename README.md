@@ -301,6 +301,7 @@ away without being able to change them.
 | Partners on the map without a compass | Yes · No | No |
 | Shared map (with No, each player has their own map) | Yes · No | Yes |
 | Travel together | Yes · No | Yes |
+| Return to last bench (a button in the pause menu takes you there without dying; not in fights or memories) | Yes · No | No |
 | Rosary gifts · Go to a partner · Match the host's level | Yes · No | Yes |
 | Pause stops the game (with No, opening the pause menu doesn't protect you in combat) | Yes · No | No |
 

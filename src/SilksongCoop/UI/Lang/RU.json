@@ -575,5 +575,11 @@
  "The world \"{0}\" was not deleted (is it open?)": "Мир «{0}» не удалён (он открыт?)",
  "The world \"{0}\" could not be deleted (see the log)": "Не удалось удалить мир «{0}» (см. журнал)",
  "Share items": "Делиться предметами",
- "Free": "Бесплатно"
+ "Free": "Бесплатно",
+ "Return to last bench": "К последней скамейке",
+ "The host doesn't allow returning to the last bench": "Хост не разрешает возвращаться к последней скамейке",
+ "Not now: there's a fight in this room": "Не сейчас: в этой комнате идёт бой",
+ "You haven't rested at any bench yet": "Ты ещё не отдыхала ни на одной скамейке",
+ "Couldn't return to the last bench": "Не удалось вернуться к последней скамейке",
+ "{0} returned to their last bench": "{0} возвращается к последней скамейке"
 }

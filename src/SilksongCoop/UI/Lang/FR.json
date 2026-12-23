@@ -575,5 +575,11 @@
  "The world \"{0}\" was not deleted (is it open?)": "Le monde «{0}» n'a pas été supprimé (est-il ouvert ?)",
  "The world \"{0}\" could not be deleted (see the log)": "Impossible de supprimer le monde «{0}» (voir le journal)",
  "Share items": "Partager les objets",
- "Free": "Gratuit"
+ "Free": "Gratuit",
+ "Return to last bench": "Retour au dernier banc",
+ "The host doesn't allow returning to the last bench": "L'hôte ne permet pas de retourner au dernier banc",
+ "Not now: there's a fight in this room": "Pas maintenant : il y a un combat dans cette salle",
+ "You haven't rested at any bench yet": "Aucun banc utilisé pour l'instant",
+ "Couldn't return to the last bench": "Impossible de retourner au dernier banc",
+ "{0} returned to their last bench": "{0} est de retour à son dernier banc"
 }
