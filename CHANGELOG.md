@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.75.0 (not released yet)
+## 0.75.0 (2026-12-23)
 
 - **Fixed: you could miss a Silk Heart forever.** If you were down or out of the game when your partner picked it up,
   there was no way to get it anymore. Now you receive it when you sit on a bench, also in worlds where it already

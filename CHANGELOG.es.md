@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.75.0 (sin publicar todavía)
+## 0.75.0 (23/12/2026)
 
 - **Arreglado: podías quedarte sin un Corazón de Seda para siempre.** Si estabas caído o fuera de la partida cuando tu
   compañero lo recogía, ya no había forma de conseguirlo. Ahora lo recibes al sentarte en un banco, también en mundos
