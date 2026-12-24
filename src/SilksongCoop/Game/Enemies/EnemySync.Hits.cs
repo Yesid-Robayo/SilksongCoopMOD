@@ -652,6 +652,7 @@ internal sealed partial class EnemySync {
             AttackType = (byte) attack
         });
         _session.End();
+        Features.Revive.NoteBossDeath(enemy.Root.name);
         Log.Info($"Murió {enemy.Root.name} (lo movía yo)");
     }
 }

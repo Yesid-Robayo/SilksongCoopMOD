@@ -201,9 +201,9 @@ internal sealed partial class Revive {
 
     /// <summary>
     /// Seda que cuesta el bind que levanta a un caído: la del ajuste del anfitrión y, con el blasón Maldito, como mucho lo
-    /// que cabe en su carrete (3). Si no le llega y no queda ningún enemigo cerca del que sacarla, la que tenga: tras vencer a
-    /// la Bestia Campana las rejas siguen cerradas hasta recoger el corazón y no hay a quién golpear, así que sin seda no se
-    /// podía levantar al compañero ni salir de allí.
+    /// que cabe en su carrete (3). Si no le llega y el jefe de un Corazón de Seda ya está vencido, la que tenga: las rejas
+    /// siguen cerradas hasta recoger el corazón, el corazón espera al caído y no hay a quién golpear, así que sin seda no se
+    /// podía levantar al compañero ni salir de allí. En las peleas (y entre sus oleadas) cuesta siempre lo del ajuste.
     /// </summary>
     private static int ReviveSilkCost() {
         var cost = HostSettings.ReviveSilk;
@@ -212,35 +212,53 @@ internal sealed partial class Revive {
             cost = Math.Min(cost, Math.Max(1, pd.CurrentSilkMaxBasic));
         }
 
-        return pd != null && pd.silk < cost && !EnemyNear() ? Math.Max(0, pd.silk) : cost;
+        return pd != null && pd.silk < cost && SilkHeartBossBeaten() ? Math.Max(0, pd.silk) : cost;
     }
 
-    /// <summary>Hasta dónde cuenta un enemigo para sacarle seda (algo más de una pantalla).</summary>
-    private const float SilkSourceReach = 35f;
+    /// <summary>Los tres jefes que dejan un Corazón de Seda, con su sala: Bestia Campana, Lace y el Conductor.</summary>
+    private static readonly Dictionary<string, string> SilkHeartBosses = new() {
+        ["Bone_05"] = "Bone Beast", ["Song_Tower_01"] = "Lace Boss2 New", ["Ward_02"] = "Conductor Boss"
+    };
 
-    private static float _nextEnemyCheck;
-    private static bool _enemyNear;
+    /// <summary>La visita a la sala en la que cayó uno de ellos (<c>Scene.handle</c>: cambia en cada carga).</summary>
+    private static int _heartBossVisit;
 
-    /// <summary>Si hay algún enemigo vivo cerca de Hornet (se mira cada medio segundo).</summary>
-    private static bool EnemyNear() {
+    private static float _nextHeartCheck;
+    private static bool _heartWaiting;
+
+    /// <summary>
+    /// Murió ese enemigo en esta sala (lo avisa EnemySync en todos los PC). El corazón puede tardar: Lace vencida se queda en
+    /// el suelo y no sale hasta hablar con ella.
+    /// </summary>
+    internal static void NoteBossDeath(string name) {
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if (SilkHeartBosses.TryGetValue(scene.name, out var boss) && boss == name) {
+            _heartBossVisit = scene.handle;
+        }
+    }
+
+    /// <summary>
+    /// Si el jefe que deja un Corazón de Seda en esta sala ya está vencido: cayó en esta visita o su corazón está esperando
+    /// (el juego lo tiene apagado hasta que el jefe muere; se busca cada medio segundo y solo en sus salas).
+    /// </summary>
+    private static bool SilkHeartBossBeaten() {
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if (!SilkHeartBosses.ContainsKey(scene.name)) {
+            return false;
+        }
+
+        if (_heartBossVisit == scene.handle) {
+            return true;
+        }
+
         var now = UnityEngine.Time.unscaledTime;
-        var hero = HeroController.instance;
-        if (now < _nextEnemyCheck || hero == null) {
-            return _enemyNear;
+        if (now >= _nextHeartCheck) {
+            _nextHeartCheck = now + 0.5f;
+            // Find solo encuentra objetos encendidos
+            _heartWaiting = UnityEngine.GameObject.Find("Silk Heart") != null;
         }
 
-        _nextEnemyCheck = now + 0.5f;
-        _enemyNear = false;
-        var mine = (UnityEngine.Vector2) hero.transform.position;
-        foreach (var health in HealthManager.EnumerateActiveEnemies()) {
-            if (health != null && !health.isDead && health.hp > 0 &&
-                UnityEngine.Vector2.Distance(mine, health.transform.position) <= SilkSourceReach) {
-                _enemyNear = true;
-                break;
-            }
-        }
-
-        return _enemyNear;
+        return _heartWaiting;
     }
 
     /// <summary>Lo que costó el último bind de revivir: al devolverlo, la seda ya se gastó y el cálculo daría otra cosa.</summary>

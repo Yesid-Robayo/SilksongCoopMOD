@@ -7,9 +7,9 @@
 - **Arreglado: podías quedarte sin un Corazón de Seda para siempre.** Si estabas caído o fuera de la partida cuando tu
   compañero lo recogía, ya no había forma de conseguirlo. Ahora lo recibes al sentarte en un banco, también en mundos
   donde ya te pasó. Reportado en Discord.
-- **Arreglado: no podías levantar a tu compañero después de vencer a un jefe si no te quedaba seda.** Con la sala cerrada y
-  sin enemigos no había de dónde sacarla. Ahora, si no hay enemigos cerca, basta con la seda que tengas. Reportado en
-  Discord.
+- **Arreglado: podías quedarte encerrado tras vencer a un jefe que deja un Corazón de Seda.** Con tu compañero caído y sin
+  seda no podías levantarlo, y el corazón lo esperaba. Ahora, con el jefe ya vencido, basta con la seda que tengas. En las
+  peleas cuesta lo mismo que antes. Reportado en Discord.
 - **Arreglado: «Ponerme al nivel del host» no daba los Corazones de Seda** si el anfitrión no tenía además más seda
   máxima que tú.
 

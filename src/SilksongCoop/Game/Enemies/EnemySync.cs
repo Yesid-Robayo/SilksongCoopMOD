@@ -2685,11 +2685,16 @@ internal sealed partial class EnemySync {
         }
 
         RigZeroHp(enemy);
+        Revive.NoteBossDeath(enemy.Root.name);
         Log.Info($"Murió {enemy.Root.name} (lo movía {enemy.Controller})");
     }
 
     private static void HideDead(Enemy enemy) {
         enemy.Dead = true;
+        if (enemy.Root != null) {
+            Revive.NoteBossDeath(enemy.Root.name);
+        }
+
         if (enemy.Health != null) {
             enemy.Health.isDead = true;
         }

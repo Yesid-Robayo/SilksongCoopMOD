@@ -7,8 +7,9 @@
 - **Fixed: you could miss a Silk Heart forever.** If you were down or out of the game when your partner picked it up,
   there was no way to get it anymore. Now you receive it when you sit on a bench, also in worlds where it already
   happened. Reported on Discord.
-- **Fixed: you couldn't revive your partner after beating a boss if you had no silk left.** With the room closed and no
-  enemies there was nowhere to get it from. Now, with no enemies nearby, the silk you have is enough. Reported on Discord.
+- **Fixed: you could get locked in after beating a boss that leaves a Silk Heart.** With your partner down and no silk
+  left you couldn't revive them, and the heart waited for them. Now, once the boss is beaten, the silk you have is enough.
+  In fights it costs the same as before. Reported on Discord.
 - **Fixed: "Match the host's level" didn't give Silk Hearts** unless the host also had more maximum silk than you.
 
 ## 0.74.0 (2026-12-23)
