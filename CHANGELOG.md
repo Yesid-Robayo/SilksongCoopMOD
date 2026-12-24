@@ -2,6 +2,15 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.75.0 (not released yet)
+
+- **Fixed: you could miss a Silk Heart forever.** If you were down or out of the game when your partner picked it up,
+  there was no way to get it anymore. Now you receive it when you sit on a bench, also in worlds where it already
+  happened. Reported on Discord.
+- **Fixed: you couldn't revive your partner after beating a boss if you had no silk left.** With the room closed and no
+  enemies there was nowhere to get it from. Now, with no enemies nearby, the silk you have is enough. Reported on Discord.
+- **Fixed: "Match the host's level" didn't give Silk Hearts** unless the host also had more maximum silk than you.
+
 ## 0.74.0 (2026-12-23)
 
 - **Works with Silksong's December 22 patch (1.1.33502).** The mod still works with 1.1.33404 and 1.1.33339 too;

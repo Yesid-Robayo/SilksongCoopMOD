@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md)
 
+## 0.75.0 (sin publicar todavía)
+
+- **Arreglado: podías quedarte sin un Corazón de Seda para siempre.** Si estabas caído o fuera de la partida cuando tu
+  compañero lo recogía, ya no había forma de conseguirlo. Ahora lo recibes al sentarte en un banco, también en mundos
+  donde ya te pasó. Reportado en Discord.
+- **Arreglado: no podías levantar a tu compañero después de vencer a un jefe si no te quedaba seda.** Con la sala cerrada y
+  sin enemigos no había de dónde sacarla. Ahora, si no hay enemigos cerca, basta con la seda que tengas. Reportado en
+  Discord.
+- **Arreglado: «Ponerme al nivel del host» no daba los Corazones de Seda** si el anfitrión no tenía además más seda
+  máxima que tú.
+
 ## 0.74.0 (23/12/2026)
 
 - **Funciona con el parche de Silksong del 22 de diciembre (1.1.33502).** El mod sigue funcionando también con la

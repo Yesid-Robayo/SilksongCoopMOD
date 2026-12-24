@@ -726,7 +726,13 @@ internal static class CharacterData {
             change.SilkSpools = Math.Max(0, IntOf(host, "silkMax") - IntOf(mine, "silkMax"));
             change.Fields["silkMax"] = IntOf(host, "silkMax");
             change.Fields["silkSpoolParts"] = IntOf(host, "silkSpoolParts");
-            change.Fields["silkRegenMax"] = Math.Max(IntOf(host, "silkRegenMax"), IntOf(mine, "silkRegenMax"));
+        }
+
+        // Aparte de la seda máxima: antes solo se igualaban si el host tenía además más seda, y a quien solo le faltaba un
+        // corazón el botón le decía que ya lo tenía todo
+        if (IntOf(host, "silkRegenMax") > IntOf(mine, "silkRegenMax")) {
+            change.Other += IntOf(host, "silkRegenMax") - IntOf(mine, "silkRegenMax");
+            change.Fields["silkRegenMax"] = IntOf(host, "silkRegenMax");
         }
 
         foreach (var name in HostLevelFields) {

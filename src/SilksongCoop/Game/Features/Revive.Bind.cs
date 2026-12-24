@@ -201,7 +201,9 @@ internal sealed partial class Revive {
 
     /// <summary>
     /// Seda que cuesta el bind que levanta a un caído: la del ajuste del anfitrión y, con el blasón Maldito, como mucho lo
-    /// que cabe en su carrete (3).
+    /// que cabe en su carrete (3). Si no le llega y no queda ningún enemigo cerca del que sacarla, la que tenga: tras vencer a
+    /// la Bestia Campana las rejas siguen cerradas hasta recoger el corazón y no hay a quién golpear, así que sin seda no se
+    /// podía levantar al compañero ni salir de allí.
     /// </summary>
     private static int ReviveSilkCost() {
         var cost = HostSettings.ReviveSilk;
@@ -210,12 +212,44 @@ internal sealed partial class Revive {
             cost = Math.Min(cost, Math.Max(1, pd.CurrentSilkMaxBasic));
         }
 
-        return cost;
+        return pd != null && pd.silk < cost && !EnemyNear() ? Math.Max(0, pd.silk) : cost;
     }
+
+    /// <summary>Hasta dónde cuenta un enemigo para sacarle seda (algo más de una pantalla).</summary>
+    private const float SilkSourceReach = 35f;
+
+    private static float _nextEnemyCheck;
+    private static bool _enemyNear;
+
+    /// <summary>Si hay algún enemigo vivo cerca de Hornet (se mira cada medio segundo).</summary>
+    private static bool EnemyNear() {
+        var now = UnityEngine.Time.unscaledTime;
+        var hero = HeroController.instance;
+        if (now < _nextEnemyCheck || hero == null) {
+            return _enemyNear;
+        }
+
+        _nextEnemyCheck = now + 0.5f;
+        _enemyNear = false;
+        var mine = (UnityEngine.Vector2) hero.transform.position;
+        foreach (var health in HealthManager.EnumerateActiveEnemies()) {
+            if (health != null && !health.isDead && health.hp > 0 &&
+                UnityEngine.Vector2.Distance(mine, health.transform.position) <= SilkSourceReach) {
+                _enemyNear = true;
+                break;
+            }
+        }
+
+        return _enemyNear;
+    }
+
+    /// <summary>Lo que costó el último bind de revivir: al devolverlo, la seda ya se gastó y el cálculo daría otra cosa.</summary>
+    private static int _reviveSilkPaid;
 
     /// <summary>El bind que levanta a un caído cuesta <see cref="ReviveSilkCost"/> en vez de lo de la FSM (9).</summary>
     private static void SetSilkCosts(Fsm fsm) {
         var target = ReviveSilkCost();
+        _reviveSilkPaid = target;
         var saved = new int[SilkCostInts.Length];
         for (var i = 0; i < SilkCostInts.Length; i++) {
             var cost = fsm.Variables.FindFsmInt(SilkCostInts[i]);

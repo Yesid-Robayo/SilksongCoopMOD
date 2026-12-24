@@ -1009,7 +1009,7 @@ internal sealed partial class Revive {
             if (_reviveBind) {
                 // El bind empezó para levantar a alguien que ya no está caído (lo levantó otro o se fue): no cura con el coste
                 // de revivir, que no es el de un bind normal; la seda vuelve entera
-                var silk = ReviveSilkCost();
+                var silk = _reviveSilkPaid;
                 _reviveBindRefunded = true;
                 Log.Info($"El bind de revivir se quedó sin caído: no cura y vuelven {silk} de seda");
                 try {
@@ -1025,7 +1025,7 @@ internal sealed partial class Revive {
         }
 
         _pendingAmount = amount;
-        _pendingSilk = _reviveBind && !_reviveBindAsked ? ReviveSilkCost() : 0;
+        _pendingSilk = _reviveBind && !_reviveBindAsked ? _reviveSilkPaid : 0;
         _reviveBindAsked = true;
         _pendingTarget = target;
         _pendingAt = Time.unscaledTime;

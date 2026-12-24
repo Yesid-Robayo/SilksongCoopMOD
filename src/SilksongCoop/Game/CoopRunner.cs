@@ -134,6 +134,9 @@ internal sealed class CoopRunner : MonoBehaviour {
 
     public BenchReturn BenchReturn { get; } = new();
 
+    /// <summary>Los Corazones de Seda que este personaje se perdió (caído o fuera cuando se recogió), al sentarse en un banco.</summary>
+    public MissedSilkHeart MissedHeart { get; } = new();
+
     /// <summary>Viajar juntos en campana o en tubo, aceptándolo.</summary>
     public TravelInvite Invites { get; } = new();
 
@@ -982,6 +985,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         Gifts.Detach();
         Travel.Detach();
         BenchReturn.Detach();
+        MissedHeart.Detach();
         Invites.Detach();
         Endings.Detach();
         Cocoons.Detach();
@@ -1018,6 +1022,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         Gifts.Attach(session, Vitals);
         Travel.Attach(session);
         BenchReturn.Attach(session);
+        MissedHeart.Attach(session);
         Invites.Attach(session);
         Endings.Attach(session);
         Revive.Attach(session, Vitals, Players);
@@ -1770,6 +1775,7 @@ internal sealed class CoopRunner : MonoBehaviour {
             var probe42 = FrameCost.Now;
             Travel.Update();
             BenchReturn.Update();
+            MissedHeart.Update();
             StuckRescue.Update();
             FrameCost.Probe("Travel.Update", probe42);
             var probe43 = FrameCost.Now;
