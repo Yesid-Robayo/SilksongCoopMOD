@@ -2,6 +2,11 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.76.0 (not released yet)
+
+- **Fixed: too much glow when your partner moved a little away.** At medium range, mostly when jumping and in fights, the
+  light of both Hornets added up and washed out the area between them. Reported on Discord.
+
 ## 0.75.0 (2026-12-23)
 
 - **Fixed: you could miss a Silk Heart forever.** If you were down or out of the game when your partner picked it up,

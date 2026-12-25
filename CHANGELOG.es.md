@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## 0.76.0 (sin publicar todavía)
+
+- **Arreglado: demasiado brillo cuando tu compañero se apartaba un poco.** A media distancia, y sobre todo al saltar y en
+  las peleas, la luz de las dos Hornet se sumaba y quemaba la zona entre ellas. Reportado en Discord.
+
 ## 0.75.0 (23/12/2026)
 
 - **Arreglado: podías quedarte sin un Corazón de Seda para siempre.** Si estabas caído o fuera de la partida cuando tu
