@@ -610,6 +610,7 @@ internal sealed partial class EnemySync {
         _sourceOwners.Clear();
         PendingSounds.Clear();
         PendingSpawns.Clear();
+        SpawnEvents.Clear();
         ClearLaunched();
         _battles.Clear();
         _battleIds.Clear();
@@ -766,6 +767,7 @@ internal sealed partial class EnemySync {
             step = FrameCost.Step("Enemies.SendSpawns", step);
         } else {
             PendingSpawns.Clear();
+            SpawnEvents.Clear();
         }
     }
 

@@ -6,6 +6,13 @@
 
 - **Fixed: too much glow when your partner moved a little away.** At medium range, mostly when jumping and in fights, the
   light of both Hornets added up and washed out the area between them. Reported on Discord.
+- **Fixed: Widow sometimes didn't show up.** If one player started the fight and moved away before the other arrived, she
+  never came out and you had to reopen the world. Now she waits until both are there. Also, whoever arrived late saw a
+  second Widow standing still in the background. Reported on Discord.
+- **Fixed: Widow could come back after you beat her.** It happened when one player lost connection while both were in her
+  room. Reported on Discord.
+- **Fixed: Moorwing's blades stayed still in the air** on one of the two screens. Now they follow the same path on both.
+  Reported on Discord.
 
 ## 0.75.0 (2026-12-23)
 

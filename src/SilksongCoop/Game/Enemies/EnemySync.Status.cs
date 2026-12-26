@@ -100,6 +100,10 @@ internal sealed partial class EnemySync {
 
     private static void TickerFinalizer() => _inLocalTicker = false;
 
+    /// <summary>Si esa FSM es la de un enemigo que mueve otro PC (aquí está parada).</summary>
+    internal static bool IsPuppetFsm(PlayMakerFSM fsm) =>
+        fsm != null && fsm.GetComponentInParent<HealthManager>(true) is { } health && IsPuppet(health);
+
     private static bool IsPuppet(HealthManager health) =>
         _current != null && !_applyingRemote && _current._byHealth.TryGetValue(health, out var enemy) && enemy.Puppet;
 

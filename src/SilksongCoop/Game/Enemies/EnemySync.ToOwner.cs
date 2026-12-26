@@ -94,6 +94,10 @@ internal sealed partial class EnemySync {
     /// <summary>Una FSM de la sala de este PC manda un evento: si va a una marioneta, se le pasa a su dueño.</summary>
     private static void SendEventPrefix(Fsm __instance, FsmEventTarget eventTarget, FsmEvent fsmEvent) {
         var sync = _current;
+        if (_context != null && sync != null) {
+            NoteSpawnEvent(__instance, eventTarget, fsmEvent);
+        }
+
         if (sync == null || _applyingRoomEvent || _context != null || __instance == null || eventTarget == null ||
             fsmEvent == null || IsLocalOnly(fsmEvent.Name ?? string.Empty)) {
             return;

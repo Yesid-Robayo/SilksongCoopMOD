@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HutongGames.PlayMaker;
 using UnityEngine;
 
 namespace SilksongCoop.Game.Enemies;
@@ -148,8 +149,16 @@ internal sealed partial class EnemySync {
         // pelea los jefes esperan quietos), recibió daño o pasó algo de la pelea en la sala
         var moved = enemy.Transform != null && enemy.PausedPosition.HasValue &&
                     Vector2.Distance(enemy.Transform.position, enemy.PausedPosition.Value) > StaleBossMoved;
-        var started = moved || _fightMoved.Count > 0 || _fightElsewhere ||
-                      (enemy.Health != null && enemy.Health.hp < enemy.InitialHp);
+        var hurt = enemy.Health != null && enemy.Health.hp < enemy.InitialHp;
+        var started = moved || hurt || _fightMoved.Count > 0 || _fightElsewhere;
+        // Ya vencida en esta partida: la Viuda se queda dormida en su sala también después, y abrir las salidas o usar el
+        // banco cuenta como movimiento de la sala. Sin esto, al irse quien la movía se despertaba y volvía a pelear
+        // (reporte de Discord del 25/12)
+        if (started && !moved && !hurt && BeatenBefore(out var flag)) {
+            Util.Log.Info($"{enemy.Root.name}: sin traspaso y ya vencida ({flag}), su FSM {main.FsmName} sigue en {paused}");
+            return;
+        }
+
         if (!started) {
             Util.Log.Info($"{enemy.Root.name}: sin traspaso y sin pelea empezada, su FSM {main.FsmName} sigue en {paused}");
             return;
@@ -174,6 +183,37 @@ internal sealed partial class EnemySync {
         } catch (Exception e) {
             Util.Log.Warn($"{enemy.Root.name}: no pudo seguir la pelea desde {calm} ({e.Message})");
         }
+    }
+
+    /// <summary>Si el control de la sala mira al entrar una marca de jefe vencido y esa marca ya está puesta.</summary>
+    private bool BeatenBefore(out string flag) {
+        flag = null;
+        var data = PlayerData.instance;
+        if (data == null) {
+            return false;
+        }
+
+        foreach (var fsm in _bossControls) {
+            if (fsm?.States == null) {
+                continue;
+            }
+
+            foreach (var state in fsm.States) {
+                foreach (var action in state.Actions) {
+                    var type = action?.GetType();
+                    if (type == null || type.Name != "PlayerDataBoolTest" ||
+                        ActionField(type, "boolName")?.GetValue(action) is not FsmString { Value: { Length: > 0 } name } ||
+                        name.IndexOf("defeated", StringComparison.OrdinalIgnoreCase) < 0 || !data.GetBool(name)) {
+                        continue;
+                    }
+
+                    flag = name;
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

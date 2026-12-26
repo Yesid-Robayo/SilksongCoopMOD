@@ -30,6 +30,12 @@ internal sealed partial class EnemySync {
     /// <summary>Lo creado como mucho por mensaje (unos 110 bytes cada uno, dentro de los 1.000 de un mensaje).</summary>
     private const int MaxSpawnsPerMessage = 8;
 
+    /// <summary>
+    /// Pasado este tamaño, lo siguiente va en otro mensaje: con sus avisos (<see cref="MaxSpawnEvents"/>), algo creado puede
+    /// ocupar hasta unos 210 bytes.
+    /// </summary>
+    private const int MaxSpawnBytes = 780;
+
     private const int MaxPendingSpawns = 64;
 
     /// <summary>Partes de un enemigo que pueden ser padre de algo creado (las primeras).</summary>
@@ -159,7 +165,7 @@ internal sealed partial class EnemySync {
             WriteSpawn(writer, enemy, created, copy, summon);
             inMessage++;
             sent++;
-            if (inMessage == MaxSpawnsPerMessage) {
+            if (inMessage == MaxSpawnsPerMessage || writer.Position > MaxSpawnBytes) {
                 CloseSpawns(writer, inMessage);
                 writer = null;
             }
@@ -171,6 +177,7 @@ internal sealed partial class EnemySync {
 
         _spawnsSent += sent;
         PendingSpawns.Clear();
+        SpawnEvents.Clear();
     }
 
     private void CloseSpawns(PacketWriter writer, int count) {
@@ -281,6 +288,8 @@ internal sealed partial class EnemySync {
         writer.WriteFloat(body != null ? body.gravityScale : float.NaN);
         if (summon != null) {
             writer.WriteUInt(_byHealth[summon].Id);
+        } else {
+            WriteSpawnEvents(writer, copy);
         }
     }
 
@@ -437,7 +446,13 @@ internal sealed partial class EnemySync {
             var scale = new Vector2(reader.ReadFloat(), reader.ReadFloat());
             var velocity = new Vector2(reader.ReadFloat(), reader.ReadFloat());
             var gravity = reader.ReadFloat();
-            var summonId = (flags & SummonFlag) != 0 ? reader.ReadUInt() : 0u;
+            var isSummon = (flags & SummonFlag) != 0;
+            var summonId = isSummon ? reader.ReadUInt() : 0u;
+            ReceivedSpawnEvents.Clear();
+            if (!isSummon && !ReadSpawnEvents(reader)) {
+                return;
+            }
+
             if (!Sane(position.x) || !Sane(position.y) || !Sane(position.z) || !Sane(rotation) || !Sane(scale.x) ||
                 !Sane(scale.y) || !Sane(velocity.x) || !Sane(velocity.y) || prefab.Length == 0 ||
                 !float.IsNaN(gravity) && (float.IsInfinity(gravity) || Math.Abs(gravity) > MaxSpawnGravity)) {
@@ -455,6 +470,7 @@ internal sealed partial class EnemySync {
                     AdoptSummon(from, enemy, copy, prefab, summonId);
                 } else {
                     TrackLaunched(LaunchedKey(from.Id, seq), copy);
+                    SendSpawnEvents(copy, prefab);
                 }
             } catch (Exception e) {
                 Log.Warn($"Crear «{prefab}» de {enemy.Path}: {e.Message}");

@@ -373,8 +373,15 @@ internal sealed partial class EnemySync {
         }
 
         var previous = fsm.ActiveStateName;
+        // Aquí la sala ya cargó con el jefe vencido y en el otro PC aún acaba su final: no se vuelve a la pelea
+        if (previous != null && previous.StartsWith("Defeated", StringComparison.Ordinal)) {
+            Log.Info($"Entra tarde: {fsm.name}/{fsm.FsmName} sigue en {previous} (en el PC de {from.Id} va por {state}): ya está vencido");
+            return false;
+        }
+
         _applyingRoomEvent = true;
         try {
+            HideSkipped(fsm.Fsm, previous, state);
             fsm.SetState(state);
             MarkFightMoved(fsm.Fsm);
             Log.Info($"Entra tarde: {fsm.name}/{fsm.FsmName} pasa de {previous} a {state}, como en el PC de {from.Id}");
@@ -384,6 +391,61 @@ internal sealed partial class EnemySync {
             return false;
         } finally {
             _applyingRoomEvent = false;
+        }
+    }
+
+    /// <summary>
+    /// Lo que apagaban los estados que se saltan: la Viuda de la presentación (de espaldas, la quita «Spinner Away») se
+    /// quedaba a la vista detrás de la de verdad en el PC de quien llegaba con la pelea empezada. Solo cuentan los estados
+    /// por los que se pasa seguro: los que siguen al de aquí mientras haya una única salida o, si no llevan al destino, los
+    /// que van antes del destino mientras haya una única entrada.
+    /// </summary>
+    private static void HideSkipped(Fsm fsm, string from, string to) {
+        foreach (var name in SkippedStates(fsm, from, to)) {
+            foreach (var action in fsm.GetState(name)?.Actions ?? Array.Empty<FsmStateAction>()) {
+                if (action is not HutongGames.PlayMaker.Actions.ActivateGameObject { Enabled: true } hide || hide.activate.Value) {
+                    continue;
+                }
+
+                var target = fsm.GetOwnerDefaultTarget(hide.gameObject);
+                if (target != null && target.activeSelf) {
+                    target.SetActive(false);
+                    Log.Info($"Entra tarde: {target.name} se quita, como en {fsm.Name}/{name}, que aquí se salta");
+                }
+            }
+        }
+    }
+
+    private static List<string> SkippedStates(Fsm fsm, string from, string to) {
+        var skipped = new List<string>();
+        for (var state = fsm.GetState(from); state is { Transitions.Length: 1 };) {
+            var next = state.Transitions[0].ToState;
+            if (next == to) {
+                return skipped;
+            }
+
+            if (next == from || skipped.Contains(next)) {
+                break;
+            }
+
+            skipped.Add(next);
+            state = fsm.GetState(next);
+        }
+
+        skipped.Clear();
+        for (var target = to; ;) {
+            // A donde llega un evento global se puede llegar desde cualquier estado
+            if (Array.Exists(fsm.GlobalTransitions, t => t.ToState == target)) {
+                return skipped;
+            }
+
+            var sources = Array.FindAll(fsm.States, s => Array.Exists(s.Transitions, t => t.ToState == target));
+            if (sources.Length != 1 || sources[0].Name == from || sources[0].Name == to || skipped.Contains(sources[0].Name)) {
+                return skipped;
+            }
+
+            target = sources[0].Name;
+            skipped.Add(target);
         }
     }
 

@@ -6,6 +6,13 @@
 
 - **Arreglado: demasiado brillo cuando tu compañero se apartaba un poco.** A media distancia, y sobre todo al saltar y en
   las peleas, la luz de las dos Hornet se sumaba y quemaba la zona entre ellas. Reportado en Discord.
+- **Arreglado: la Viuda a veces no aparecía.** Si uno empezaba la pelea y se apartaba antes de que llegara el otro, la jefa no
+  salía y había que volver a abrir el mundo. Ahora espera a que estén los dos. Además, quien llegaba tarde veía una
+  segunda Viuda quieta al fondo. Reportado en Discord.
+- **Arreglado: la Viuda podía volver a salir después de vencerla.** Pasaba si uno perdía la conexión estando los dos en su
+  sala. Reportado en Discord.
+- **Arreglado: las hojas de Moorwing se quedaban quietas en el aire** en la pantalla de uno de los dos. Ahora hacen el mismo
+  recorrido en ambas. Reportado en Discord.
 
 ## 0.75.0 (23/12/2026)
 

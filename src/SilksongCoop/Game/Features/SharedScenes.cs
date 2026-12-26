@@ -289,6 +289,13 @@ internal sealed class SharedScenes {
         /// <summary>De <see cref="KnownStarts"/>: en los demás PC se sigue desde cualquier estado anterior.</summary>
         public KnownStart Known;
 
+        /// <summary>
+        /// Lo mandó otra FSM de la sala desde un estado al que no puede volver: no se repetirá (la Viuda: «Boss Scene/Control»
+        /// llega a «Battle Start», manda BATTLE START y ahí se queda). Se sigue esperando aunque Hornet se aleje de donde
+        /// llegó; soltado, la jefa se quedaba dormida y no salía hasta volver a abrir el mundo.
+        /// </summary>
+        public bool SentOnce;
+
         /// <summary>Si sigue sin empezar (y se puede lanzar al estar todos).</summary>
         public bool StillWaiting => IsBattle
             ? !Gone && !EnemySync.BattleStarted(Battle) && !EnemySync.BattleCompleted(Battle)
@@ -1222,6 +1229,12 @@ internal sealed class SharedScenes {
 
         var hero = HeroController.instance;
         var origin = hero != null ? (Vector2) hero.transform.position : Vector2.zero;
+        start.SentOnce = start.IsBossStart && start.Fsm != null && SentOnlyOnce(start.Fsm.Fsm);
+        if (start.SentOnce && EnemySync.IsPuppetFsm(start.Fsm)) {
+            // A la jefa la mueve otro PC, y su propia FSM de la sala le manda allí el mismo aviso: quien espera es ese
+            return true;
+        }
+
         var missing = Missing(start, origin);
         if (missing.Count > 0 && start.Known is { NoHold: true }) {
             _started++;
@@ -1258,7 +1271,8 @@ internal sealed class SharedScenes {
         if (missing.Count > 0) {
             _pending = new Pending { Start = start, Since = Time.unscaledTime, Origin = origin };
             _held++;
-            Log.Info($"Escenas juntos: {start.Label} en {_scene} espera a {string.Join(", ", missing.Select(NameOf))}");
+            Log.Info($"Escenas juntos: {start.Label} en {_scene} espera a {string.Join(", ", missing.Select(NameOf))}" +
+                     (start.SentOnce ? " (el aviso no se repite: se espera aunque Hornet se aleje)" : ""));
             return false;
         }
 
@@ -1310,7 +1324,7 @@ internal sealed class SharedScenes {
             return;
         }
 
-        if (start.Known is not { HoldAnywhere: true } && !HeroInZone(_pending)) {
+        if (start.Known is not { HoldAnywhere: true } && !start.SentOnce && !HeroInZone(_pending)) {
             SendSimple(KindClear);
             _pending = null;
             if (start.Event == "FINISHED" && !start.Gone && start.StillWaiting) {
@@ -1455,7 +1469,55 @@ internal sealed class SharedScenes {
         _session.Players.Where(p => !p.IsLocal && CanCome(p) && !LeadsTo(start, p.Scene) &&
                                     (p.Scene != _scene ||
                                      !Coop.TryGetPartnerPosition(p.Id, out var position) ||
-                                     !InZone(start, origin, position, 1.5f))).ToList();
+                                     !InZone(start, origin, position, 1.5f) &&
+                                     !(start.SentOnce && NearHero(position)))).ToList();
+
+    /// <summary>A qué distancia de Hornet cuenta como llegado el compañero en un arranque que no se repite.</summary>
+    private const float TogetherDistance = 14f;
+
+    /// <summary>
+    /// Si está junto a la Hornet de este PC. En un arranque que no se repite (<see cref="Start.SentOnce"/>) ella pudo seguir
+    /// hasta la arena: el compañero que llega hasta ella ya está en la pelea, aunque pasara de largo por la entrada.
+    /// </summary>
+    private static bool NearHero(Vector2 position) {
+        var hero = HeroController.instance;
+        return hero != null && Vector2.Distance(position, hero.transform.position) <= TogetherDistance;
+    }
+
+    /// <summary>
+    /// Si el evento que llega a esa FSM lo manda otra desde un estado al que no puede volver (ninguna de sus salidas, ni de
+    /// las globales, lleva otra vez a él). Las zonas que se pisan vuelven a su estado de espera: esas sí se repiten.
+    /// </summary>
+    private static bool SentOnlyOnce(Fsm receiver) {
+        var sender = FsmExecutionStack.ExecutingFsm;
+        var sending = FsmExecutionStack.ExecutingState;
+        if (sender == null || sender == receiver || sending == null) {
+            return false;
+        }
+
+        var seen = new HashSet<string>();
+        var next = new Queue<FsmTransition>(sending.Transitions ?? Array.Empty<FsmTransition>());
+        foreach (var transition in sender.GlobalTransitions ?? Array.Empty<FsmTransition>()) {
+            next.Enqueue(transition);
+        }
+
+        while (next.Count > 0) {
+            var state = next.Dequeue()?.ToState;
+            if (state == sending.Name) {
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(state) || !seen.Add(state)) {
+                continue;
+            }
+
+            foreach (var transition in sender.GetState(state)?.Transitions ?? Array.Empty<FsmTransition>()) {
+                next.Enqueue(transition);
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Si ese compañero puede llegar hasta aquí. A una memoria no se entra desde fuera cuando ya empezó, y de ella solo se
