@@ -84,7 +84,8 @@ internal sealed partial class EnemySync {
         var hero = HeroController.instance;
         // Caída (sin mando hasta que la levanten) no es una escena: con ella en el suelo, la zona de los pinchos de
         // Bone_02 que manda «GO UP» a la calavera que la toca reclamaba a la calavera y se avisaba 50 veces por segundo
-        if (hero == null || !hero.controlReqlinquished || Features.Revive.LocalDowned || IsEnemyMessenger(__instance)) {
+        if (hero == null || !hero.controlReqlinquished || Features.Revive.LocalDowned || IsEnemyMessenger(__instance) ||
+            IsWaveSpawner(__instance)) {
             sync.LeadScene(__instance, state.Name);
             return;
         }
@@ -120,6 +121,14 @@ internal sealed partial class EnemySync {
     /// no hace nada (lo obedece el PC que la mueve, donde también la toca).
     /// </summary>
     private static bool IsEnemyMessenger(Fsm fsm) => fsm.Name == "enemy_message";
+
+    /// <summary>
+    /// Lo que saca a los enemigos de una oleada (la trampilla de Cog_05): va en todos los PC a la vez y no es una escena del
+    /// jugador. Si justo entonces los dos estaban sin mando (enlazando, con el arpón), los dos reclamaban al autómata, y al
+    /// cambiar de PC en el mismo instante de salir se quedaba dormido: faltaba un enemigo y la oleada no acababa.
+    /// </summary>
+    private static bool IsWaveSpawner(Fsm fsm) =>
+        fsm.GameObject != null && fsm.GameObject.GetComponentInParent<BattleWave>(true) != null;
 
     /// <summary>La FSM de la sala lleva una escena reclamada aquí: cada estado en que entra se avisa a los demás.</summary>
     private void LeadScene(Fsm fsm, string stateName) {

@@ -689,6 +689,10 @@ internal sealed partial class Revive {
             hero.ResetSaltEffect();
         }
 
+        if (hazard) {
+            RaiseHazardRespawn(hero);
+        }
+
         hero.AnimCtrl.PlayClipForced("Prostrate");
         var position = hero.transform.position;
         var cause = hazard ? _lastHazard.ToString() : salt ? "sal" : swimming ? "daño nadando" : "daño";
@@ -696,6 +700,26 @@ internal sealed partial class Revive {
         var writer = _session.Begin(Downed);
         ReviveFrame.WriteDowned(writer, scene, position.x, position.y);
         _session.End();
+    }
+
+    private static readonly FieldInfo HazardRespawnEvent = AccessTools.Field(typeof(HeroController), nameof(HeroController.OnHazardRespawn));
+
+    /// <summary>
+    /// Avisa a la sala de que Hornet volvió al suelo seguro, como hace el juego tras un peligro. Si el golpe la deja caída, el
+    /// juego no llega a hacerlo: el engranaje que la golpeó se queda parado esperándolo hasta recargar la sala.
+    /// </summary>
+    private static void RaiseHazardRespawn(HeroController hero) {
+        if (HazardRespawnEvent?.GetValue(hero) is not Action listeners) {
+            return;
+        }
+
+        foreach (var listener in listeners.GetInvocationList()) {
+            try {
+                ((Action) listener)();
+            } catch (Exception e) {
+                Log.Warn($"Aviso de vuelta al suelo seguro ({listener.Method.DeclaringType?.Name}): {e.Message}");
+            }
+        }
     }
 
     /// <summary>Si Hornet está en el aire y bajo ella no hay suelo (cayó al vacío).</summary>

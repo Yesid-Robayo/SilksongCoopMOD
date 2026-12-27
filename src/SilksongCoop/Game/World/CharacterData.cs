@@ -120,6 +120,10 @@ internal static class CharacterData {
     private static readonly string[] MinigameFields = {
         "dicePilgrimBank", "dicePilgrimDefeated", "fleaGames_bouncing_highscore", "fleaGames_dodging_highscore",
         "fleaGames_juggling_highscore",
+        // La galería de pines: cada uno pasa sus tres desafíos y se lleva sus premios (la mejora de la bolsa en el primero).
+        // Con la cuenta del mundo, a quien jugaba después de su compañero le salía ya el segundo desafío y se quedaba sin
+        // bolsa. A un personaje de antes le falta el dato y empieza por el primero
+        "pinGalleriesCompleted", "PinGalleryLastChallengeOpen", "PinGalleryHasPlayedFinalChallenge", "PinGalleryWallet",
         // Sea of Sorrow: la banca de cada uno en los dados de la taberna
         "TavernDiceGameBank"
     };

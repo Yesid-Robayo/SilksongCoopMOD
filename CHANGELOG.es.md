@@ -13,6 +13,18 @@
   sala. Reportado en Discord.
 - **Arreglado: las hojas de Moorwing se quedaban quietas en el aire** en la pantalla de uno de los dos. Ahora hacen el mismo
   recorrido en ambas. Reportado en Discord.
+- **Arreglado: el encargo del alquimista Zylotol se quedaba a medias.** Solo quien lo aceptaba recibía la herramienta para
+  sacar el plasma, y el otro no podía conseguirla. Ahora la reciben todos, también en mundos que ya tenían el encargo aceptado.
+  Reportado en Discord.
+- **Arreglado: la galería de pines contaba la victoria de uno para todos.** Si uno la ganaba primero, al otro le salía ya el
+  segundo desafío y se quedaba sin la mejora de la bolsa. Ahora cada uno tiene sus desafíos y sus premios; en un mundo ya
+  empezado, los invitados vuelven a empezar por el primero. Reportado en Discord.
+- **Arreglado: en Cogwork Core podía faltar un enemigo y la oleada no acababa.** Pasaba si los dos estaban enlazando o con el
+  arpón justo cuando se abrían las trampillas. Reportado en Discord.
+- **Arreglado: los engranajes se quedaban parados al derribarte.** El que te golpeaba no volvía a moverse hasta recargar la
+  sala. Reportado en Discord.
+- **Arreglado: el guardián de la biblioteca (Vaultkeeper) se veía pequeño** en la pantalla de uno de los dos. Reportado en
+  Discord.
 
 ## 0.75.0 (23/12/2026)
 

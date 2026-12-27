@@ -191,6 +191,8 @@ internal sealed partial class EnemySync {
         public bool LookTouched;
         public uint LastSentColor;
         public float LastSentZ;
+        public Vector2 InitialScale;
+        public Vector2 LastSentScale;
 
         /// <summary>
         /// Enemigo cuya FSM lo maneja (lo creó, lo recicla o le manda órdenes): lo mueve siempre el mismo PC que a él. Ver
@@ -1055,6 +1057,7 @@ internal sealed partial class EnemySync {
         RegisterProps(enemy);
         enemy.InitialColor = ColorOf(enemy);
         enemy.InitialZ = enemy.Transform.position.z;
+        enemy.InitialScale = SizeOf(enemy);
         if (_scanned) {
             // Uno que aparece después del escaneo (los demás se clasifican al terminar, con la sala ya mirada)
             ClassifyBoss(enemy);
@@ -1704,11 +1707,14 @@ internal sealed partial class EnemySync {
                 enemy.Busy);
             var color = ColorOf(enemy);
             var z = enemy.Transform.position.z;
-            if (!enemy.LookTouched && (color != enemy.InitialColor || Mathf.Abs(z - enemy.InitialZ) > 0.001f)) {
+            var scale = SizeOf(enemy);
+            if (!enemy.LookTouched && (color != enemy.InitialColor || Mathf.Abs(z - enemy.InitialZ) > 0.001f ||
+                                       !SameSize(scale, enemy.InitialScale))) {
                 enemy.LookTouched = true;
             }
 
-            var sameLook = !enemy.LookTouched || color == enemy.LastSentColor && Mathf.Abs(z - enemy.LastSentZ) < 0.001f;
+            var sameLook = !enemy.LookTouched || color == enemy.LastSentColor && Mathf.Abs(z - enemy.LastSentZ) < 0.001f &&
+                           SameSize(scale, enemy.LastSentScale);
             // Si el último que salió aún se movía, el primero quieto también sale: sin él, la marioneta sigue la velocidad
             // de los dos últimos, se pasa y vuelve de golpe (la cabeza del Cuarto Coro, cuando su golpe congela el juego
             // un instante en este PC)
@@ -1719,6 +1725,7 @@ internal sealed partial class EnemySync {
 
             enemy.LastSentColor = color;
             enemy.LastSentZ = z;
+            enemy.LastSentScale = scale;
             enemy.LastSentMoving = enemy.HasSent &&
                                    (Mathf.Abs(state.X - enemy.LastSent.X) >= 0.001f || Mathf.Abs(state.Y - enemy.LastSent.Y) >= 0.001f);
             enemy.LastSent = state;
@@ -1760,7 +1767,7 @@ internal sealed partial class EnemySync {
                 count++;
                 EnemyFrame.WriteState(writer, sent.Id, sent.LastSent, sent.LastSentParts, sent.LastSentGuard,
                     sent.LookTouched, sent.LastSentColor, sent.LastSentZ, sent.ParticleParts != 0, sent.LastSentEmitting,
-                    sent.Rig != null, sent.Props != null, sent.DamageSent, sent.LayerSent);
+                    sent.Rig != null, sent.Props != null, sent.DamageSent, sent.LayerSent, sent.LastSentScale.x, sent.LastSentScale.y);
                 if (sent.Rig != null) {
                     EnemyFrame.WriteRig(writer, sent.RigSent);
                 }
@@ -1800,8 +1807,21 @@ internal sealed partial class EnemySync {
         return (uint) c.r << 24 | (uint) c.g << 16 | (uint) c.b << 8 | c.a;
     }
 
-    /// <summary>Marioneta: el color y la Z que le puso su FSM en el dueño.</summary>
-    private static void ApplyLook(Enemy enemy, uint color, float z) {
+    /// <summary>Tamaño de la raíz, sin signo (hacia dónde mira va en el estado).</summary>
+    private static Vector2 SizeOf(Enemy enemy) {
+        var scale = enemy.Transform.localScale;
+        return new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+    }
+
+    private static bool SameSize(Vector2 a, Vector2 b) => Mathf.Abs(a.x - b.x) < 0.001f && Mathf.Abs(a.y - b.y) < 0.001f;
+
+    /// <summary>Marioneta: el color, la Z y el tamaño que le puso su FSM en el dueño.</summary>
+    private static void ApplyLook(Enemy enemy, uint color, float z, Vector2 size) {
+        if (!SameSize(size, SizeOf(enemy))) {
+            var scale = enemy.Transform.localScale;
+            enemy.Transform.localScale = new Vector3(scale.x < 0f ? -size.x : size.x, scale.y < 0f ? -size.y : size.y, scale.z);
+        }
+
         if (enemy.Sprite != null && ColorOf(enemy) != color) {
             enemy.Sprite.color = new Color32((byte) (color >> 24), (byte) (color >> 16), (byte) (color >> 8), (byte) color);
         }
@@ -2226,7 +2246,7 @@ internal sealed partial class EnemySync {
                 }
 
                 if (entry.HasLook) {
-                    ApplyLook(enemy, entry.Color, entry.Z);
+                    ApplyLook(enemy, entry.Color, entry.Z, new Vector2(entry.ScaleX, entry.ScaleY));
                 }
 
                 if (entry.HasDamage) {

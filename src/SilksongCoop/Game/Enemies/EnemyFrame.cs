@@ -63,13 +63,18 @@ internal static class EnemyFrame {
         public byte Guard;
 
         /// <summary>
-        /// Lleva color del sprite y Z: solo los enemigos a los que su FSM se los cambió alguna vez (las moscas del Maestro
-        /// vuelven negras y desde el fondo y se funden a su color mientras bajan a su plano).
+        /// Lleva color del sprite, Z y tamaño: solo los enemigos a los que su FSM se los cambió alguna vez (las moscas del
+        /// Maestro vuelven negras y desde el fondo y se funden a su color mientras bajan a su plano; el Erudito predica
+        /// pequeño al fondo y crece al saltar a la arena).
         /// </summary>
         public bool HasLook;
 
         public uint Color;
         public float Z;
+
+        /// <summary>Tamaño de la raíz (<c>localScale</c>) sin signo: hacia dónde mira va aparte.</summary>
+        public float ScaleX;
+        public float ScaleY;
 
         /// <summary>
         /// Lleva qué partículas suyas emiten (bit i = su sistema i en el orden de la jerarquía): solo los que tienen alguna. Su FSM las
@@ -206,7 +211,7 @@ internal static class EnemyFrame {
         writer.WriteByte((byte) count);
     }
 
-    /// <summary>Bit del byte de orientación: detrás del estado van el color del sprite y la Z (ver <see cref="Entry.HasLook"/>).</summary>
+    /// <summary>Bit del byte de orientación: detrás del estado van el color del sprite, la Z y el tamaño (ver <see cref="Entry.HasLook"/>).</summary>
     private const byte LookBit = 2;
 
     /// <summary>Bit del byte de orientación: detrás va la máscara de partículas que emiten (ver <see cref="Entry.HasEmitting"/>).</summary>
@@ -233,10 +238,13 @@ internal static class EnemyFrame {
     /// <summary>Z más lejos de la que se acepta (las salas usan unas decenas).</summary>
     public const float MaxZ = 1000f;
 
+    /// <summary>Tamaño más grande que se acepta (los del juego no pasan de unas unidades).</summary>
+    public const float MaxScale = 50f;
+
     /// <param name="color">Color del sprite en RGBA, un byte cada uno (R en el más alto).</param>
     public static void WriteState(PacketWriter writer, uint id, in PlayerSnapshot state, ulong parts, byte guard = 0,
         bool hasLook = false, uint color = 0, float z = 0f, bool hasEmitting = false, ulong emitting = 0, bool hasRig = false,
-        bool hasProps = false, byte[] damage = null, int layer = -1) {
+        bool hasProps = false, byte[] damage = null, int layer = -1, float scaleX = 1f, float scaleY = 1f) {
         var damageCount = Math.Min(MaxDamagers, damage?.Length ?? 0);
         var hasLayer = layer >= 0 && layer <= MaxLayer;
         writer.WriteUInt(id);
@@ -254,6 +262,8 @@ internal static class EnemyFrame {
         if (hasLook) {
             writer.WriteUInt(color);
             writer.WriteFloat(z);
+            writer.WriteFloat(scaleX);
+            writer.WriteFloat(scaleY);
         }
 
         if (hasEmitting) {
@@ -280,7 +290,7 @@ internal static class EnemyFrame {
         PropState[] props, int damagers = 0, bool hasLayer = false) {
         var size = 4 + 4 + 4 + 1 + 1 + 1 + 2 + 1 + 2 + 8;
         if (hasLook) {
-            size += 4 + 4;
+            size += 4 + 4 + 4 + 4;
         }
 
         if (hasEmitting) {
@@ -339,6 +349,8 @@ internal static class EnemyFrame {
 
     /// <summary>Lee un mensaje de estados en <paramref name="into"/>.</summary>
     /// <returns>false si viene mal formado (se descarta entero).</returns>
+    private static bool SaneScale(float scale) => Finite(scale) && scale >= 0f && scale <= MaxScale;
+
     public static bool ReadStates(PacketReader reader, out ushort sceneHash, List<Entry> into) {
         into.Clear();
         sceneHash = reader.ReadUShort();
@@ -371,6 +383,8 @@ internal static class EnemyFrame {
             if (entry.HasLook) {
                 entry.Color = reader.ReadUInt();
                 entry.Z = reader.ReadFloat();
+                entry.ScaleX = reader.ReadFloat();
+                entry.ScaleY = reader.ReadFloat();
             }
 
             if (entry.HasEmitting) {
@@ -446,7 +460,7 @@ internal static class EnemyFrame {
 
             if (!Finite(state.X) || !Finite(state.Y) || state.Rotation >= 36000 || GuardDirection(entry.Guard) > 13 ||
                 (entry.Guard & 0x08) != 0 || (facing & ~(1 | LookBit | EmitBit | RigBit | PropBit | ShownBit | DamageBit | LayerBit)) != 0 ||
-                entry.HasLook && (!Finite(entry.Z) || Math.Abs(entry.Z) > MaxZ)) {
+                entry.HasLook && (!Finite(entry.Z) || Math.Abs(entry.Z) > MaxZ || !SaneScale(entry.ScaleX) || !SaneScale(entry.ScaleY))) {
                 return false;
             }
 

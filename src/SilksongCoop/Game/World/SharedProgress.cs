@@ -111,7 +111,7 @@ internal sealed partial class SharedProgress {
     private static readonly HashSet<string> Counters = new() {
         "BlueAssistantBloodCount", "GrubFarmerSilkGrubsSold", "HalfwayDrinksPurchased", "bonetownPilgrimHornedCount",
         "bonetownPilgrimRoundCount", "druidMossBerriesSold", "garmondEncounters_act3", "pilbyFriendship",
-        "pinGalleriesCompleted", "songChevalierEncounters", "vampireGnatDeaths", "PinGalleryWallet",
+        "songChevalierEncounters", "vampireGnatDeaths",
         // Sea of Sorrow: los viajes en la lancha (la FSM lo incrementa en cada viaje y el saludo cambia si hay más de uno)
         "BoatbugTrips"
     };

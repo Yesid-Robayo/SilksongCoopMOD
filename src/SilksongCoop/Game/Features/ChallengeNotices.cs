@@ -7,10 +7,10 @@ using SilksongCoop.Util;
 namespace SilksongCoop.Game.Features;
 
 /// <summary>
-/// Aviso al grupo cuando un compañero supera un desafío (audit §11): la carrera de los tejedores, el desafío de lava, las
-/// carreras contra el corredor y el desafío final de la galería de pines. Cada uno los juega en su PC; lo que marca que se
-/// superó es un dato del mundo que ya llega a todos (<see cref="SharedProgress"/>), así que basta con mirar cuándo llega
-/// cambiado de otro PC. Sin mensajes nuevos.
+/// Aviso al grupo cuando un compañero supera un desafío (audit §11): la carrera de los tejedores, el desafío de lava y las
+/// carreras contra el corredor (la galería de pines es de cada uno: <see cref="DiceNotices"/>). Cada uno los juega en
+/// su PC; lo que marca que se superó es un dato del mundo que ya llega a todos (<see cref="SharedProgress"/>), así que
+/// basta con mirar cuándo llega cambiado de otro PC. Sin mensajes nuevos.
 /// </summary>
 internal sealed class ChallengeNotices {
     private readonly struct Entry {
@@ -29,9 +29,7 @@ internal sealed class ChallengeNotices {
         ["CompletedWeaveSprintChallengeMax"] = new Entry("{0} encendió todos los paneles de los tejedores",
             "{0} lit every weaver panel"),
         ["completedLavaChallenge"] = new Entry("{0} superó el desafío de lava", "{0} beat the lava challenge"),
-        ["SprintMasterExtraRaceWon"] = new Entry("{0} ganó la carrera extra del corredor", "{0} won the runner's extra race"),
-        ["PinGalleryHasPlayedFinalChallenge"] = new Entry("{0} jugó el desafío final de la galería de pines",
-            "{0} played the pin gallery's final challenge")
+        ["SprintMasterExtraRaceWon"] = new Entry("{0} ganó la carrera extra del corredor", "{0} won the runner's extra race")
     };
 
     /// <summary>Números que suben al superar el desafío (la carrera que toca contra el corredor sube al ganar).</summary>

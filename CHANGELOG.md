@@ -13,6 +13,17 @@
   room. Reported on Discord.
 - **Fixed: Moorwing's blades stayed still in the air** on one of the two screens. Now they follow the same path on both.
   Reported on Discord.
+- **Fixed: alchemist Zylotol's wish got stuck.** Only the player who accepted it received the tool to extract Plasmium, and
+  the other had no way to get it. Now everyone receives it, also in worlds where the wish was already accepted. Reported on
+  Discord.
+- **Fixed: the pin gallery counted one player's win for everyone.** If one won first, the other was given the second challenge
+  and missed the pouch upgrade. Now each player has their own challenges and prizes; in a world already under way, guests
+  start again from the first one. Reported on Discord.
+- **Fixed: in the Cogwork Core an enemy could be missing and the wave never ended.** It happened if both players were binding
+  or using the harpoon just as the trapdoors opened. Reported on Discord.
+- **Fixed: cogs stopped when they took you down.** The one that hit you didn't move again until the room was reloaded.
+  Reported on Discord.
+- **Fixed: the Vaultkeeper looked small** on one of the two screens. Reported on Discord.
 
 ## 0.75.0 (2026-12-23)
 

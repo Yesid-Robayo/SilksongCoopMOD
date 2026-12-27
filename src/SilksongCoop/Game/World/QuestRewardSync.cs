@@ -79,6 +79,18 @@ internal sealed class QuestRewardSync {
         ["Mosscreep Tool 2"] = "Mosscreep Tool 1"
     };
 
+    /// <summary>
+    /// Herramientas que un NPC da al aceptar su misión y sin las que no se puede hacer: el alquimista de Crawl_08 da el
+    /// extractor de plasma solo a quien acepta, y a los demás ya no se la ofrece porque la misión es del grupo.
+    /// </summary>
+    private static readonly Dictionary<string, string> AcceptTools = new(StringComparer.Ordinal) {
+        ["Extractor Blue"] = "Extractor",
+        ["Extractor Blue Worms"] = "Extractor"
+    };
+
+    /// <summary>Herramientas de <see cref="AcceptTools"/> que faltaban en la última revisión (se dan en la siguiente).</summary>
+    private readonly HashSet<string> _missingAcceptTools = new(StringComparer.Ordinal);
+
     /// <summary>Cada cuánto se mira si hay una misión de cada jugador terminada sin su habilidad.</summary>
     private const float AbilityCheckInterval = 5f;
 
@@ -226,6 +238,7 @@ internal sealed class QuestRewardSync {
         _givenAt.Clear();
         _orphaned.Clear();
         _nextAbilityCheck = 0f;
+        _missingAcceptTools.Clear();
         session.On(Message, OnMessage);
     }
 
@@ -370,6 +383,9 @@ internal sealed class QuestRewardSync {
         if (Time.unscaledTime >= _nextAbilityCheck) {
             _nextAbilityCheck = Time.unscaledTime + AbilityCheckInterval;
             CheckAbilities();
+            if (hero.acceptingInput) {
+                CheckAcceptTools();
+            }
         }
 
         if (_pending.Count == 0 || !hero.acceptingInput) {
@@ -406,6 +422,43 @@ internal sealed class QuestRewardSync {
             _givenAt[name] = Time.unscaledTime;
 
             Give(name);
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Da la herramienta de una misión que el grupo ya aceptó a quien no la tiene (también si la aceptó un compañero antes de
+    /// que este jugador llegara). Se espera a la segunda revisión con el mando: quien la acepta la recibe de su NPC.
+    /// </summary>
+    private void CheckAcceptTools() {
+        if (_session == null) {
+            return;
+        }
+
+        foreach (var pair in AcceptTools) {
+            var quest = Quest(pair.Key);
+            var tool = quest != null && (quest.IsAccepted || quest.IsCompleted) ? ToolItemManager.GetToolByName(pair.Value) : null;
+            if (tool == null || tool.IsUnlocked) {
+                _missingAcceptTools.Remove(pair.Key);
+                continue;
+            }
+
+            if (_missingAcceptTools.Add(pair.Key)) {
+                continue;
+            }
+
+            _missingAcceptTools.Remove(pair.Key);
+            _applying = true;
+            try {
+                tool.Unlock();
+                _given++;
+                Log.Info($"La misión «{pair.Key}» la aceptó un compañero: aquí se da «{pair.Value}», que hace falta para hacerla");
+            } catch (Exception e) {
+                Log.Warn($"Herramienta de la misión «{pair.Key}»: {e.GetType().Name}: {e.Message}");
+            } finally {
+                _applying = false;
+            }
+
             return;
         }
     }
