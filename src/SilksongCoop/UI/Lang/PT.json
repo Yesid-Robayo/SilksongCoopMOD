@@ -579,6 +579,7 @@
  "Return to last bench": "Voltar ao último banco",
  "The host doesn't allow returning to the last bench": "O anfitrião não permite voltar ao último banco",
  "Not now: there's a fight in this room": "Agora não: há uma luta nesta sala",
+ "{0} is in a fight: the bench can't revive her": "{0} está em uma luta: o banco não pode revivê-la",
  "You haven't rested at any bench yet": "Você ainda não descansou em nenhum banco",
  "Couldn't return to the last bench": "Não foi possível voltar ao último banco",
  "{0} returned to their last bench": "{0} voltou ao último banco"

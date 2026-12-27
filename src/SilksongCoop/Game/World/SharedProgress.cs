@@ -47,7 +47,6 @@ internal sealed partial class SharedProgress {
         SetAdd = 4,
         SceneBool = 5,
         SceneInt = 6,
-        GeoRock = 7,
 
         /// <summary>Un contador: lo que subió (o bajó) en ese PC, que se suma al de cada uno.</summary>
         IntAdd = 8,
@@ -893,7 +892,6 @@ internal sealed partial class SharedProgress {
                 return change.Index < SetFields.Length && change.Id.Length > 0;
             case Kind.SceneBool:
             case Kind.SceneInt:
-            case Kind.GeoRock:
                 change.Scene = reader.ReadString(128);
                 change.Id = reader.ReadString(256);
                 change.Value = reader.ReadInt();

@@ -298,7 +298,7 @@ al momento sin poder cambiarlos.
 | Seda para revivir | 3 · 6 · 9 · Gratis | 6 |
 | Vida al levantarse | 1 · 2 · 3 · Todas | 1 |
 | Invulnerable al levantarse | 1 · 2 · 3 · 5 s | 2 s |
-| El banco levanta a los caídos | Sí · No | Sí |
+| El banco levanta a los caídos (en cualquier sala, salvo en una pelea) | Sí · No | Sí |
 | Reaparecer con el host (cuando caen todos) | Sí · No | Sí |
 | Captura en grupo | Sí · No | Sí |
 | Nombres · Vida del compañero · Flechas hacia el compañero · Avisos · Barra del jefe | Sí · No | Sí |

@@ -25,6 +25,14 @@
   sala. Reportado en Discord.
 - **Arreglado: el guardián de la biblioteca (Vaultkeeper) se veía pequeño** en la pantalla de uno de los dos. Reportado en
   Discord.
+- **Arreglado: los rosarios y fragmentos de una sala se acababan para todos en cuanto uno los sacaba a solas.** Ahora las
+  rocas, los depósitos de rosarios, los fósiles, los montones sueltos y los cofres son de cada jugador: quien llega después
+  los encuentra sin tocar. En un mundo ya empezado, lo que ya estaba vacío sigue vacío. Reportado en Discord.
+- **Arreglado: sentarse en un banco no levantaba a los caídos de otra sala.** Ahora los levanta estén donde estén, salvo si
+  en su sala hay una pelea; en ese caso, un aviso lo dice. Reportado en Discord.
+- **Arreglado: un banco recién pagado seguía cerrado en la pantalla de un jugador caído.**
+- **Arreglado: la puerta de la arena de Skarrgard podía quedarse abierta toda la pelea.** Pasaba si uno lo despertaba de un
+  golpe con el otro en otra sala. También en otras arenas que empiezan así. Reportado en Discord.
 
 ## 0.75.0 (23/12/2026)
 

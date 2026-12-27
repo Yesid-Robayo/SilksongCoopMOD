@@ -85,7 +85,8 @@ internal sealed class BenchReturn {
             : Lang.T("Aún no has descansado en ningún banco", "You haven't rested at any bench yet");
     }
 
-    private static bool InFight() =>
+    /// <summary>Si en la sala de este jugador hay una pelea: un jefe despierto, una arena en marcha o rejas cerradas.</summary>
+    internal static bool InFight() =>
         EnemySync.ArenaFightHere() || CoopRunner.Instance != null && CoopRunner.Instance.Bosses.Fighting();
 
     /// <summary>La sala y el punto del último banco, los mismos que usa el juego al reaparecer.</summary>

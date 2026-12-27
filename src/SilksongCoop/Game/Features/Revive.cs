@@ -45,6 +45,15 @@ internal sealed partial class Revive {
     /// <summary>Me senté en un banco en esta sala (jugador → anfitrión).</summary>
     public const MessageType BenchRest = (MessageType) 57;
 
+    /// <summary>Alguien se sentó en un banco de otra sala: ¿te levantas? (anfitrión → un caído).</summary>
+    public const MessageType BenchCall = (MessageType) 148;
+
+    /// <summary>
+    /// Respuesta del caído a <see cref="BenchCall"/>: quién se sentó y si hay una pelea en su sala (caído → anfitrión). Si la
+    /// hay, el anfitrión se lo reenvía a quien se sentó, con el id del caído.
+    /// </summary>
+    public const MessageType BenchAnswer = (MessageType) 149;
+
     /// <summary>No se pudo levantar a ese caído (anfitrión → quien lo pidió).</summary>
     public const MessageType ReviveDenied = (MessageType) 58;
 
@@ -301,6 +310,8 @@ internal sealed partial class Revive {
         MessageRoutes.Register(Revived, Route.Everyone, reliable: true);
         MessageRoutes.Register(Wipe, Route.Everyone, reliable: true);
         MessageRoutes.Register(BenchRest, Route.Server, reliable: true);
+        MessageRoutes.Register(BenchCall, Route.Server, reliable: true);
+        MessageRoutes.Register(BenchAnswer, Route.Server, reliable: true);
         MessageRoutes.Register(ReviveDenied, Route.Server, reliable: true);
         MessageRoutes.Register(Reviving, Route.SameScene, reliable: false);
     }
@@ -467,6 +478,8 @@ internal sealed partial class Revive {
         session.On(Revived, OnRevived);
         session.On(Wipe, OnWipe);
         session.On(BenchRest, OnBenchRest);
+        session.On(BenchCall, OnBenchCall);
+        session.On(BenchAnswer, OnBenchAnswer);
         session.On(ReviveDenied, OnReviveDenied);
         session.On(Reviving, OnReviving);
         session.PlayerLeft += OnPlayerLeft;
@@ -499,6 +512,8 @@ internal sealed partial class Revive {
             _session.On(Revived, null);
             _session.On(Wipe, null);
             _session.On(BenchRest, null);
+            _session.On(BenchCall, null);
+            _session.On(BenchAnswer, null);
             _session.On(ReviveDenied, null);
             _session.On(Reviving, null);
             _session.PlayerLeft -= OnPlayerLeft;
@@ -870,7 +885,7 @@ internal sealed partial class Revive {
             }
         }
 
-        // Sentarse en un banco levanta a los caídos de la sala (lo decide el anfitrión)
+        // Sentarse en un banco levanta a los caídos, también a los de otras salas (lo decide el anfitrión)
         var scene = CoopRunner.CurrentScene();
         if (scene.Length > 0) {
             // Sentada de verdad: atBench se queda puesto al cargar o viajar y entonces sentarse no se notaba
@@ -1310,21 +1325,86 @@ internal sealed partial class Revive {
             return;
         }
 
-        List<ushort> rise = null;
-        foreach (var id in _downed.Keys) {
-            if (_session.TryGetPlayer(id, out var fallen) && fallen.Scene == scene) {
-                (rise ??= new List<ushort>()).Add(id);
+        foreach (var id in new List<ushort>(_downed.Keys)) {
+            if (!_session.TryGetPlayer(id, out var fallen)) {
+                continue;
+            }
+
+            if (fallen.Scene == scene) {
+                RaiseFromBench(id, from.Id);
+            } else if (fallen.IsLocal) {
+                AnswerBench(id, from.Id, BenchReturn.InFight());
+            } else {
+                // En otra sala: solo su PC sabe si allí sigue una pelea (sentarse una y otra vez la ganaría sin riesgo)
+                var writer = _session.BeginTo(fallen, BenchCall);
+                writer.WriteUShort(from.Id);
+                _session.EndTo();
             }
         }
+    }
 
-        if (rise == null) {
+    private void RaiseFromBench(ushort fallen, ushort by) {
+        if (_downed.Remove(fallen)) {
+            Log.Info($"El banco de {by} levanta a {fallen} con la vida completa");
+            HostRevived(fallen, true, by);
+        }
+    }
+
+    private void OnBenchCall(SessionPlayer from, PacketReader reader) {
+        if (_session == null || _session.IsHost || from == null || from.Id != GameSession.HostPlayerId) {
             return;
         }
 
-        foreach (var id in rise) {
-            _downed.Remove(id);
-            Log.Info($"El banco de {from.Id} levanta a {id} con la vida completa");
-            HostRevived(id, true, from.Id);
+        var by = reader.ReadUShort();
+        if (!LocalDowned || !_session.CanSend) {
+            return;
+        }
+
+        var writer = _session.Begin(BenchAnswer);
+        writer.WriteUShort(by);
+        writer.WriteBool(BenchReturn.InFight());
+        _session.End();
+    }
+
+    private void OnBenchAnswer(SessionPlayer from, PacketReader reader) {
+        if (_session == null || from == null) {
+            return;
+        }
+
+        var id = reader.ReadUShort();
+        var fighting = reader.ReadBool();
+        if (_session.IsHost) {
+            if (HostSettings.ReviveEnabled && HostSettings.ReviveAtBench && _downed.ContainsKey(from.Id) &&
+                _session.TryGetPlayer(id, out _) && !_downed.ContainsKey(id)) {
+                AnswerBench(from.Id, id, fighting);
+            }
+        } else if (from.Id == GameSession.HostPlayerId && fighting) {
+            NoticeBenchFight(id);
+        }
+    }
+
+    /// <summary>Anfitrión: el caído de otra sala se levanta por el banco de <paramref name="by"/>, o se le dice por qué no.</summary>
+    private void AnswerBench(ushort fallen, ushort by, bool fighting) {
+        if (!fighting) {
+            RaiseFromBench(fallen, by);
+            return;
+        }
+
+        Log.Info($"El banco de {by} no levanta a {fallen}: hay una pelea en su sala");
+        if (by == _session.LocalId) {
+            NoticeBenchFight(fallen);
+        } else if (_session.TryGetPlayer(by, out var sitter)) {
+            var writer = _session.BeginTo(sitter, BenchAnswer);
+            writer.WriteUShort(fallen);
+            writer.WriteBool(true);
+            _session.EndTo();
+        }
+    }
+
+    private void NoticeBenchFight(ushort fallen) {
+        if (_session.TryGetPlayer(fallen, out var player)) {
+            Notice.Show(Lang.F("{0} está en una pelea: el banco no la levanta", "{0} is in a fight: the bench can't revive her",
+                player.Name));
         }
     }
 

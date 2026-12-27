@@ -24,6 +24,14 @@
 - **Fixed: cogs stopped when they took you down.** The one that hit you didn't move again until the room was reloaded.
   Reported on Discord.
 - **Fixed: the Vaultkeeper looked small** on one of the two screens. Reported on Discord.
+- **Fixed: rosaries and shell shards in a room ran out for everyone once one player took them alone.** Rocks, rosary
+  deposits, fossils, loose piles and chests now belong to each player: whoever arrives later finds them untouched. In a
+  world you already started, what was empty stays empty. Reported on Discord.
+- **Fixed: resting at a bench didn't revive players who fell in another room.** It now revives them wherever they are,
+  unless there is a fight in their room; in that case a notice tells you. Reported on Discord.
+- **Fixed: a bench that was just paid for stayed closed on a fallen player's screen.**
+- **Fixed: the gate of the Skarrgard arena could stay open for the whole fight.** It happened when one player woke it up
+  with a hit while the other was in another room. Other arenas that start the same way are fixed too. Reported on Discord.
 
 ## 0.75.0 (2026-12-23)
 

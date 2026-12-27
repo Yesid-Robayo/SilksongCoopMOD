@@ -554,10 +554,11 @@ internal sealed class BossBar {
     /// Si en la sala hay un jefe vivo peleando: ya recibió daño o se movió después de colocarse (ver <see cref="Watch"/>), aunque
     /// ahora esté fuera de la vista o el anfitrión haya desactivado la barra.
     /// </summary>
-    public bool Fighting() {
+    /// <param name="under">Si no es null, solo cuentan los que cuelgan de ese objeto (los de una arena).</param>
+    public bool Fighting(Transform under = null) {
         foreach (var tracked in _tracked) {
             var health = tracked.Health;
-            if (health != null && health.gameObject.activeInHierarchy && !health.isDead && health.hp > 0 &&
+            if (health != null && (under == null || health.transform.IsChildOf(under)) && health.gameObject.activeInHierarchy && !health.isDead && health.hp > 0 &&
                 health.hp < MaxSensibleHealth &&
                 (health.hp < tracked.MaxHealth || tracked.Awake)) {
                 return true;

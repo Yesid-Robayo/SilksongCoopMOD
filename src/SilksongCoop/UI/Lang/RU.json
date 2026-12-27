@@ -579,6 +579,7 @@
  "Return to last bench": "К последней скамейке",
  "The host doesn't allow returning to the last bench": "Хост не разрешает возвращаться к последней скамейке",
  "Not now: there's a fight in this room": "Не сейчас: в этой комнате идёт бой",
+ "{0} is in a fight: the bench can't revive her": "{0} в бою: скамья не может поднять",
  "You haven't rested at any bench yet": "Ты ещё не отдыхала ни на одной скамейке",
  "Couldn't return to the last bench": "Не удалось вернуться к последней скамейке",
  "{0} returned to their last bench": "{0} возвращается к последней скамейке"

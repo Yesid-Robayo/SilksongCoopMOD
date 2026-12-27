@@ -579,6 +579,7 @@
  "Return to last bench": "最後のベンチに戻る",
  "The host doesn't allow returning to the last bench": "ホストが最後のベンチに戻ることを許可していません",
  "Not now: there's a fight in this room": "今はできません：この部屋で戦闘中です",
+ "{0} is in a fight: the bench can't revive her": "{0}は戦闘中です：ベンチでは復活させられません",
  "You haven't rested at any bench yet": "まだどのベンチでも休んでいません",
  "Couldn't return to the last bench": "最後のベンチに戻れませんでした",
  "{0} returned to their last bench": "{0} が最後のベンチに戻りました"

@@ -579,6 +579,7 @@
   "Return to last bench": "마지막 의자로 돌아가기",
   "The host doesn't allow returning to the last bench": "호스트가 마지막 의자로 돌아가는 것을 허용하지 않습니다",
   "Not now: there's a fight in this room": "지금은 안 됩니다: 이 방에서 전투 중입니다",
+  "{0} is in a fight: the bench can't revive her": "{0}님이 전투 중입니다: 벤치로는 되살릴 수 없습니다",
   "You haven't rested at any bench yet": "아직 어떤 의자에서도 쉬지 않았습니다",
   "Couldn't return to the last bench": "마지막 의자로 돌아갈 수 없었습니다",
   "{0} returned to their last bench": "{0}이(가) 마지막 의자로 돌아갔습니다"

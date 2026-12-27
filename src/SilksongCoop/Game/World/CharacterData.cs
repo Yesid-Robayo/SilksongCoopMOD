@@ -172,9 +172,10 @@ internal static class CharacterData {
 
     /// <summary>
     /// 1: solo los prefijos de <see cref="IndividualItemPrefixes"/>. 2: también lo de <see cref="IndividualPickups"/> (los
-    /// objetos del suelo y los regalos de FSM que el mundo daba por recogidos para todos en cuanto los cogía uno).
+    /// objetos del suelo y los regalos de FSM que el mundo daba por recogidos para todos en cuanto los cogía uno). 3: también
+    /// el dinero de las salas (<see cref="RoomMoney"/>).
     /// </summary>
-    private const int ItemRules = 2;
+    private const int ItemRules = 3;
 
     /// <summary>
     /// Campos que pasaron del mundo al personaje con las reglas 2. Un personaje de antes no los tiene, y con el valor de
@@ -249,7 +250,7 @@ internal static class CharacterData {
 
     /// <summary>Si un objeto de sala lo recoge cada jugador por su cuenta (no se comparte).</summary>
     public static bool IsIndividualItem(string scene, string id) =>
-        IsIndividualInRules1(id) || IndividualPickups.Contains(scene, id);
+        IsIndividualInRules1(id) || IndividualPickups.Contains(scene, id) || RoomMoney.IsBool(id);
 
     /// <summary>Si un objeto de sala ya era individual en las reglas 1 (por su prefijo).</summary>
     private static bool IsIndividualInRules1(string id) {
@@ -372,6 +373,7 @@ internal static class CharacterData {
         data[MapProperty] = map;
         data[ItemsProperty] = new JArray(IndividualItemsTaken().Cast<object>().ToArray());
         data[ItemRulesProperty] = ItemRules;
+        RoomMoney.Extract(data);
         var quests = IndividualQuests.DataType != null
             ? typeof(PlayerData).GetField(IndividualQuests.Field)?.GetValue(playerData)
             : null;
@@ -423,6 +425,7 @@ internal static class CharacterData {
 
         data[ItemsProperty] = CleanItemList(taken);
         data[ItemRulesProperty] = ItemRules;
+        RoomMoney.ExtractFromSave(data, worldJson);
         data[QuestsProperty] = IndividualQuests.Clean(IndividualQuests.Extract(playerJson[IndividualQuests.Field]));
         data[QuestsDoneProperty] = CompletedGroupQuests(playerJson[IndividualQuests.Field]);
         return data;
@@ -598,6 +601,7 @@ internal static class CharacterData {
         // anfitrión: nunca podía conseguirlos
         data[ItemsProperty] = new JArray();
         data[ItemRulesProperty] = ItemRules;
+        RoomMoney.SetEmpty(data);
         if (host != null) {
             foreach (var name in FromHostForNew) {
                 if (Fields.TryGetValue(name, out var field)) {
@@ -910,6 +914,7 @@ internal static class CharacterData {
             clean[ItemRulesProperty] = rules;
         }
 
+        RoomMoney.Sanitize(character, clean);
         if (character[QuestsProperty] != null) {
             clean[QuestsProperty] = IndividualQuests.Clean(character[QuestsProperty]);
         }
@@ -935,7 +940,7 @@ internal static class CharacterData {
             return;
         }
 
-        var oldRules = RulesOf(character) < ItemRules;
+        var oldRules = RulesOf(character) < 2;
         var worldValues = oldRules ? new JToken[Rules2Fields.Length] : null;
         if (oldRules) {
             for (var i = 0; i < Rules2Fields.Length; i++) {
@@ -958,7 +963,7 @@ internal static class CharacterData {
             }
 
             if (kept > 0) {
-                Log.Info($"Personaje de antes de las reglas {ItemRules}: se queda con el valor del mundo en {kept} campos nuevos");
+                Log.Info($"Personaje de antes de las reglas 2: se queda con el valor del mundo en {kept} campos nuevos");
             }
         }
         if (!sharedMap && character[MapProperty] is JObject map) {
@@ -968,6 +973,7 @@ internal static class CharacterData {
         }
 
         ApplyIndividualItems(worldJson, character);
+        RoomMoney.ApplyToWorld(worldJson, character);
         // Las misiones de cada jugador: las suyas, no las de quien guardó el mundo. Un personaje de antes de este cambio las
         // tiene terminadas si ya recibió su habilidad
         if (playerJson[IndividualQuests.Field] is JObject quests) {
@@ -990,7 +996,7 @@ internal static class CharacterData {
 
         // Un personaje de reglas anteriores se queda con lo que el mundo ya tenía recogido de los objetos que se hicieron
         // individuales después: no se sabe quién los cogió, y quitárselos los hacía salir otra vez a quien ya los tenía
-        var oldRules = RulesOf(character) < ItemRules;
+        var rules = RulesOf(character);
         var inherited = 0;
         var own = new HashSet<string>(StringComparer.Ordinal);
         for (var i = list.Count - 1; i >= 0; i--) {
@@ -1004,7 +1010,9 @@ internal static class CharacterData {
                 continue;
             }
 
-            if (oldRules && !IsIndividualInRules1(id) && IsTrue(entry, "Value") && !IsTrue(entry, "IsSemiPersistent") &&
+            // Cada objeto, según las reglas con las que se hizo individual
+            var since = IsIndividualInRules1(id) ? 1 : IndividualPickups.Contains(scene, id) ? 2 : 3;
+            if (rules < since && IsTrue(entry, "Value") && !IsTrue(entry, "IsSemiPersistent") &&
                 own.Count < MaxIndividualItems && own.Add(scene + "|" + id)) {
                 inherited++;
                 continue;

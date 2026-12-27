@@ -229,7 +229,15 @@ internal sealed partial class RoomRecheck {
             CloseSoldPrompt();
         }
 
-        if (_pending.Count + _pendingItems.Count + _pendingInts.Count == 0 || !CanRecheck()) {
+        if (_pending.Count + _pendingItems.Count + _pendingInts.Count == 0) {
+            return;
+        }
+
+        if (!CanRecheck()) {
+            if (Features.Revive.LocalDowned && _pendingItems.Count > 0) {
+                OpenPaidBenchesWhileDowned();
+            }
+
             return;
         }
 
@@ -809,6 +817,36 @@ internal sealed partial class RoomRecheck {
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Con este jugador caído la sala no se vuelve a mirar hasta que lo levantan, salvo el banco con campana que paga un
+    /// compañero para levantarlo: seguía cerrado aquí y se le veía sentado en el aire. No pasa por «Retract Animation», que
+    /// devuelve el mando a Hornet (la ponía de pie estando caída): entra en el paso siguiente, que solo sube el banco.
+    /// </summary>
+    private void OpenPaidBenchesWhileDowned() {
+        foreach (var item in All<PersistentBoolItem>()) {
+            if (!InGameScene(item) || item.GetSceneName() != _scene || !_pendingItems.Contains(item.GetId())) {
+                continue;
+            }
+
+            foreach (var fsm in item.GetComponents<PlayMakerFSM>()) {
+                if (fsm == null || fsm.FsmName != "Unlock Behaviour" || fsm.ActiveStateName != "Inert" ||
+                    fsm.Fsm?.GetState("Retract Animation") == null || fsm.Fsm.GetState("After Retract Pause") == null) {
+                    continue;
+                }
+
+                if (fsm.FsmVariables.FindFsmBool("Activated") is { } activated) {
+                    activated.Value = true;
+                }
+
+                _pendingItems.Remove(item.GetId());
+                _rechecked++;
+                Log.Info($"{_scene}/{item.GetId()}: un compañero pagó el banco con este jugador caído, aquí sube también");
+                fsm.SetState("After Retract Pause");
+                return;
+            }
+        }
     }
 
     private static bool SendIfListening(GameObject go, string eventName) {

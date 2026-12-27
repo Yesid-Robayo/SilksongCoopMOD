@@ -85,7 +85,7 @@ internal static class HostSettings {
     public static readonly HostOption ReviveInvulnerability = new("reviveInvulnerable", "Invulnerable al levantarse",
         "Invulnerable after getting up", new[] { "1 s", "2 s", "3 s", "5 s" }, new[] { "1 s", "2 s", "3 s", "5 s" }, 1);
 
-    /// <summary>Si sentarse en un banco levanta con la vida completa a los caídos de esa sala.</summary>
+    /// <summary>Si sentarse en un banco levanta con la vida completa a los caídos, en cualquier sala (en una pelea, no).</summary>
     public static readonly HostOption ReviveBench = new("reviveAtBench", "El banco levanta a los caídos",
         "Benches revive fallen players", YesNoEs, YesNoEn, 0);
 

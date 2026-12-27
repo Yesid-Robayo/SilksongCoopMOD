@@ -1229,8 +1229,10 @@ internal sealed class SharedScenes {
 
         var hero = HeroController.instance;
         var origin = hero != null ? (Vector2) hero.transform.position : Vector2.zero;
-        start.SentOnce = start.IsBossStart && start.Fsm != null && SentOnlyOnce(start.Fsm.Fsm);
-        if (start.SentOnce && EnemySync.IsPuppetFsm(start.Fsm)) {
+        // Una arena que pone en marcha una FSM (no el disparador al pisarlo) tampoco se repite: la de Skarrgard se soltaba al
+        // alejarse unos pasos y la reja quedaba abierta toda la pelea
+        start.SentOnce = (start.IsBattle || start.IsBossStart && start.Fsm != null) && SentOnlyOnce(start.Fsm?.Fsm);
+        if (start.SentOnce && start.IsBossStart && EnemySync.IsPuppetFsm(start.Fsm)) {
             // A la jefa la mueve otro PC, y su propia FSM de la sala le manda allí el mismo aviso: quien espera es ese
             return true;
         }
@@ -1324,6 +1326,15 @@ internal sealed class SharedScenes {
             return;
         }
 
+        if (start.IsBattle && FightIn(start.Battle)) {
+            // Su jefe ya pelea (lo despertó un golpe, que no pasa por ningún disparador): esperar dejaba la reja abierta
+            _pending = null;
+            _started++;
+            Log.Info($"Escenas juntos: {start.Label} empieza en {_scene} sin esperar más: su jefe ya está peleando");
+            Fire(start, broadcast: true);
+            return;
+        }
+
         if (start.Known is not { HoldAnywhere: true } && !start.SentOnce && !HeroInZone(_pending)) {
             SendSimple(KindClear);
             _pending = null;
@@ -1363,6 +1374,10 @@ internal sealed class SharedScenes {
         Log.Info($"Escenas juntos: {start.Label} empieza en {_scene}: ya están todos");
         Fire(start, broadcast: true);
     }
+
+    /// <summary>Si alguno de los enemigos de esa arena ya recibió un golpe o está despierto.</summary>
+    private static bool FightIn(BattleScene battle) =>
+        battle != null && CoopRunner.Instance != null && CoopRunner.Instance.Bosses.Fighting(battle.transform);
 
     private void Fire(Start start, bool broadcast) {
         if (start.IsBossStart) {

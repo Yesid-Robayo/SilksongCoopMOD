@@ -12,7 +12,8 @@ namespace SilksongCoop.Game.World;
 /// <list type="bullet">
 /// <item>Un sí/no del mundo nunca vuelve atrás: quien guarda la sala tal como la cargó antes de que otro la cambiara no
 /// la deshace.</item>
-/// <item>Un número: gana el último. Una roca: solo pierde golpes.</item>
+/// <item>Un número: gana el último.</item>
+/// <item>El dinero de las salas (rocas, depósitos, fósiles, montones) es de cada jugador: ver <see cref="RoomMoney"/>.</item>
 /// <item>Los semipersistentes (se reinician al descansar) no se comparten.</item>
 /// </list>
 /// Lo recibido se escribe en <see cref="SceneData"/>: se ve al cargar la sala. Quien está en la sala ya lo ve por la
@@ -21,7 +22,6 @@ namespace SilksongCoop.Game.World;
 internal sealed partial class SharedProgress {
     private readonly HashSet<string> _knownActivated = new();
     private readonly Dictionary<string, int> _knownInts = new();
-    private readonly Dictionary<string, int> _knownRocks = new();
 
     private static System.Reflection.FieldInfo _geoRocksField;
 
@@ -52,7 +52,7 @@ internal sealed partial class SharedProgress {
         harmony.Patch(ints, prefix: new HarmonyMethod(typeof(SharedProgress), nameof(SetIntPrefix)),
             postfix: new HarmonyMethod(typeof(SharedProgress), nameof(SetIntPostfix)));
         if (_geoRocksField == null) {
-            Log.Warn("SceneData no tiene geoRocks: las rocas se tratarán como números");
+            Log.Warn("SceneData no tiene geoRocks: las rocas serán del mundo y no de cada jugador");
         }
     }
 
@@ -88,15 +88,16 @@ internal sealed partial class SharedProgress {
     private static string Key(string scene, string id) => (scene ?? string.Empty) + "|" + id;
 
     private bool Watching(object item, bool semiPersistent, string scene, string id) =>
-        !_applying && _active && item != null && !semiPersistent && !CharacterData.IsIndividualItem(scene, id);
+        !_applying && _active && item != null && !semiPersistent && !CharacterData.IsIndividualItem(scene, id) &&
+        !(item is PersistentItemData<int> && RoomMoney.IsNumber(id));
 
-    private bool IsRocks(object collection) =>
+    /// <summary>Si es la colección de las rocas: todas son de cada jugador (<see cref="RoomMoney"/>).</summary>
+    private static bool IsRocks(object collection) =>
         _geoRocksField != null && SceneData.instance != null && ReferenceEquals(_geoRocksField.GetValue(SceneData.instance), collection);
 
     private void TakeSceneSnapshot() {
         _knownActivated.Clear();
         _knownInts.Clear();
-        _knownRocks.Clear();
         var scenes = SceneData.instance;
         if (scenes == null) {
             return;
@@ -112,9 +113,6 @@ internal sealed partial class SharedProgress {
                 _knownInts[Key(item.SceneName, item.ID)] = item.Value;
             }
         });
-        if (_geoRocksField?.GetValue(scenes) is SceneData.PersistentItemDataCollection<int, SceneData.SerializableIntData> rocks) {
-            rocks.Mutate(item => _knownRocks[Key(item.SceneName, item.ID)] = item.Value);
-        }
     }
 
     /// <summary>Lo ya activado en el mundo no vuelve atrás al guardar la sala tal como estaba cargada aquí.</summary>
@@ -143,48 +141,31 @@ internal sealed partial class SharedProgress {
         }
     }
 
-    /// <summary>Una roca no recupera los golpes que ya recibió en otro PC.</summary>
+    /// <summary>Un número que cambió en otro PC no vuelve atrás al guardar la sala tal como estaba cargada aquí.</summary>
     private static void SetIntPrefix(SceneData.PersistentItemDataCollection<int, SceneData.SerializableIntData> __instance,
         PersistentItemData<int> itemData) {
         var progress = _hooked;
-        if (progress == null || itemData == null ||
+        if (progress == null || itemData == null || IsRocks(__instance) ||
             !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.SceneName, itemData.ID)) {
             return;
         }
 
-        if (!progress.IsRocks(__instance)) {
-            var key = Key(itemData.SceneName, itemData.ID);
-            if (progress._staleInts.TryGetValue(key, out var stale) && itemData.Value == stale &&
-                progress._knownInts.TryGetValue(key, out var current)) {
-                itemData.Value = current;
-            }
-
-            return;
-        }
-
-        if (progress._knownRocks.TryGetValue(Key(itemData.SceneName, itemData.ID), out var known) && itemData.Value > known) {
-            itemData.Value = known;
+        var key = Key(itemData.SceneName, itemData.ID);
+        if (progress._staleInts.TryGetValue(key, out var stale) && itemData.Value == stale &&
+            progress._knownInts.TryGetValue(key, out var current)) {
+            itemData.Value = current;
         }
     }
 
     private static void SetIntPostfix(SceneData.PersistentItemDataCollection<int, SceneData.SerializableIntData> __instance,
         PersistentItemData<int> itemData) {
         var progress = _hooked;
-        if (progress == null || itemData == null ||
+        if (progress == null || itemData == null || IsRocks(__instance) ||
             !progress.Watching(itemData, itemData.IsSemiPersistent, itemData.SceneName, itemData.ID)) {
             return;
         }
 
         var key = Key(itemData.SceneName, itemData.ID);
-        if (progress.IsRocks(__instance)) {
-            if (!progress._knownRocks.TryGetValue(key, out var known) || itemData.Value < known) {
-                progress._knownRocks[key] = itemData.Value;
-                progress.Send(new Change { Kind = Kind.GeoRock, Scene = itemData.SceneName, Id = itemData.ID, Value = itemData.Value });
-            }
-
-            return;
-        }
-
         if (!progress._knownInts.TryGetValue(key, out var knownInt) || knownInt != itemData.Value) {
             progress._knownInts[key] = itemData.Value;
             Log.Info($"Mundo: número de sala {itemData.SceneName}/{itemData.ID} = {itemData.Value}");
@@ -195,7 +176,8 @@ internal sealed partial class SharedProgress {
     /// <summary>Escribe en <see cref="SceneData"/> un objeto de sala que cambió en otro PC.</summary>
     private void ApplyScene(in Change change) {
         var scenes = SceneData.instance;
-        if (scenes == null || CharacterData.IsIndividualItem(change.Scene, change.Id)) {
+        if (scenes == null || CharacterData.IsIndividualItem(change.Scene, change.Id) ||
+            change.Kind == Kind.SceneInt && RoomMoney.IsNumber(change.Id)) {
             return;
         }
 
@@ -216,19 +198,6 @@ internal sealed partial class SharedProgress {
                 scenes.PersistentInts.SetValue(new PersistentItemData<int> {
                     SceneName = change.Scene, ID = change.Id, Value = change.Value, IsSemiPersistent = false
                 });
-                break;
-            case Kind.GeoRock:
-                if (_knownRocks.TryGetValue(key, out var known) && change.Value >= known) {
-                    break;
-                }
-
-                _knownRocks[key] = change.Value;
-                if (_geoRocksField?.GetValue(scenes) is SceneData.PersistentItemDataCollection<int, SceneData.SerializableIntData> rocks) {
-                    rocks.SetValue(new PersistentItemData<int> {
-                        SceneName = change.Scene, ID = change.Id, Value = change.Value, IsSemiPersistent = false
-                    });
-                }
-
                 break;
         }
     }

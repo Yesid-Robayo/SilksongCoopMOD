@@ -295,7 +295,7 @@ away without being able to change them.
 | Silk to revive | 3 · 6 · 9 · Free | 6 |
 | Health on getting up | 1 · 2 · 3 · All | 1 |
 | Invulnerable after getting up | 1 · 2 · 3 · 5 s | 2 s |
-| Benches revive fallen players | Yes · No | Yes |
+| Benches revive fallen players (in any room, except during a fight) | Yes · No | Yes |
 | Respawn with the host (when everyone falls) | Yes · No | Yes |
 | Group capture | Yes · No | Yes |
 | Names · Partner health · Arrows to partners · Notices · Boss bar | Yes · No | Yes |

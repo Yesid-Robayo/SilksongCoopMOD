@@ -579,6 +579,7 @@
   "Return to last bench": "返回上一个长椅",
   "The host doesn't allow returning to the last bench": "主机不允许返回上一个长椅",
   "Not now: there's a fight in this room": "现在不行：这个房间正在战斗",
+  "{0} is in a fight: the bench can't revive her": "{0} 正在战斗：长椅无法救活她",
   "You haven't rested at any bench yet": "你还没有在任何长椅上休息过",
   "Couldn't return to the last bench": "无法返回上一个长椅",
   "{0} returned to their last bench": "{0} 返回了上一个长椅"
