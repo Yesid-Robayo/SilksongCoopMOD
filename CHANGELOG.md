@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.76.0 (2026-12-27)
+## 0.76.0
 
 - **Fixed: too much glow when your partner moved a little away.** At medium range, mostly when jumping and in fights, the
   light of both Hornets added up and washed out the area between them. Reported on Discord.
@@ -33,7 +33,7 @@
 - **Fixed: the gate of the Skarrgard arena could stay open for the whole fight.** It happened when one player woke it up
   with a hit while the other was in another room. Other arenas that start the same way are fixed too. Reported on Discord.
 
-## 0.75.0 (2026-12-23)
+## 0.75.0
 
 - **Fixed: you could miss a Silk Heart forever.** If you were down or out of the game when your partner picked it up,
   there was no way to get it anymore. Now you receive it when you sit on a bench, also in worlds where it already
@@ -43,7 +43,7 @@
   In fights it costs the same as before. Reported on Discord.
 - **Fixed: "Match the host's level" didn't give Silk Hearts** unless the host also had more maximum silk than you.
 
-## 0.74.0 (2026-12-23)
+## 0.74.0
 
 - **Works with Silksong's December 22 patch (1.1.33502).** The mod still works with 1.1.33404 and 1.1.33339 too;
   everyone in the game needs the same game version.
@@ -81,7 +81,7 @@
 - **Fixed: if you drowned in the final pirate fight, you could be stuck below with no way back.** Now the sea goes down for
   everyone and you can climb up again.
 
-## 0.73.0 (2026-12-20)
+## 0.73.0
 
 - **Fixed: too much glow around Hornet when playing together.** Your partner's light was added on top of yours, so
   standing together lit everything far too brightly. Now two players together look like a single light, and your
@@ -122,7 +122,7 @@
   than once, its particles were missing on your screen (and the log filled with "could not copy" warnings). Now you see
   them too.
 
-## 0.72.0 (2026-12-17)
+## 0.72.0
 
 - **New: host option "Share items".** Whatever one player picks up from the ground or gets from a character (gifts,
   crests, upgrades), the others get too, with a notice saying who got it. It's off by default. Quest rewards work as
@@ -195,7 +195,7 @@
   - leaving right after choosing your skin could leave your HUD with the game's look the next time;
   - a partner's old skin stayed in memory if they changed it while yours was loading.
 
-## 0.71.0 (2026-12-16)
+## 0.71.0
 
 - **Fixed: players who went down high up couldn't be revived.** If someone went down in the air and their body fell to
   the ground, the host kept looking for them where they went down: every bind next to the body showed "is reviving you"
@@ -207,7 +207,7 @@
   example, respawning after a hazard), she was left without gravity: she didn't come down and only moved side to side.
   Now she always gets her normal physics back once she's no longer down.
 
-## 0.70.0 (2026-12-16)
+## 0.70.0
 
 - **Fixed: reviving got stuck.** If a player died for real while the host still saw someone standing, the host kept them
   as "down" forever. After that, "X is reviving you" started and stopped over and over and never finished.
@@ -272,7 +272,7 @@
 - **macOS and Linux:** if you installed with an older `install.sh`, the in-game updater no longer updates BepInEx. Run
   the new `install.sh` once to fix that.
 
-## 0.69.0 (2026-12-15)
+## 0.69.0
 
 - **Fourth Chorus (the lava boss), the same on both screens:**
   - **The head no longer shows up away from the body.** The body moves smoothly and turns around together with the head
@@ -293,13 +293,13 @@
 - Fixed an error while checking a room's objects.
 - Network protocol 38: everyone needs 0.69.0.
 
-## 0.68.0 (2026-12-14)
+## 0.68.0
 
 - **Fixed: calling the Bell Beast.** When someone called it at a station, it only arrived on their screen: their
   partner kept seeing "Call" with an empty station. Now it arrives for everyone in the room, and anyone can use it to
   travel.
 
-## 0.67.0 (2026-12-14)
+## 0.67.0
 
 - **No more drops on network hiccups of up to a minute:** the connection waits 60 s without data before dropping (was 30).
 - **Ant colony arena:** the enemy that leaves its camp when the fight starts no longer stays lying on the partner's
@@ -460,7 +460,7 @@
 - **Packs copied with their folders.** A skin with its sheets inside `plugins\Patchwork\Spritesheets` (or the pack's
   folder) now shows up in the list.
 
-## 0.61.0 (2026-12-12)
+## 0.61.0
 
 - **The Citadel melodies, together.** In the Architect's cylinder puzzle, whoever steps on the plate no longer starts
   the choir alone: it waits for everyone and starts on every screen at once, and each player plays their own Needolin

@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.76.0 (27/12/2026)
+## 0.76.0
 
 - **Arreglado: demasiado brillo cuando tu compañero se apartaba un poco.** A media distancia, y sobre todo al saltar y en
   las peleas, la luz de las dos Hornet se sumaba y quemaba la zona entre ellas. Reportado en Discord.
@@ -34,7 +34,7 @@
 - **Arreglado: la puerta de la arena de Skarrgard podía quedarse abierta toda la pelea.** Pasaba si uno lo despertaba de un
   golpe con el otro en otra sala. También en otras arenas que empiezan así. Reportado en Discord.
 
-## 0.75.0 (23/12/2026)
+## 0.75.0
 
 - **Arreglado: podías quedarte sin un Corazón de Seda para siempre.** Si estabas caído o fuera de la partida cuando tu
   compañero lo recogía, ya no había forma de conseguirlo. Ahora lo recibes al sentarte en un banco, también en mundos
@@ -45,7 +45,7 @@
 - **Arreglado: «Ponerme al nivel del host» no daba los Corazones de Seda** si el anfitrión no tenía además más seda
   máxima que tú.
 
-## 0.74.0 (23/12/2026)
+## 0.74.0
 
 - **Funciona con el parche de Silksong del 22 de diciembre (1.1.33502).** El mod sigue funcionando también con la
   1.1.33404 y la 1.1.33339; todos en la partida tienen que tener la misma versión del juego.
@@ -82,7 +82,7 @@
 - **Arreglado: si te ahogabas en la pelea final del pirata, podías quedarte abajo sin forma de volver.** Ahora el mar baja
   para todos y puedes subir otra vez.
 
-## 0.73.0 (20/12/2026)
+## 0.73.0
 
 - **Arreglado: demasiado brillo alrededor de Hornet al jugar juntos.** La luz del compañero se sumaba a la tuya y, juntas,
   lo iluminaban todo de más. Ahora dos jugadores juntos se ven como una sola luz, y la del compañero vuelve a medida que
@@ -125,7 +125,7 @@
   compañero cargaba el ascensor más de una vez, sus partículas faltaban en tu pantalla (y el registro se llenaba de avisos
   «no se pudo copiar»). Ahora las ves también.
 
-## 0.72.0 (17/12/2026)
+## 0.72.0
 
 - **Nuevo: opción del anfitrión «Compartir objetos».** Lo que un jugador recoge del suelo o recibe de un personaje
   (regalos, blasones, mejoras) lo reciben también los demás, con un aviso de quién lo consiguió. Viene desactivada. Las
@@ -202,7 +202,7 @@
   - salir justo después de elegir tu skin podía dejar tu HUD con el aspecto del juego la vez siguiente;
   - la skin vieja de un compañero se quedaba en memoria si la cambiaba mientras cargaba la tuya.
 
-## 0.71.0 (16/12/2026)
+## 0.71.0
 
 - **Arreglado: no se podía levantar a quien caía desde lo alto.** Si alguien caía en el aire y su cuerpo bajaba hasta el
   suelo, el anfitrión seguía buscándolo donde cayó: cada bind junto al cuerpo decía «te está levantando» y se cortaba.
@@ -214,7 +214,7 @@
   ejemplo, al reaparecer tras un peligro), se quedaba sin gravedad: no bajaba y solo se movía de lado a lado. Ahora
   siempre recupera su física normal al dejar de estar caída.
 
-## 0.70.0 (16/12/2026)
+## 0.70.0
 
 - **Arreglado: revivir se quedaba atascado.** Si un jugador moría de verdad mientras el anfitrión aún veía a alguien en
   pie, el anfitrión lo seguía teniendo como «caído» para siempre. Desde entonces, «X te está levantando» empezaba y se
@@ -284,7 +284,7 @@
 - **macOS y Linux:** si instalaste con un `install.sh` anterior, el actualizador del juego ya no actualiza BepInEx.
   Ejecuta una vez el `install.sh` nuevo para arreglarlo.
 
-## 0.69.0 (15/12/2026)
+## 0.69.0
 
 - **Cuarto Coro (el jefe de la lava), igual en las dos pantallas:**
   - **La cabeza ya no sale lejos del cuerpo.** El cuerpo se mueve suave y se da la vuelta a la vez que la cabeza en
@@ -305,13 +305,13 @@
 - Arreglado un error al revisar los objetos de una sala.
 - Protocolo de red 38: todos necesitan la 0.69.0.
 
-## 0.68.0 (14/12/2026)
+## 0.68.0
 
 - **Arreglado: llamar a la Bestia Campana.** Cuando alguien la llamaba en una estación, solo llegaba en su pantalla: el
   compañero seguía viendo «Llamar» con la estación vacía. Ahora llega para todos los de la sala, y cualquiera puede
   usarla para viajar.
 
-## 0.67.0 (14/12/2026)
+## 0.67.0
 
 - **Sin cortes por microcortes de hasta un minuto:** la conexión aguanta 60 s sin datos antes de cortarse (antes 30).
 - **Arena de la colonia de hormigas:** el enemigo que se va del campamento al empezar la pelea ya no se queda tirado en la
@@ -476,7 +476,7 @@
 - **Packs copiados con sus carpetas.** Una skin con sus hojas dentro de `plugins\Patchwork\Spritesheets` (o de la
   carpeta del pack) ya sale en la lista.
 
-## 0.61.0 (12/12/2026)
+## 0.61.0
 
 - **Las melodías de la Ciudadela, juntos.** En el puzle de los cilindros del Arquitecto, quien pisa la placa ya no
   empieza solo el coro: espera a que estén todos y empieza a la vez en todas las pantallas, y cada uno toca su Needolin
