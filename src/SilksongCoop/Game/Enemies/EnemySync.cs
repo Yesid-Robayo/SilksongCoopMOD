@@ -191,8 +191,8 @@ internal sealed partial class EnemySync {
         public bool LookTouched;
         public uint LastSentColor;
         public float LastSentZ;
-        public Vector2 InitialScale;
-        public Vector2 LastSentScale;
+        public Vector4 InitialScale;
+        public Vector4 LastSentScale;
 
         /// <summary>
         /// Enemigo cuya FSM lo maneja (lo creó, lo recicla o le manda órdenes): lo mueve siempre el mismo PC que a él. Ver
@@ -1767,7 +1767,8 @@ internal sealed partial class EnemySync {
                 count++;
                 EnemyFrame.WriteState(writer, sent.Id, sent.LastSent, sent.LastSentParts, sent.LastSentGuard,
                     sent.LookTouched, sent.LastSentColor, sent.LastSentZ, sent.ParticleParts != 0, sent.LastSentEmitting,
-                    sent.Rig != null, sent.Props != null, sent.DamageSent, sent.LayerSent, sent.LastSentScale.x, sent.LastSentScale.y);
+                    sent.Rig != null, sent.Props != null, sent.DamageSent, sent.LayerSent, sent.LastSentScale.x, sent.LastSentScale.y,
+                    sent.LastSentScale.z, sent.LastSentScale.w);
                 if (sent.Rig != null) {
                     EnemyFrame.WriteRig(writer, sent.RigSent);
                 }
@@ -1807,19 +1808,25 @@ internal sealed partial class EnemySync {
         return (uint) c.r << 24 | (uint) c.g << 16 | (uint) c.b << 8 | c.a;
     }
 
-    /// <summary>Tamaño de la raíz, sin signo (hacia dónde mira va en el estado).</summary>
-    private static Vector2 SizeOf(Enemy enemy) {
+    /// <summary>Tamaño de la raíz (x, y) y el propio de su dibujo (z, w), sin signo (hacia dónde mira va en el estado).</summary>
+    private static Vector4 SizeOf(Enemy enemy) {
         var scale = enemy.Transform.localScale;
-        return new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+        var sprite = enemy.Sprite != null ? enemy.Sprite.scale : Vector3.one;
+        return new Vector4(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(sprite.x), Mathf.Abs(sprite.y));
     }
 
-    private static bool SameSize(Vector2 a, Vector2 b) => Mathf.Abs(a.x - b.x) < 0.001f && Mathf.Abs(a.y - b.y) < 0.001f;
+    private static bool SameSize(Vector4 a, Vector4 b) => Mathf.Abs(a.x - b.x) < 0.001f && Mathf.Abs(a.y - b.y) < 0.001f &&
+                                                          Mathf.Abs(a.z - b.z) < 0.001f && Mathf.Abs(a.w - b.w) < 0.001f;
 
     /// <summary>Marioneta: el color, la Z y el tamaño que le puso su FSM en el dueño.</summary>
-    private static void ApplyLook(Enemy enemy, uint color, float z, Vector2 size) {
+    private static void ApplyLook(Enemy enemy, uint color, float z, Vector4 size) {
         if (!SameSize(size, SizeOf(enemy))) {
             var scale = enemy.Transform.localScale;
             enemy.Transform.localScale = new Vector3(scale.x < 0f ? -size.x : size.x, scale.y < 0f ? -size.y : size.y, scale.z);
+            if (enemy.Sprite != null) {
+                var sprite = enemy.Sprite.scale;
+                enemy.Sprite.scale = new Vector3(sprite.x < 0f ? -size.z : size.z, sprite.y < 0f ? -size.w : size.w, sprite.z);
+            }
         }
 
         if (enemy.Sprite != null && ColorOf(enemy) != color) {
@@ -2246,7 +2253,8 @@ internal sealed partial class EnemySync {
                 }
 
                 if (entry.HasLook) {
-                    ApplyLook(enemy, entry.Color, entry.Z, new Vector2(entry.ScaleX, entry.ScaleY));
+                    ApplyLook(enemy, entry.Color, entry.Z, new Vector4(entry.ScaleX, entry.ScaleY,
+                        entry.SpriteScaleX, entry.SpriteScaleY));
                 }
 
                 if (entry.HasDamage) {

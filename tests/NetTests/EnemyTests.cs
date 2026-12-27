@@ -114,11 +114,13 @@ public static partial class Program {
         writer = NewReviveWriter(buffer);
         EnemyFrame.WriteStatesHeader(writer, 77, 5, 2);
         var looked = new PlayerSnapshot { X = 1f, Y = 2f, FacingRight = true, Extra = EnemyFrame.ThreadedBit };
-        EnemyFrame.WriteState(writer, 11, looked, 3, 0, hasLook: true, color: 0x000000FF, z: -25f, scaleX: 1.4f, scaleY: 0.75f);
+        EnemyFrame.WriteState(writer, 11, looked, 3, 0, hasLook: true, color: 0x000000FF, z: -25f, scaleX: 1.4f, scaleY: 0.75f,
+            spriteScaleX: 0.9f, spriteScaleY: 1.1f);
         EnemyFrame.WriteState(writer, 12, looked, 3);
         var entries = new List<EnemyFrame.Entry>();
         Assert(EnemyFrame.ReadStates(NewReviveReader(buffer, writer.Length), out scene, entries) && entries.Count == 2 &&
-               entries[0].HasLook && entries[0].Color == 0x000000FF && entries[0].Z == -25f && entries[0].ScaleX == 1.4f && entries[0].ScaleY == 0.75f && entries[0].State.FacingRight &&
+               entries[0].HasLook && entries[0].Color == 0x000000FF && entries[0].Z == -25f && entries[0].ScaleX == 1.4f && entries[0].ScaleY == 0.75f &&
+               entries[0].SpriteScaleX == 0.9f && entries[0].SpriteScaleY == 1.1f && entries[0].State.FacingRight &&
                entries[0].State.Extra == EnemyFrame.ThreadedBit && !entries[1].HasLook && entries[1].State.FacingRight,
             "el color, la Z y el tamaño del enemigo no llegaron igual");
 

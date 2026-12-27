@@ -76,6 +76,10 @@ internal static class EnemyFrame {
         public float ScaleX;
         public float ScaleY;
 
+        /// <summary>Tamaño propio del dibujo (tk2d), sin signo: va aparte del de la raíz, y la FSM del Erudito cambia los dos.</summary>
+        public float SpriteScaleX;
+        public float SpriteScaleY;
+
         /// <summary>
         /// Lleva qué partículas suyas emiten (bit i = su sistema i en el orden de la jerarquía): solo los que tienen alguna. Su FSM las
         /// enciende y apaga con Play/Stop sin tocar el objeto, y en la marioneta, con la FSM apagada, se quedaban como
@@ -244,7 +248,8 @@ internal static class EnemyFrame {
     /// <param name="color">Color del sprite en RGBA, un byte cada uno (R en el más alto).</param>
     public static void WriteState(PacketWriter writer, uint id, in PlayerSnapshot state, ulong parts, byte guard = 0,
         bool hasLook = false, uint color = 0, float z = 0f, bool hasEmitting = false, ulong emitting = 0, bool hasRig = false,
-        bool hasProps = false, byte[] damage = null, int layer = -1, float scaleX = 1f, float scaleY = 1f) {
+        bool hasProps = false, byte[] damage = null, int layer = -1, float scaleX = 1f, float scaleY = 1f,
+        float spriteScaleX = 1f, float spriteScaleY = 1f) {
         var damageCount = Math.Min(MaxDamagers, damage?.Length ?? 0);
         var hasLayer = layer >= 0 && layer <= MaxLayer;
         writer.WriteUInt(id);
@@ -264,6 +269,8 @@ internal static class EnemyFrame {
             writer.WriteFloat(z);
             writer.WriteFloat(scaleX);
             writer.WriteFloat(scaleY);
+            writer.WriteFloat(spriteScaleX);
+            writer.WriteFloat(spriteScaleY);
         }
 
         if (hasEmitting) {
@@ -290,7 +297,7 @@ internal static class EnemyFrame {
         PropState[] props, int damagers = 0, bool hasLayer = false) {
         var size = 4 + 4 + 4 + 1 + 1 + 1 + 2 + 1 + 2 + 8;
         if (hasLook) {
-            size += 4 + 4 + 4 + 4;
+            size += 4 + 4 + 4 + 4 + 4 + 4;
         }
 
         if (hasEmitting) {
@@ -385,6 +392,8 @@ internal static class EnemyFrame {
                 entry.Z = reader.ReadFloat();
                 entry.ScaleX = reader.ReadFloat();
                 entry.ScaleY = reader.ReadFloat();
+                entry.SpriteScaleX = reader.ReadFloat();
+                entry.SpriteScaleY = reader.ReadFloat();
             }
 
             if (entry.HasEmitting) {
@@ -460,7 +469,8 @@ internal static class EnemyFrame {
 
             if (!Finite(state.X) || !Finite(state.Y) || state.Rotation >= 36000 || GuardDirection(entry.Guard) > 13 ||
                 (entry.Guard & 0x08) != 0 || (facing & ~(1 | LookBit | EmitBit | RigBit | PropBit | ShownBit | DamageBit | LayerBit)) != 0 ||
-                entry.HasLook && (!Finite(entry.Z) || Math.Abs(entry.Z) > MaxZ || !SaneScale(entry.ScaleX) || !SaneScale(entry.ScaleY))) {
+                entry.HasLook && (!Finite(entry.Z) || Math.Abs(entry.Z) > MaxZ || !SaneScale(entry.ScaleX) || !SaneScale(entry.ScaleY) ||
+                                  !SaneScale(entry.SpriteScaleX) || !SaneScale(entry.SpriteScaleY))) {
                 return false;
             }
 

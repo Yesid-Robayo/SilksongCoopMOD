@@ -825,6 +825,12 @@ internal sealed partial class RoomRecheck {
     /// devuelve el mando a Hornet (la ponía de pie estando caída): entra en el paso siguiente, que solo sube el banco.
     /// </summary>
     private void OpenPaidBenchesWhileDowned() {
+        // Lo pendiente puede no ser un banco y seguir ahí hasta que la levanten: se mira unas veces por segundo
+        if (Time.unscaledTime < _nextPaidBenchLook) {
+            return;
+        }
+
+        _nextPaidBenchLook = Time.unscaledTime + PaidBenchLookSeconds;
         foreach (var item in All<PersistentBoolItem>()) {
             if (!InGameScene(item) || item.GetSceneName() != _scene || !_pendingItems.Contains(item.GetId())) {
                 continue;
@@ -848,6 +854,9 @@ internal sealed partial class RoomRecheck {
             }
         }
     }
+
+    private const float PaidBenchLookSeconds = 0.25f;
+    private float _nextPaidBenchLook;
 
     private static bool SendIfListening(GameObject go, string eventName) {
         foreach (var fsm in go.GetComponents<PlayMakerFSM>()) {
