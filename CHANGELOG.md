@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.76.0 (not released yet)
+## 0.76.0 (2026-12-27)
 
 - **Fixed: too much glow when your partner moved a little away.** At medium range, mostly when jumping and in fights, the
   light of both Hornets added up and washed out the area between them. Reported on Discord.

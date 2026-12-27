@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.76.0 (sin publicar todavía)
+## 0.76.0 (27/12/2026)
 
 - **Arreglado: demasiado brillo cuando tu compañero se apartaba un poco.** A media distancia, y sobre todo al saltar y en
   las peleas, la luz de las dos Hornet se sumaba y quemaba la zona entre ellas. Reportado en Discord.
