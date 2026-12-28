@@ -70,6 +70,7 @@ internal sealed partial class EnemySync {
         InstallPart(InstallBellBeast, harmony, "llamada a la Bestia Campana");
         InstallPart(InstallRemoved, harmony, "enemigos que se borran solos");
         InstallPart(InstallReleased, harmony, "piezas que suelta un enemigo");
+        InstallPart(InstallBerries, harmony, "bichos con una baya de cada jugador");
         InstallPart(InstallPartEvents, harmony, "avisos a las piezas con FSM propia");
         InstallPart(InstallPuppetNpcEvents, harmony, "charlas de las marionetas");
         if (silk == 0) {

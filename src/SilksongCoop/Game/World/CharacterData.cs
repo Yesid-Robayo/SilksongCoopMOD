@@ -136,6 +136,16 @@ internal static class CharacterData {
     /// </summary>
     private static readonly string[] StoryFields = { "act3_wokeUp" };
 
+    /// <summary>
+    /// La baya de musgo que lleva un Aspid Collector en Mosstown, en Bonegrave y en Bonetown (la misma en el acto 3, en
+    /// Bone_01b): con el dato en sí, el juego quita al bicho entero. Eran del mundo, y la que cogía uno a solas se acababa
+    /// para todos. A un personaje de antes le faltan los datos y las encuentra otra vez; el anfitrión se queda con lo que
+    /// tenía el mundo. Con dos en la sala y solo uno con ella cogida, ver <c>EnemySync.Berries</c>.
+    /// </summary>
+    private static readonly string[] AspidBerryFields = {
+        "mosstownAspidBerryCollected", "bonegraveAspidBerryCollected", "bonetownAspidBerryCollected"
+    };
+
     /// <summary>Propiedad del JSON del personaje con su propio mapa (ver <see cref="MapLists"/>).</summary>
     private const string MapProperty = "_map";
 
@@ -229,7 +239,7 @@ internal static class CharacterData {
         var fields = new Dictionary<string, FieldInfo>();
         var names = StateFields.Concat(RespawnFields).Concat(CocoonFields).Concat(NeedleFields).Concat(AbilityFields)
             .Concat(TutorialFields).Concat(CrestAndToolFields).Concat(InventoryFields).Concat(PurchaseFields)
-            .Concat(MapFields).Concat(MinigameFields).Concat(StoryFields)
+            .Concat(MapFields).Concat(MinigameFields).Concat(StoryFields).Concat(AspidBerryFields)
             .Concat(typeof(PlayerData).GetFields(BindingFlags.Public | BindingFlags.Instance)
                 .Where(f => f.FieldType == typeof(bool) && MapOwnedPattern.IsMatch(f.Name)).Select(f => f.Name));
         foreach (var name in names) {
@@ -247,6 +257,9 @@ internal static class CharacterData {
 
     /// <summary>Si un campo es del personaje (no se comparte).</summary>
     public static bool IsCharacterField(string name) => Fields.ContainsKey(name);
+
+    /// <summary>Si es el sí/no de la baya que lleva un bicho (<see cref="AspidBerryFields"/>).</summary>
+    public static bool IsAspidBerry(string name) => !string.IsNullOrEmpty(name) && Array.IndexOf(AspidBerryFields, name) >= 0;
 
     /// <summary>Si un objeto de sala lo recoge cada jugador por su cuenta (no se comparte).</summary>
     public static bool IsIndividualItem(string scene, string id) =>

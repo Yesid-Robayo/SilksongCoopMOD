@@ -178,6 +178,12 @@ internal sealed partial class EnemySync {
         /// <summary>Escondido aquí porque en el dueño no se ve (ver MatchOwnerPresence).</summary>
         public bool HiddenByOwner;
 
+        /// <summary>El dato de la baya que lleva (ver EnemySync.Berries); null si no lleva una.</summary>
+        public string BerryField;
+
+        /// <summary>Se ve aquí porque un compañero aún no cogió su baya: en la sala de este jugador ya no estaría.</summary>
+        public bool ShownForPartner;
+
         /// <summary>Cuándo se avisó por última vez de que aquí está y en el dueño no (ver EnemySync.Absence).</summary>
         public float AbsentSentAt = -100f;
 
@@ -543,6 +549,7 @@ internal sealed partial class EnemySync {
     }
 
     public void Detach() {
+        HideWokenCarriers(all: true);
         if (_session != null) {
             _session.On(States, null);
             _session.On(Control, null);
@@ -690,6 +697,10 @@ internal sealed partial class EnemySync {
         }
 
         FrameCost.Probe("Enemies.Scan", scanStart);
+
+        if (_wakingCarriers.Count > 0) {
+            HideWokenCarriers();
+        }
 
         if (!_scanned) {
             return;
@@ -1037,6 +1048,7 @@ internal sealed partial class EnemySync {
             CameLater = summonId != 0 || _scanned
         };
         AdoptChildSprite(enemy);
+        enemy.BerryField = BerryFieldOf(enemy.Root);
         _enemies[id] = enemy;
         _byHealth[health] = enemy;
         RegisterSources(enemy);
@@ -1594,6 +1606,10 @@ internal sealed partial class EnemySync {
             MatchOwnerPresence(enemy, state.Visible);
         } else {
             enemy.ShownSince = enemy.HiddenSince = 0f;
+        }
+
+        if (enemy.BerryField != null && MatchBerryCarrier(enemy, active)) {
+            return;
         }
 
         if (enemy.HiddenByOwner) {
@@ -2243,6 +2259,10 @@ internal sealed partial class EnemySync {
 
             enemy.Buffer.Add(entry.State, time, holdGapTicks: HoldGapTicks);
             enemy.HasState = true;
+            if (FromMissingCarrier(enemy, in entry.State)) {
+                continue;
+            }
+
             try {
                 ApplyParts(enemy, entry.Parts);
                 if (entry.HasEmitting) {
@@ -2355,13 +2375,19 @@ internal sealed partial class EnemySync {
 
         if (previous == me && controller != me && !enemy.Puppet) {
             // El traspaso lleva el número de la asignación en la que este PC lo movía: la anterior a la que empieza
-            SendHandoverTo(enemy, controller, enemy.Ownership.PreviousKnown, enemy.Ownership.Previous);
+            if (!BerryCarrierGone(enemy)) {
+                SendHandoverTo(enemy, controller, enemy.Ownership.PreviousKnown, enemy.Ownership.Previous);
+            }
+
             MakePuppet(enemy);
             Log.Info($"Suelto {enemy.Root.name} → {controller}");
         } else if (controller == me && enemy.Puppet) {
             // Si el que lo movía sigue en la sala, se espera su traspaso; si no, se sigue desde aquí
             var previousHere = _session.TryGetPlayer(previous, out var player) && player.Scene == _scene && previous != me;
-            if (previousHere && HasUsableSavedHandover(enemy)) {
+            if (previousHere && enemy.BerryField != null && enemy.HiddenByOwner) {
+                // No manda traspaso (BerryCarrierGone): aquí empieza de cero, como al entrar en la sala
+                TakeControl(enemy, null, "el que lo movía ya no lo tiene en su sala");
+            } else if (previousHere && HasUsableSavedHandover(enemy)) {
                 // El traspaso llegó antes que el reparto: no hace falta esperar
                 TakeControl(enemy, null, "traspaso ya recibido");
             } else if (previousHere) {

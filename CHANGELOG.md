@@ -17,6 +17,9 @@
 - **Fixed: a partner's skin could stay incomplete** if they took it off and put it back on while it was arriving.
 - **Fixed: a wish's reward was paid twice** if both players claimed it at the same moment. Now each player gets it only once.
   Reported on Discord.
+- **Fixed: the mossberry carried by a flying bug was gone for everyone once one player took it alone.** Each player now has
+  their own: whoever arrives later finds the bug with its berry. In a world already started, guests can find all three again.
+  Reported on Discord.
 
 ## 0.76.0
 

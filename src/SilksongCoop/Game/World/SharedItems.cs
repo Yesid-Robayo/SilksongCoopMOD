@@ -243,6 +243,12 @@ internal sealed class SharedItems {
                 return default;
             }
 
+            // La que llevaba un bicho: su sitio es el dato del personaje, no un objeto de la sala
+            var berry = EnemySync.BerryFieldOf(action.Fsm);
+            if (berry != null) {
+                return new Origin(GameManager.instance != null ? GameManager.instance.sceneName : null, null, berry, fromFsm: true);
+            }
+
             var saved = owner.GetComponent<PersistentBoolItem>();
             if (saved == null && owner.name.StartsWith(BerryPickupName, StringComparison.Ordinal)) {
                 saved = BrokenVineNear(owner.transform.position);
@@ -465,6 +471,20 @@ internal sealed class SharedItems {
     /// </summary>
     private static bool HasOwnFrom(Pending pending, out string why) {
         why = null;
+        if (CharacterData.IsAspidBerry(pending.Field)) {
+            if (PlayerData.instance != null && PlayerData.instance.GetBool(pending.Field)) {
+                why = "ya cogiste la tuya de ese bicho";
+                return true;
+            }
+
+            if (GameManager.instance != null && GameManager.instance.sceneName == pending.Scene) {
+                why = "estás en esa sala y la tuya sigue ahí";
+                return true;
+            }
+
+            return false;
+        }
+
         if (string.IsNullOrEmpty(pending.Scene) || string.IsNullOrEmpty(pending.Id) ||
             !CharacterData.IsIndividualItem(pending.Scene, pending.Id)) {
             return false;

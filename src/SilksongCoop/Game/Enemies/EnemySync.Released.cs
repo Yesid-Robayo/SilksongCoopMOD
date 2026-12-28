@@ -127,6 +127,8 @@ internal sealed partial class EnemySync {
                     SendRoomEvent(EnemyFrame.RoomEventKind.Released, enemy.Id, path,
                         EnemyFrame.FormatRelease(position.x, position.y, active));
                 }
+
+                HideTakenBerry(piece);
             }
         } finally {
             _pendingReleases.Clear();
@@ -203,6 +205,10 @@ internal sealed partial class EnemySync {
 
         piece.SetParent(null, true);
         piece.position = new Vector3(x, y, piece.position.z);
+        if (HideTakenBerry(piece)) {
+            return;
+        }
+
         // Su FSM la apagó la marioneta: vuelve a ser suya (y el guardián de las marionetas ya no la apaga)
         foreach (var fsm in piece.GetComponentsInChildren<PlayMakerFSM>(true)) {
             var index = enemy.Paused.FindIndex(p => p.Key == fsm);

@@ -17,6 +17,9 @@
 - **Arreglado: la skin de un compañero podía quedarse a medias** si se la quitaba y se la volvía a poner mientras llegaba.
 - **Arreglado: la recompensa de un deseo se cobraba dos veces** si los dos la reclamaban en el mismo momento. Ahora cada uno la
   recibe una sola vez. Reportado en Discord.
+- **Arreglado: la baya de musgo que lleva un bicho volador se acababa para todos si uno la cogía a solas.** Ahora cada jugador
+  tiene la suya: quien llega después encuentra al bicho con su baya. En un mundo ya empezado, los invitados vuelven a
+  encontrar las tres. Reportado en Discord.
 
 ## 0.76.0
 
