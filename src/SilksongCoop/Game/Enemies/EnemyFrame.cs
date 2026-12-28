@@ -758,13 +758,20 @@ internal static class EnemyFrame {
         public byte Simulated = 255;
         public byte Layer = 255;
 
+        /// <summary>
+        /// Si se dibujaba (<see cref="RendererBit"/>) y chocaba (<see cref="ColliderBit"/>) en el PC que lo movía (255 = no se
+        /// sabe). La marioneta va un poco por detrás: la de Gron, que sale escondido, aún estaba sin dibujar al llegarle el
+        /// traspaso con su FSM ya pasada del estado que lo enseña, y seguía invisible toda la pelea en los dos.
+        /// </summary>
+        public byte Shown = 255;
+
         /// <summary>Una copia para guardarla (el que se lee se reutiliza en cada mensaje).</summary>
         public Handover Clone() {
             var copy = new Handover {
                 SceneHash = SceneHash, Id = Id, To = To, EpochKnown = EpochKnown, Epoch = Epoch, VelocityX = VelocityX,
                 VelocityY = VelocityY, BodyType = BodyType, GravityScale = GravityScale, RootCount = RootCount,
                 RootMask = RootMask, FsmCount = FsmCount, FsmMask = FsmMask, PositionX = PositionX, PositionY = PositionY,
-                Constraints = Constraints, Simulated = Simulated, Layer = Layer
+                Constraints = Constraints, Simulated = Simulated, Layer = Layer, Shown = Shown
             };
             copy.States.AddRange(States);
             return copy;
@@ -796,6 +803,7 @@ internal static class EnemyFrame {
             writer.WriteByte(Constraints);
             writer.WriteByte(Simulated);
             writer.WriteByte(Layer);
+            writer.WriteByte(Shown);
         }
 
         public bool Read(PacketReader reader) {
@@ -862,6 +870,11 @@ internal static class EnemyFrame {
                 }
             } else {
                 Constraints = Simulated = Layer = 255;
+            }
+
+            Shown = reader.Remaining > 0 ? reader.ReadByte() : (byte) 255;
+            if ((Shown & ~(RendererBit | ColliderBit)) != 0) {
+                Shown = 255;
             }
 
             return true;

@@ -149,6 +149,7 @@ internal static class PatchAudit {
         "HutongGames.PlayMaker.Actions.RandomInt.OnEnter",
         "HutongGames.PlayMaker.Actions.RunDialogueBase.StartDialogue",
         "HutongGames.PlayMaker.Actions.SetDarknessLevel.OnEnter",
+        "HutongGames.PlayMaker.Actions.MatchScaleSign.OnEnter",
         "HutongGames.PlayMaker.Actions.SetMeshRenderer.OnEnter",
         "HutongGames.PlayMaker.Actions.SetParent.OnEnter",
         "HutongGames.PlayMaker.Actions.SetPositionToObject2D.OnEnter",

@@ -300,7 +300,7 @@ public static partial class Program {
             "un tipo de vida desconocido no se rechazó");
 
         var handover = new EnemyFrame.Handover {
-            SceneHash = 77, Id = 3, To = 2, EpochKnown = true, Epoch = 41, VelocityX = -4f, VelocityY = 1f
+            SceneHash = 77, Id = 3, To = 2, EpochKnown = true, Epoch = 41, VelocityX = -4f, VelocityY = 1f, Shown = EnemyFrame.RendererBit
         };
         handover.States.Add(new KeyValuePair<string, string>("Control", "Attack Antic"));
         handover.States.Add(new KeyValuePair<string, string>("Berry Sprite", ""));
@@ -308,7 +308,7 @@ public static partial class Program {
         handover.Write(writer);
         var handoverRead = new EnemyFrame.Handover();
         Assert(handoverRead.Read(NewReviveReader(buffer, writer.Length)) && handoverRead.To == 2 &&
-               handoverRead.EpochKnown && handoverRead.Epoch == 41 && handoverRead.VelocityX == -4f && handoverRead.States.Count == 2 &&
+               handoverRead.EpochKnown && handoverRead.Epoch == 41 && handoverRead.VelocityX == -4f && handoverRead.Shown == EnemyFrame.RendererBit && handoverRead.States.Count == 2 &&
                handoverRead.States[0].Value == "Attack Antic" && handoverRead.States[1].Value == "",
             "el traspaso no llegó igual");
     }

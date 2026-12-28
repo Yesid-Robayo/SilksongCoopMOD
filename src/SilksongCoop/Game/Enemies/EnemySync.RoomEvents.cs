@@ -57,11 +57,13 @@ internal sealed partial class EnemySync {
     /// donde quedó la vez anterior y las corrientes no subían en el PC que no lo mueve.
     /// <c>SetParent</c>: en el barrido, el Cuarto Coro cuelga el destello de su cuerpo y luego lo coloca en coordenadas
     /// locales; sin colgarlo, en el otro PC esas coordenadas iban al mundo (11,5; 2,3) y el destello salía fuera de la sala.
+    /// <c>MatchScaleSign</c>: lo que gira hacia donde mira el jefe. La espada de Signis (Dock_09, «Projectile») vuela hacia
+    /// el lado de su propia escala: sin repetirlo, en el otro PC salía con el giro de la vez anterior, a veces hacia atrás.
     private static readonly string[] MirroredActions = {
         "DisplayBossTitle", "StartRoarEmitter", "StartRoarEmitterV2", "StopRoarEmitter", "ApplyMusicCue", "TransitionToAudioSnapshot",
         "ActivateGameObject", "ActivateAllChildren", "AnimatorPlay", "Tk2dPlayAnimationChildren", "SetDarknessLevel",
         "ActivateGameObjectDelay", "SetPositionToObject2D", "SetPositionToObject", "SetPosition", "SetScale", "SetMeshRenderer",
-        "SetParent"
+        "SetParent", "MatchScaleSign"
     };
 
     /// <summary>
@@ -73,7 +75,7 @@ internal sealed partial class EnemySync {
     /// el suelo; sin repetirla no salían en el PC que no la mueve.
     private static readonly string[] SceneActions = {
         "ActivateGameObject", "ActivateAllChildren", "AnimatorPlay", "Tk2dPlayAnimationChildren", "ActivateGameObjectDelay",
-        "SetPositionToObject2D", "SetPositionToObject", "SetPosition", "SetScale", "SetMeshRenderer", "SetParent"
+        "SetPositionToObject2D", "SetPositionToObject", "SetPosition", "SetScale", "SetMeshRenderer", "SetParent", "MatchScaleSign"
     };
 
     /// <summary>
@@ -81,7 +83,7 @@ internal sealed partial class EnemySync {
     /// en cada estado (y su FSM las saca de variables que en la marioneta están viejas, como «Slam Pos»).
     /// </summary>
     private static readonly string[] RigPlacingActions = {
-        "SetPositionToObject2D", "SetPositionToObject", "SetPosition", "SetScale", "SetParent"
+        "SetPositionToObject2D", "SetPositionToObject", "SetPosition", "SetScale", "SetParent", "MatchScaleSign"
     };
 
     /// <summary>
@@ -97,10 +99,11 @@ internal sealed partial class EnemySync {
         var target = action switch {
             HutongGames.PlayMaker.Actions.SetPositionToObject2D place => place.targetObject,
             HutongGames.PlayMaker.Actions.SetPositionToObject place => place.targetObject,
+            HutongGames.PlayMaker.Actions.MatchScaleSign match => match.MatchTo,
             _ => null
         };
         if (target == null) {
-            return action is HutongGames.PlayMaker.Actions.SetPositionToObject2D or HutongGames.PlayMaker.Actions.SetPositionToObject;
+            return action is HutongGames.PlayMaker.Actions.MatchScaleSign or HutongGames.PlayMaker.Actions.SetPositionToObject2D or HutongGames.PlayMaker.Actions.SetPositionToObject;
         }
 
         return target.Value == null || HeroOwnership.IsOwned(target.Value.transform) ||
@@ -115,10 +118,20 @@ internal sealed partial class EnemySync {
         return target != null ? target.name : "?";
     }
 
-    /// <summary>El objeto sobre el que actúa la acción (su campo «gameObject»), o null.</summary>
+    /// <summary>El campo con el objeto sobre el que actúa ese tipo de acción.</summary>
+    private static System.Reflection.FieldInfo TargetField(Type type) {
+        if (!TargetFields.TryGetValue(type, out var field)) {
+            field = AccessTools.Field(type, type == typeof(HutongGames.PlayMaker.Actions.MatchScaleSign) ? "Target" : "gameObject");
+            TargetFields[type] = field;
+        }
+
+        return field;
+    }
+
+    /// <summary>El objeto sobre el que actúa la acción, o null.</summary>
     private static GameObject TargetOf(Fsm fsm, FsmStateAction action) {
         try {
-            var value = AccessTools.Field(action.GetType(), "gameObject")?.GetValue(action);
+            var value = TargetField(action.GetType())?.GetValue(action);
             return value switch {
                 FsmOwnerDefault owner => fsm.GetOwnerDefaultTarget(owner),
                 FsmGameObject variable => variable.Value,
@@ -354,7 +367,7 @@ internal sealed partial class EnemySync {
         }
 
         if (Array.IndexOf(SceneActions, __instance.GetType().Name) >= 0 && !sync.ChangesRoom(__instance, enemy, kind) ||
-            PlacesAtHero(__instance) || PlacesFromVariables(__instance)) {
+            PlacesAtHero(__instance) || PlacesFromVariables(__instance) && !PlacesOwnLoose(__instance)) {
             return;
         }
 
@@ -382,6 +395,8 @@ internal sealed partial class EnemySync {
             sync._writeRoomEvent.ActionIndex = (byte) index;
             sync._writeRoomEvent.Text = kind != EnemyFrame.RoomEventKind.Action ? string.Empty
                 : _sendingActivation ? ActivationText(__instance)
+                : __instance is HutongGames.PlayMaker.Actions.MatchScaleSign match ? SignText(match)
+                : __instance is HutongGames.PlayMaker.Actions.SetPosition place && PlacesFromVariables(place) ? PlaceText(place)
                 : TitleOf(__instance);
             if (sync._writeRoomEvent.Text.Length > 0 && IsTitleKey(sync._writeRoomEvent.Text)) {
                 BossTitleKey = sync._writeRoomEvent.Text;
@@ -460,6 +475,86 @@ internal sealed partial class EnemySync {
         if (target.transform.parent == null) {
             target.transform.position = new Vector3(x, y, z);
         }
+    }
+
+    /// <summary>
+    /// Si la acción coloca, una sola vez y con variables, algo que la propia FSM soltó en la sala: el tajo cruzado de Lace en
+    /// la torre («Cross Slash», Song_Tower_01), que se pone donde está Hornet. Ese sí se repite, con el sitio que tomó en el
+    /// dueño: en el otro PC se quedaba donde salió la primera vez, a 10 unidades. Lo que la FSM elige en cada ataque (las
+    /// hoces, los tentáculos) no entra: en la marioneta su variable guarda otro objeto.
+    /// </summary>
+    private static bool PlacesOwnLoose(FsmStateAction action) {
+        if (action is not HutongGames.PlayMaker.Actions.SetPosition { everyFrame: false } place || action.Fsm == null) {
+            return false;
+        }
+
+        var target = TargetOf(action.Fsm, action);
+        var name = place.gameObject?.GameObject?.Name;
+        if (target == null || target.transform.parent != null || string.IsNullOrEmpty(name)) {
+            return false;
+        }
+
+        foreach (var state in action.Fsm.States) {
+            foreach (var other in state.Actions) {
+                if (other is HutongGames.PlayMaker.Actions.SetParent parenting && parenting.parent?.Value == null &&
+                    parenting.gameObject?.GameObject?.Name == name) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Dónde va a dejar un <c>SetPosition</c> a su objeto, que está suelto en la sala («A:x;y;z»).</summary>
+    private static string PlaceText(HutongGames.PlayMaker.Actions.SetPosition place) {
+        var target = TargetOf(place.Fsm, place);
+        if (target == null) {
+            return ActivationMark;
+        }
+
+        var at = place.vector is { IsNone: false } ? place.vector.Value : target.transform.position;
+        at.x = place.x is { IsNone: false } ? place.x.Value : at.x;
+        at.y = place.y is { IsNone: false } ? place.y.Value : at.y;
+        at.z = place.z is { IsNone: false } ? place.z.Value : at.z;
+        return string.Format(CultureInfo.InvariantCulture, "{0}{1:F3};{2:F3};{3:F3}", ActivationMark, at.x, at.y, at.z);
+    }
+
+    /// <summary>Marca del texto del aviso de un giro («S:x;y», con 1 o -1 en cada eje).</summary>
+    private const string SignMark = "S:";
+
+    /// <summary>Hacia dónde queda lo que gira un <c>MatchScaleSign</c>: el sentido de aquello a lo que se iguala.</summary>
+    private static string SignText(HutongGames.PlayMaker.Actions.MatchScaleSign match) {
+        var source = match.MatchTo?.Value;
+        if (source == null) {
+            return string.Empty;
+        }
+
+        var scale = source.transform.lossyScale;
+        return $"{SignMark}{(scale.x < 0f ? -1 : 1)};{(scale.y < 0f ? -1 : 1)}";
+    }
+
+    /// <summary>
+    /// En el otro PC: el mismo sentido que en el dueño. No se repite la acción tal cual, porque se igualaría a como mira aquí la
+    /// marioneta, que se dibuja con un poco de retraso.
+    /// </summary>
+    private static void ApplySign(GameObject target, string text) {
+        if (target == null || text is not (SignMark + "1;1" or SignMark + "1;-1" or SignMark + "-1;1" or SignMark + "-1;-1")) {
+            return;
+        }
+
+        var signs = text.Substring(SignMark.Length).Split(';');
+        var world = target.transform.lossyScale;
+        var local = target.transform.localScale;
+        if (world.x != 0f && world.x < 0f != (signs[0] == "-1")) {
+            local.x = -local.x;
+        }
+
+        if (world.y != 0f && world.y < 0f != (signs[1] == "-1")) {
+            local.y = -local.y;
+        }
+
+        target.transform.localScale = local;
     }
 
     /// <summary>La clave del título que va a mostrar una acción <c>DisplayBossTitle</c> (vacío en las demás).</summary>
@@ -643,12 +738,7 @@ internal sealed partial class EnemySync {
                 return false;
             }
 
-            if (!TargetFields.TryGetValue(type, out var field)) {
-                field = AccessTools.Field(type, "gameObject");
-                TargetFields[type] = field;
-            }
-
-            var target = field?.GetValue(action) switch {
+            var target = TargetField(type)?.GetValue(action) switch {
                 FsmOwnerDefault owner when action.Fsm != null => action.Fsm.GetOwnerDefaultTarget(owner),
                 // ActivateAllChildren lo lleva en una variable de objeto
                 FsmGameObject variable => variable.Value,
@@ -667,6 +757,11 @@ internal sealed partial class EnemySync {
 
             if (target == null || !InRoom(target.scene) || enemy.Root == null ||
                 target.transform.IsChildOf(enemy.Root.transform) || HeroOwnership.IsOwned(target.transform)) {
+                return false;
+            }
+
+            if (action is HutongGames.PlayMaker.Actions.MatchScaleSign && target.name.EndsWith("(Clone)", StringComparison.Ordinal)) {
+                // Lo que acaba de crear ya viaja con su giro (EnemySync.Spawns)
                 return false;
             }
 
@@ -1134,6 +1229,11 @@ internal sealed partial class EnemySync {
                 }
             } else if (exit) {
                 action.OnExit();
+            } else if (action is HutongGames.PlayMaker.Actions.MatchScaleSign) {
+                ApplySign(TargetOf(fsm.Fsm, action), received.Text);
+            } else if (action is HutongGames.PlayMaker.Actions.SetPosition placing && PlacesFromVariables(placing)) {
+                // Sus variables aquí están viejas: vale el sitio que trae el aviso
+                ApplyActivationPlace(TargetOf(fsm.Fsm, action), received.Text);
             } else {
                 action.OnEnter();
                 if (action is HutongGames.PlayMaker.Actions.StartRoarEmitterV2 roar && roar.delay.Value >= 0.001f) {

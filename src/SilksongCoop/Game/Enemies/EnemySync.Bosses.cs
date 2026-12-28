@@ -178,11 +178,38 @@ internal sealed partial class EnemySync {
 
         try {
             main.Fsm.SetState(calm);
+            ShowSkipped(enemy, main);
             Util.Log.Info($"{enemy.Root.name}: su FSM {main.FsmName} seguía en {paused}, donde se apagó al ser marioneta, con la pelea " +
                           $"en marcha: sigue desde {calm}");
         } catch (Exception e) {
             Util.Log.Warn($"{enemy.Root.name}: no pudo seguir la pelea desde {calm} ({e.Message})");
         }
+    }
+
+    /// <summary>
+    /// El jefe salta a la calma sin pasar por los estados que lo enseñan: si estaba escondido (Gron antes de caer a la
+    /// arena, uno enterrado) y su propia FSM es la que lo dibuja y le da colisión, se hace aquí. Uno que nunca se dibuja con
+    /// ese objeto no tiene esa acción y se queda igual.
+    /// </summary>
+    private static void ShowSkipped(Enemy enemy, PlayMakerFSM main) {
+        var draws = enemy.Renderer != null && enemy.Renderer.enabled;
+        var solid = enemy.Collider != null && enemy.Collider.enabled;
+        foreach (var state in main.FsmStates) {
+            foreach (var action in state.Actions) {
+                switch (action) {
+                    case HutongGames.PlayMaker.Actions.SetMeshRenderer mesh when mesh.active is { Value: true } && enemy.Renderer != null &&
+                                                                                 main.Fsm.GetOwnerDefaultTarget(mesh.gameObject) == enemy.Renderer.gameObject:
+                        draws = true;
+                        break;
+                    case HutongGames.PlayMaker.Actions.SetCollider collision when collision.active is { Value: true } && enemy.Collider != null &&
+                                                    main.Fsm.GetOwnerDefaultTarget(collision.gameObject) == enemy.Collider.gameObject:
+                        solid = true;
+                        break;
+                }
+            }
+        }
+
+        ShowAs(enemy, draws, solid);
     }
 
     /// <summary>Si el control de la sala mira al entrar una marca de jefe vencido y esa marca ya está puesta.</summary>

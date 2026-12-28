@@ -1391,6 +1391,11 @@ internal sealed partial class EnemySync {
             enemy.Root.layer = handover.Layer;
         }
 
+        // Dibujado y con colisión como en el dueño, antes de poner sus FSM en su estado: el que lo enseña puede haber pasado ya
+        if (handover != null && handover.Shown != 255) {
+            ShowAs(enemy, (handover.Shown & EnemyFrame.RendererBit) != 0, (handover.Shown & EnemyFrame.ColliderBit) != 0);
+        }
+
         if (handover != null && enemy.Body != null) {
             if (handover.Constraints != 255) {
                 enemy.Body.constraints = (RigidbodyConstraints2D) handover.Constraints;
@@ -1522,6 +1527,24 @@ internal sealed partial class EnemySync {
         enemy.LoggedSnaps = buffer.Snaps;
         Log.Info($"Muevo {enemy.Root.name} ({why}{(handover != null ? $", {setStates} FSM cambiadas{states}" : string.Empty)}{drawing})");
         ApplyPendingHits(enemy);
+    }
+
+    /// <summary>Enciende o apaga el dibujo y la colisión del enemigo; en el registro, solo si estaba de otra forma.</summary>
+    private static void ShowAs(Enemy enemy, bool drawn, bool solid) {
+        var changed = string.Empty;
+        if (enemy.Renderer != null && enemy.Renderer.enabled != drawn) {
+            enemy.Renderer.enabled = drawn;
+            changed += drawn ? " se dibuja" : " se esconde";
+        }
+
+        if (enemy.Collider != null && enemy.Collider.enabled != solid) {
+            enemy.Collider.enabled = solid;
+            changed += solid ? " choca" : " no choca";
+        }
+
+        if (changed.Length > 0) {
+            Log.Info($"{enemy.Root.name}: como en el PC que lo movía,{changed}");
+        }
     }
 
     /// <summary>Dibuja cada marioneta donde dice su dueño, un poco en el pasado para que el movimiento sea continuo.</summary>
@@ -2490,6 +2513,8 @@ internal sealed partial class EnemySync {
             handover.PositionX = enemy.Transform.position.x;
             handover.PositionY = enemy.Transform.position.y;
             handover.Layer = (byte) enemy.Root.layer;
+            handover.Shown = (byte) ((enemy.Renderer != null && enemy.Renderer.enabled ? EnemyFrame.RendererBit : 0) |
+                                     (enemy.Collider != null && enemy.Collider.enabled ? EnemyFrame.ColliderBit : 0));
             if (enemy.Body != null) {
                 handover.Constraints = (byte) enemy.Body.constraints;
                 handover.Simulated = (byte) (enemy.Body.simulated ? 1 : 0);
