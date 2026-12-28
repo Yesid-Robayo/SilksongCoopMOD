@@ -2123,11 +2123,20 @@ internal sealed partial class EnemySync {
         }
     }
 
-    /// <summary>El daño (7 bits de abajo) y si el componente está apagado (<see cref="EnemyFrame.DamageOffBit"/>).</summary>
+    /// <summary>
+    /// Los que tiene apagados la garra de la Hornet de este PC mientras vuela hacia ese enemigo (<c>DamageHero.ToggleDamaged</c>).
+    /// </summary>
+    private static readonly HashSet<DamageHero> ClawOff =
+        AccessTools.Field(typeof(DamageHero), "toggledDamagedHeroes")?.GetValue(null) as HashSet<DamageHero> ?? new HashSet<DamageHero>();
+
+    /// <summary>
+    /// El daño (7 bits de abajo) y si el componente está apagado (<see cref="EnemyFrame.DamageOffBit"/>). Lo que apaga la garra
+    /// de esta Hornet es solo para ella: a las demás ese enemigo las sigue hiriendo.
+    /// </summary>
     private static byte DamageByte(DamageHero damager) =>
         damager == null
             ? (byte) 0
-            : (byte) (Mathf.Clamp(damager.damageDealt, 0, EnemyFrame.MaxDamageAmount) | (damager.enabled ? 0 : EnemyFrame.DamageOffBit));
+            : (byte) (Mathf.Clamp(damager.damageDealt, 0, EnemyFrame.MaxDamageAmount) | (damager.enabled || ClawOff.Contains(damager) ? 0 : EnemyFrame.DamageOffBit));
 
     /// <summary>
     /// Dueño: el daño de cada DamageHero ahora (lo cambia su FSM: las calaveras de hueso lo ponen a 0 al esconderse y a 1
@@ -2178,6 +2187,16 @@ internal sealed partial class EnemySync {
 
             // Encendido o apagado como en el dueño: si no, la marioneta hiere cuando allí no (o al revés)
             var enabled = (damage[i] & EnemyFrame.DamageOffBit) == 0;
+            if (ClawOff.Contains(damager)) {
+                // Esta Hornet vuela hacia él con la garra: el juego lo apagó y lo enciende al acabar. Encenderlo antes la hería
+                // al llegar. Si el dueño también lo apagó, que al acabar se quede apagado
+                if (!enabled) {
+                    ClawOff.Remove(damager);
+                }
+
+                continue;
+            }
+
             if (damager.enabled != enabled) {
                 damager.enabled = enabled;
             }

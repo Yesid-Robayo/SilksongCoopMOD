@@ -27,6 +27,15 @@
 - **Arreglado: Gron salía volando y no se le podía vencer** si el jugador al que atacaba perdía la conexión.
 - **Arreglado: Signis y Gron iban siempre a por el mismo jugador.** Ahora se turnan, como los demás jefes.
 - **Arreglado: el tajo cruzado de Lace en la torre salía en otro sitio** en la pantalla de uno de los dos.
+- **Arreglado: en el Monte Fay, un jugador recién levantado volvía a caer enseguida por el frío**, una y otra vez. Ahora se
+  levanta sin frío acumulado. Reportado en Discord.
+- **Arreglado: quien caía sobre el lago helado se quedaba en el agua y no se le podía levantar.** Ahora queda en el último suelo
+  seguro, en cualquier agua. Reportado en Discord.
+- **Arreglado: la garra a veces te hería al engancharte a un enemigo.** Pasaba cuando a ese enemigo lo movía el PC de tu
+  compañero. Reportado en Discord.
+- **Arreglado: la música de Trobbio se apagaba para el jugador al que levantaban.** También podía pasar en otras salas con su
+  propia música. Reportado en Discord.
+- **Arreglado: la barra del Padre Cuervo podía decir «Cuervones»** si se le pegaba mientras salía.
 
 ## 0.76.0
 

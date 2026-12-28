@@ -516,6 +516,10 @@ internal sealed class BossBar {
                 bar.Shown = tracked;
                 bar.Name.text = tracked.Name;
                 bar.Hp = -1;
+            } else if (bar.Name.text != tracked.Name) {
+                // El título del jefe llegó con la barra ya puesta (al Padre Cuervo se le puede pegar mientras sale): se
+                // quedaba con el de la arena
+                bar.Name.text = tracked.Name;
             }
 
             if (bar.Hp != health.hp) {

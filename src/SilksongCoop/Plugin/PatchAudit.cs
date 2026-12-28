@@ -116,6 +116,7 @@ internal static class PatchAudit {
         "HitSlidePlatform.OnHit",
         "HutongGames.PlayMaker.Actions.ActivateGameObject.OnEnter",
         "HutongGames.PlayMaker.Actions.QuestCompleteYesNo.DoOpen",
+        "MusicRegion.OnInsideStateChanged",
         "QuestPlaymakerActions.QuestConsumeTargetTake.DoAction",
         "YesNoAction.OnExit",
         "HutongGames.PlayMaker.Actions.ActivateGameObject.OnExit",

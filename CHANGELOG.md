@@ -27,6 +27,15 @@
 - **Fixed: Gron flew away and couldn't be beaten** if the player he was attacking lost connection.
 - **Fixed: Signis and Gron always went after the same player.** Now they take turns, like the other bosses.
 - **Fixed: Lace's cross slash in the tower showed up somewhere else** on one of the two screens.
+- **Fixed: on Mount Fay, a player who had just been revived went down again right away from the cold**, over and over. Now they
+  get up with no cold built up. Reported on Discord.
+- **Fixed: a player who went down over the frozen lake stayed in the water and couldn't be revived.** Now they end up on the last
+  safe ground, in any water. Reported on Discord.
+- **Fixed: Clawline sometimes hurt you when you hooked onto an enemy.** It happened when your partner's PC was moving that
+  enemy. Reported on Discord.
+- **Fixed: Trobbio's music stopped for the player who got revived.** It could also happen in other rooms with their own music.
+  Reported on Discord.
+- **Fixed: Crawfather's health bar could say "Craws"** if you hit him while he was coming out.
 
 ## 0.76.0
 

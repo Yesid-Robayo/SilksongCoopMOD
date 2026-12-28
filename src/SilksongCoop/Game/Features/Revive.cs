@@ -363,6 +363,7 @@ internal sealed partial class Revive {
         }
 
         InstallBind(harmony);
+        InstallRegions(harmony);
     }
 
     /// <summary>
@@ -786,6 +787,11 @@ internal sealed partial class Revive {
             ResumeWater(hero);
         }
 
+        UpdateMusicRegions(now);
+        if (LocalDowned) {
+            Thaw(hero);
+        }
+
         // Anfitrión: con el ajuste apagado, los caídos mueren
         var on = HostSettings.ReviveEnabled;
         if (_session.IsHost && _reviveWasOn && !on && _downed.Count > 0) {
@@ -838,7 +844,7 @@ internal sealed partial class Revive {
 
             // En el suelo (o pasado un momento, si quedó en el agua o enganchada), fuera del alcance de los enemigos
             if (LocalDowned && !_hidden && !inTransition && hero != null && !hero.cState.dead &&
-                (hero.cState.onGround || Time.unscaledTime - _fellAt > 2f)) {
+                (hero.cState.onGround || hero.cState.swimming || Time.unscaledTime - _fellAt > 2f)) {
                 if (!MoveOffHazard(hero, pd)) {
                     HideFromEnemies(hero);
                 }
@@ -1656,6 +1662,7 @@ internal sealed partial class Revive {
                 }
             }
 
+            Thaw(hero);
             hero.RemoveInvulnerabilitySource(InvulnerabilitySource);
             const string clip = "Wake Up Ground";
             var duration = hero.AnimCtrl.GetClipDuration(clip);
@@ -1714,6 +1721,9 @@ internal sealed partial class Revive {
         }
     }
 
+    /// <summary>Lo que dice <see cref="TouchingHazard"/> del agua.</summary>
+    private const string Water = "agua";
+
     private static readonly Collider2D[] HazardHits = new Collider2D[16];
     private static ContactFilter2D _hazardFilter = new ContactFilter2D { useTriggers = true };
 
@@ -1721,20 +1731,32 @@ internal sealed partial class Revive {
     /// Si la caída tocó suelo encima de un peligro (pinchos, ácido, lava…), la lleva al último suelo seguro y devuelve
     /// true; se tiende allí cuando vuelva a tocar suelo. Cae así cuando la derriba un enemigo y el golpe la lanza sobre
     /// los pinchos: el último golpe no fue del peligro y <see cref="BeginFall"/> la dejaba donde estaba. Quien quería
-    /// levantarla tenía que hacer bind encima de los pinchos y perdía una máscara.
+    /// levantarla tenía que hacer bind encima de los pinchos y perdía una máscara. Lo mismo si acabó en el agua: en el lago
+    /// helado del Monte Fay quien iba a por ella se helaba nadando y caían los dos.
     /// </summary>
     private static bool MoveOffHazard(HeroController hero, PlayerData pd) {
         if (_movedOffHazard || pd == null || pd.hazardRespawnLocation == Vector3.zero) {
             return false;
         }
 
-        var hazard = TouchingHazard(hero);
+        // Nadando, o hundida: con el control del agua en pausa puede posarse en el fondo sin nadar
+        var hazard = hero.cState.swimming ? Water : TouchingHazard(hero);
         if (hazard == null) {
             return false;
         }
 
+        var inWater = hazard == Water;
+
         _movedOffHazard = true;
         var from = hero.transform.position;
+        if (inWater) {
+            // Al salir del agua el juego le devuelve el mando y la animación: se tiende otra vez
+            LeaveWater(hero);
+            hero.RelinquishControl();
+            hero.StopAnimationControl();
+            hero.AnimCtrl.PlayClipForced("Prostrate");
+        }
+
         SceneTravel.PlaceHere(hero, (Vector2) pd.hazardRespawnLocation);
         _fellAt = Time.unscaledTime;
         var to = hero.transform.position;
@@ -1756,6 +1778,11 @@ internal sealed partial class Revive {
             HazardHits[i] = null;
             if (hit == null || !hit.enabled) {
                 continue;
+            }
+
+            if (hit.GetComponent<SurfaceWaterRegion>() != null) {
+                Array.Clear(HazardHits, i, count - i);
+                return Water;
             }
 
             var damage = hit.GetComponent<DamageHero>();
