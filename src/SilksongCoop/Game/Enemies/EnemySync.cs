@@ -274,6 +274,17 @@ internal sealed partial class EnemySync {
         /// <summary>Dueño: la capa de la raíz que se envió la última vez (viaja en cada estado; ver EnemyFrame.Entry.HasLayer).</summary>
         public int LayerSent = -1;
 
+        /// <summary>Dueño: el cuerpo en calma que se avisó la última vez y cuándo se repite (EnemySync.CalmBody).</summary>
+        public float CalmGravitySent = float.NaN;
+
+        public int CalmTypeSent = -1;
+        public float NextCalmBody;
+
+        /// <summary>Marioneta: el cuerpo que tiene en calma en el PC que lo mueve (NaN = no se sabe).</summary>
+        public float CalmGravity = float.NaN;
+
+        public byte CalmType;
+
         /// <summary>Dueño: si el último estado enviado se había movido respecto al anterior (el primero quieto sale igual).</summary>
         public bool LastSentMoving;
 
@@ -1442,6 +1453,12 @@ internal sealed partial class EnemySync {
         enemy.Disabled.Clear();
         RestorePropBodies(enemy);
         QueueAlertRefresh(enemy);
+        var skipped = SkipRestarts(enemy, handover);
+        // Sin traspaso, el que se reinicia y luego salta a la calma vuelve a la guardia y al daño que tenía
+        var restarts = handover == null && RestartsOnEnable(enemy.MainFsm);
+        var invincible = enemy.Health != null && enemy.Health.IsInvincible;
+        var invincibleFrom = enemy.Health != null ? enemy.Health.InvincibleFromDirection : 0;
+        var damage = restarts && enemy.Damagers != null ? Array.ConvertAll(enemy.Damagers, DamageByte) : null;
         ApplySavedHandoverVars(enemy);
         var setStates = 0;
         foreach (var pair in enemy.Paused) {
@@ -1460,7 +1477,7 @@ internal sealed partial class EnemySync {
             // puede tener dos FSM con el mismo nombre (el Bone Hunter Child de las oleadas de Ant_05b lleva una «Control» de
             // dos estados y la de verdad): las dos van con la misma clave, y cada una toma el estado que tiene
             var key = EnemyFrame.Handover.ClipName(HandoverKey(fsm));
-            var current = EnemyFrame.Handover.ClipName(fsm.ActiveStateName);
+            var current = skipped != null && skipped.Contains(fsm) ? null : EnemyFrame.Handover.ClipName(fsm.ActiveStateName);
             string missing = null;
             var done = false;
             foreach (var state in handover.States) {
@@ -1497,7 +1514,15 @@ internal sealed partial class EnemySync {
 
         enemy.Paused.Clear();
         if (handover == null) {
-            ResumeStaleBoss(enemy);
+            if (ResumeStaleBoss(enemy)) {
+                RestoreCalmBody(enemy);
+                if (restarts) {
+                    enemy.Health.IsInvincible = invincible;
+                    enemy.Health.InvincibleFromDirection = invincibleFrom;
+                    ApplyDamage(enemy, damage);
+                }
+            }
+
             ContinueSpineVolley(enemy);
         } else {
             ApplyEnabledMasks(enemy, handover);
@@ -1747,6 +1772,7 @@ internal sealed partial class EnemySync {
             var layerChanged = layer != enemy.LayerSent;
             enemy.Holding = HoldsLocalHero(enemy);
             enemy.Busy = BossBusy(enemy);
+            SendCalmBody(enemy, now);
             var guard = EnemyFrame.Guard(enemy.Health.IsInvincible, enemy.Health.InvincibleFromDirection, enemy.Holding,
                 enemy.Busy);
             var color = ColorOf(enemy);
@@ -2973,6 +2999,8 @@ internal sealed partial class EnemySync {
     /// <summary>
     /// Un líder escondido no se reparte, y los suyos van con él. Si su dueño cayó o está en pausa, los que siguen a la vista
     /// se quedaban sin nadie que los moviera (los Bailarines de Engranaje: el primero ya murió y el segundo va con él).
+    /// Entre dos jefes decide el que pelea: Signis va con Gron, que tarda en salir, y sin esto no cambiaba de jugador en toda
+    /// la primera parte. El escondido le sigue, para que al salir los dos estén en el mismo PC.
     /// </summary>
     private void ReplaceAbsentLeaders(float now) {
         foreach (var enemy in _enemies.Values) {
@@ -2981,7 +3009,16 @@ internal sealed partial class EnemySync {
             }
 
             var leader = LeaderOf(enemy);
-            if (leader == null || leader.Root == null || !leader.Alive || InSharedFinal(leader) || IsCandidate(leader.Planned)) {
+            if (leader == null || leader.Root == null || !leader.Alive || InSharedFinal(leader)) {
+                continue;
+            }
+
+            if (enemy.CalmStates != null && leader.CalmStates != null && !leader.Root.activeInHierarchy) {
+                leader.Planned = enemy.Planned;
+                continue;
+            }
+
+            if (IsCandidate(leader.Planned)) {
                 continue;
             }
 
@@ -3100,7 +3137,7 @@ internal sealed partial class EnemySync {
             return waited >= SwitchSeconds ? best : enemy.Controller;
         }
 
-        return waited >= BossSwitchSeconds && (!enemy.Busy || waited >= BossMaxWait) ? best : enemy.Controller;
+        return waited >= BossSwitchSeconds && (waited >= BossMaxWait || !PairBusy(enemy)) ? best : enemy.Controller;
     }
 
     // =====================================================================================================

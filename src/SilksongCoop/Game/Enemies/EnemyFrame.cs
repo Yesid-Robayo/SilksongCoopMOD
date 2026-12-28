@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using SilksongCoop.Game.Players;
 using SilksongCoop.Net;
@@ -1019,7 +1020,26 @@ internal static class EnemyFrame {
         /// <see cref="RoomEvent.FromState"/> la ruta de la pieza dentro de él y <see cref="RoomEvent.Event"/>, dónde quedó
         /// y si quedó encendida (<see cref="FormatRelease"/>).
         /// </summary>
-        Released = 14
+        Released = 14,
+
+        /// <summary>
+        /// El cuerpo de un jefe en calma en el PC que lo mueve («gravedad;tipo», en <see cref="RoomEvent.Event"/>), por si se
+        /// corta su conexión (EnemySync.CalmBody). <see cref="RoomEvent.FsmId"/> es el enemigo.
+        /// </summary>
+        CalmBody = 15
+    }
+
+    /// <summary>Gravedad y tipo de cuerpo, para <see cref="RoomEventKind.CalmBody"/>: «1.25;0».</summary>
+    public static string CalmBodyText(float gravity, byte type) =>
+        string.Format(CultureInfo.InvariantCulture, "{0:0.####};{1}", gravity, type);
+
+    public static bool TryParseCalmBody(string text, out float gravity, out byte type) {
+        gravity = 0f;
+        type = 0;
+        var parts = text?.Split(';');
+        return parts is { Length: 2 } && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out gravity) &&
+               Finite(gravity) && Math.Abs(gravity) <= 100f &&
+               byte.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out type) && type <= 2;
     }
 
     /// <summary>Posición y si quedó encendida, para <see cref="RoomEventKind.Released"/>: «x;y;1».</summary>
@@ -1117,7 +1137,7 @@ internal static class EnemyFrame {
             FsmId = reader.ReadUInt();
             FromState = reader.ReadName(MaxNameBytes);
             Event = reader.ReadName(MaxNameBytes);
-            if (kind > (byte) RoomEventKind.Released || Event.Length == 0) {
+            if (kind > (byte) RoomEventKind.CalmBody || Event.Length == 0) {
                 return false;
             }
 
@@ -1148,6 +1168,10 @@ internal static class EnemyFrame {
             }
 
             // La pieza soltada: su ruta y dónde quedó
+            if (Kind == RoomEventKind.CalmBody && (FsmId == 0 || !TryParseCalmBody(Event, out _, out _))) {
+                return false;
+            }
+
             if (Kind == RoomEventKind.Released && (FromState.Length == 0 || !TryParseRelease(Event, out _, out _, out _))) {
                 return false;
             }

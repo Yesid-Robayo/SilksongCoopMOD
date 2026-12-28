@@ -22,8 +22,10 @@
   Reported on Discord.
 - **Fixed: Signis sometimes threw his weapon backwards.** It happened on one of the two screens: the weapon flew towards the
   side of the previous throw. Now it flies where he throws it on both. Reported on Discord.
-- **Fixed: Gron, Signis's partner, could stay invisible for the whole fight.** It happened if someone went down, paused or lost
-  connection right as he came out. Other bosses that enter hidden had the same problem. Reported on Discord.
+- **Fixed: Gron, Signis's partner, could stay invisible for the whole fight.** It happened if the player he was attacking
+  went down or paused. It could also happen with other bosses that come out later. Reported on Discord.
+- **Fixed: Gron flew away and couldn't be beaten** if the player he was attacking lost connection.
+- **Fixed: Signis and Gron always went after the same player.** Now they take turns, like the other bosses.
 - **Fixed: Lace's cross slash in the tower showed up somewhere else** on one of the two screens.
 
 ## 0.76.0

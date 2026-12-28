@@ -22,8 +22,10 @@
   encontrar las tres. Reportado en Discord.
 - **Arreglado: Signis lanzaba a veces su espada hacia atrás.** Pasaba en la pantalla de uno de los dos: la espada salía hacia el
   lado de la vez anterior. Ahora sale hacia donde la lanza en ambas. Reportado en Discord.
-- **Arreglado: Gron, el compañero de Signis, podía ser invisible toda la pelea.** Pasaba si alguien caía, abría la pausa o perdía
-  la conexión justo cuando él salía. También en otros jefes que entran escondidos. Reportado en Discord.
+- **Arreglado: Gron, el compañero de Signis, podía ser invisible toda la pelea.** Pasaba si caía el jugador al que
+  atacaba, o si abría la pausa. También podía pasar con otros jefes que entran más tarde. Reportado en Discord.
+- **Arreglado: Gron salía volando y no se le podía vencer** si el jugador al que atacaba perdía la conexión.
+- **Arreglado: Signis y Gron iban siempre a por el mismo jugador.** Ahora se turnan, como los demás jefes.
 - **Arreglado: el tajo cruzado de Lace en la torre salía en otro sitio** en la pantalla de uno de los dos.
 
 ## 0.76.0

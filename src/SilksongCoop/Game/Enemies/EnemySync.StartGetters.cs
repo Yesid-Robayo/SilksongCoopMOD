@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using HutongGames.PlayMaker;
 using SilksongCoop.Util;
 
 namespace SilksongCoop.Game.Enemies;
@@ -14,6 +18,52 @@ namespace SilksongCoop.Game.Enemies;
 /// guardan (las que empiezan por «Get» o «Find»); las que cambian algo de la sala las hace el dueño.
 /// </summary>
 internal sealed partial class EnemySync {
+    private static readonly MethodInfo SetFsmActiveState = AccessTools.PropertySetter(typeof(Fsm), nameof(Fsm.ActiveState));
+    private static readonly FieldInfo FsmStateEntered = AccessTools.Field(typeof(Fsm), "activeStateEntered");
+
+    /// <summary>
+    /// Si la FSM empezó un momento y se quedó sin estado: la sala encendió al enemigo al cargar y lo apagó enseguida, hasta que
+    /// le toque salir (Gron, en Dock_09). Al encenderla, PlayMaker la reinicia.
+    /// </summary>
+    private static bool RestartsOnEnable(PlayMakerFSM fsm) =>
+        fsm != null && fsm.Fsm is { Started: true } && !fsm.enabled && string.IsNullOrEmpty(fsm.ActiveStateName);
+
+    /// <summary>
+    /// Al tomar un enemigo con traspaso, las que se reiniciarían al encenderse quedan ya en el estado que dice el dueño, sin
+    /// pasar por el inicial. El de Gron lo esconde, lo hace invulnerable y le quita el daño hasta que cae a la arena: si lo
+    /// tomaba otro PC a mitad de pelea, saltaba de ahí al estado del dueño y seguía invisible en todas las pantallas (Discord,
+    /// 28/12: «si muere un jugador, se vuelve invisible»). Devuelve las que aún tienen que entrar en ese estado.
+    /// </summary>
+    private static HashSet<PlayMakerFSM> SkipRestarts(Enemy enemy, EnemyFrame.Handover handover) {
+        HashSet<PlayMakerFSM> skipped = null;
+        if (handover == null || SetFsmActiveState == null || FsmStateEntered == null) {
+            return null;
+        }
+
+        foreach (var pair in enemy.Paused) {
+            var fsm = pair.Key;
+            if (!RestartsOnEnable(fsm)) {
+                continue;
+            }
+
+            var key = EnemyFrame.Handover.ClipName(HandoverKey(fsm));
+            foreach (var state in handover.States) {
+                var target = state.Key == key && state.Value.Length > 0 ? FullStateName(fsm, state.Value) : null;
+                if (target == null) {
+                    continue;
+                }
+
+                RunStartGetters(enemy, fsm);
+                SetFsmActiveState.Invoke(fsm.Fsm, new object[] { fsm.Fsm.GetState(target) });
+                FsmStateEntered.SetValue(fsm.Fsm, false);
+                (skipped ??= new HashSet<PlayMakerFSM>()).Add(fsm);
+                break;
+            }
+        }
+
+        return skipped;
+    }
+
     private static void RunStartGetters(Enemy enemy, PlayMakerFSM fsm) {
         var start = fsm.Fsm.GetState(fsm.Fsm.StartState);
         if (start?.Actions == null) {
@@ -48,7 +98,7 @@ internal sealed partial class EnemySync {
         }
 
         if (ran > 0) {
-            Log.Info($"{enemy.Path}: la FSM {fsm.FsmName} se apaga sin haber empezado; se buscan sus objetos como haría " +
+            Log.Info($"{enemy.Path}: la FSM {fsm.FsmName} no pasa aquí por su estado inicial; se buscan sus objetos como haría " +
                      $"su estado inicial ({ran} acciones de {start.Name})");
         }
     }

@@ -1367,6 +1367,11 @@ internal sealed partial class EnemySync {
                 return;
             }
 
+            if (_readRoomEvent.Kind == EnemyFrame.RoomEventKind.CalmBody) {
+                ApplyCalmBody(from, _readRoomEvent);
+                return;
+            }
+
             if (_readRoomEvent.Kind == EnemyFrame.RoomEventKind.Released) {
                 ApplyReleased(from, _readRoomEvent);
                 return;

@@ -482,10 +482,26 @@ public static partial class Program {
                Math.Abs(releaseX - 58.2f) < 0.01f && Math.Abs(releaseY + 15.25f) < 0.01f && releaseActive,
             "el aviso de pieza soltada no llegó igual");
 
+        // El cuerpo de un jefe en calma: «gravedad;tipo»
+        sent = new EnemyFrame.RoomEvent {
+            SceneHash = 77, Kind = EnemyFrame.RoomEventKind.CalmBody, FsmId = 0x69, FromState = "calm",
+            Event = EnemyFrame.CalmBodyText(1.25f, 0)
+        };
+        writer = NewReviveWriter(buffer);
+        sent.Write(writer);
+        Assert(read.Read(NewReviveReader(buffer, writer.Length)) && read.Kind == EnemyFrame.RoomEventKind.CalmBody && read.FsmId == 0x69 &&
+               EnemyFrame.TryParseCalmBody(read.Event, out var calmGravity, out var calmType) && calmGravity == 1.25f && calmType == 0,
+            "el cuerpo en calma no llegó igual");
+
         // Sin evento, tipo desconocido, registro con FSM, FSM sin huella, acción sin estado o fuera de rango
         foreach (var bad in new[] {
                      new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.Fsm, FsmId = 1 },
-                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.Released + 1, FromState = "S", FsmId = 1, Event = "X" },
+                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.CalmBody + 1, FromState = "S", FsmId = 1, Event = "X" },
+                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.CalmBody, FromState = "calm", FsmId = 1, Event = "NaN;0" },
+                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.CalmBody, FromState = "calm", FsmId = 1, Event = "500;0" },
+                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.CalmBody, FromState = "calm", FsmId = 1, Event = "1;3" },
+                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.CalmBody, FromState = "calm", FsmId = 1, Event = "1" },
+                     new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.CalmBody, FromState = "calm", FsmId = 0, Event = "1;0" },
                      new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.Released, FromState = "", FsmId = 1, Event = "1;2;1" },
                      new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.Released, FromState = "P", FsmId = 1, Event = "1;2;3" },
                      new EnemyFrame.RoomEvent { Kind = EnemyFrame.RoomEventKind.Released, FromState = "P", FsmId = 1, Event = "NaN;2;1" },

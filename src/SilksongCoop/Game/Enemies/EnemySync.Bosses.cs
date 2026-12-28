@@ -129,7 +129,7 @@ internal sealed partial class EnemySync {
     /// </summary>
     private const float StaleBossMoved = 2f;
 
-    private void ResumeStaleBoss(Enemy enemy) {
+    private bool ResumeStaleBoss(Enemy enemy) {
         var main = enemy.MainFsm;
         var calmStates = enemy.CalmStates;
         if (calmStates == null) {
@@ -137,12 +137,12 @@ internal sealed partial class EnemySync {
         }
 
         if (calmStates == null || main == null || main.Fsm == null) {
-            return;
+            return false;
         }
 
         var paused = main.ActiveStateName;
         if (string.IsNullOrEmpty(paused) || calmStates.Contains(paused)) {
-            return;
+            return false;
         }
 
         // La pelea ya empezó si en el PC de quien lo movía el jefe se movió de donde estaba al apagarse aquí (antes de la
@@ -156,12 +156,12 @@ internal sealed partial class EnemySync {
         // (reporte de Discord del 25/12)
         if (started && !moved && !hurt && BeatenBefore(out var flag)) {
             Util.Log.Info($"{enemy.Root.name}: sin traspaso y ya vencida ({flag}), su FSM {main.FsmName} sigue en {paused}");
-            return;
+            return false;
         }
 
         if (!started) {
             Util.Log.Info($"{enemy.Root.name}: sin traspaso y sin pelea empezada, su FSM {main.FsmName} sigue en {paused}");
-            return;
+            return false;
         }
 
         var calm = ResumeStateOf(enemy) ?? (calmStates.Contains("Idle") ? "Idle" : null);
@@ -173,7 +173,7 @@ internal sealed partial class EnemySync {
         }
 
         if (calm == null || main.Fsm.GetState(calm) == null) {
-            return;
+            return false;
         }
 
         try {
@@ -181,9 +181,12 @@ internal sealed partial class EnemySync {
             ShowSkipped(enemy, main);
             Util.Log.Info($"{enemy.Root.name}: su FSM {main.FsmName} seguía en {paused}, donde se apagó al ser marioneta, con la pelea " +
                           $"en marcha: sigue desde {calm}");
+            return true;
         } catch (Exception e) {
             Util.Log.Warn($"{enemy.Root.name}: no pudo seguir la pelea desde {calm} ({e.Message})");
         }
+
+        return false;
     }
 
     /// <summary>
@@ -317,7 +320,7 @@ internal sealed partial class EnemySync {
     /// calma (no a mitad de un ataque ni con alguien agarrado). Devuelve a quién pasa, o 0 si sigue el reparto normal.
     /// </summary>
     private ushort BossTurn(Enemy enemy, Vector2 at, float now) {
-        if (enemy.CalmStates == null || _candidates.Count < 2) {
+        if (enemy.CalmStates == null || _candidates.Count < 2 || FollowsActive(enemy)) {
             return 0;
         }
 
@@ -327,7 +330,7 @@ internal sealed partial class EnemySync {
             return 0;
         }
 
-        if (now - enemy.TurnSince < BossTurnSeconds || enemy.Busy) {
+        if (now - enemy.TurnSince < BossTurnSeconds || PairBusy(enemy)) {
             return 0;
         }
 

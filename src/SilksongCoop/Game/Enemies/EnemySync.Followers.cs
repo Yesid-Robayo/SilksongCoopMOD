@@ -79,6 +79,13 @@ internal sealed partial class EnemySync {
             return false;
         }
 
+        // Un jefe no va con un enemigo corriente que solo lo nombra: el volador de la entrada de Dock_09 guarda la carpeta de
+        // la escena, donde están Signis y Gron, y los jurados guardan al Padre Cuervo. Atado a uno, el jefe se quedaba sin
+        // turnos (o cambiaba de PC en pleno ataque, cuando le tocaba al otro)
+        if (follower.CalmStates != null && leader.CalmStates == null) {
+            return false;
+        }
+
         Follow(follower, leader);
         return true;
     }
@@ -90,6 +97,31 @@ internal sealed partial class EnemySync {
 
         follower.Leader = leader;
         Util.Log.Info($"{follower.Root.name} va con {leader.Root.name}: lo mueve el mismo PC");
+    }
+
+    /// <summary>Si va con otro que está a la vista y vivo: es ese quien decide a qué PC van los dos.</summary>
+    private bool FollowsActive(Enemy enemy) {
+        var leader = LeaderOf(enemy);
+        return leader is { Alive: true } && leader.Root.activeInHierarchy;
+    }
+
+    /// <summary>
+    /// Si el jefe, o el que pelea a su lado y va con él, está a mitad de un ataque. Los dos cambian de PC a la vez (Signis y
+    /// Gron), así que se espera a que los dos estén en calma.
+    /// </summary>
+    private bool PairBusy(Enemy boss) {
+        if (boss.Busy) {
+            return true;
+        }
+
+        foreach (var other in _enemies.Values) {
+            if (other.Leader != null && other.CalmStates != null && other.Busy && other.Alive && other.Root.activeInHierarchy &&
+                LeaderOf(other) == boss) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>El primero de la cadena de creadores que sigue en la sala (null si no tiene).</summary>
