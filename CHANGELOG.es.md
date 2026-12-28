@@ -11,6 +11,10 @@
   los abrojos que suelta una bola al romperse son los mismos para todos.
 - **Arreglado: los pinchos colgantes se balanceaban distinto en cada pantalla.** Ahora van a la vez, también cuando alguien los
   golpea, y lo mismo las bolas de estacas del pantano. Reportado en Discord.
+- **Arreglado: las skins tardaban muchísimo en llegar al compañero, sobre todo por Steam.** Parecía que cada uno tenía que
+  bajarse también la del otro. No hace falta: se manda sola, y ahora más rápido y sin repetir lo que ya va de camino. Además, un
+  aviso dice que está llegando y en *Compañeros* se ve cuánto lleva. Reportado en Discord.
+- **Arreglado: la skin de un compañero podía quedarse a medias** si se la quitaba y se la volvía a poner mientras llegaba.
 - **Arreglado: la recompensa de un deseo se cobraba dos veces** si los dos la reclamaban en el mismo momento. Ahora cada uno la
   recibe una sola vez. Reportado en Discord.
 

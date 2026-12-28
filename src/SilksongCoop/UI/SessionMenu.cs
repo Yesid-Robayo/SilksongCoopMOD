@@ -1010,6 +1010,11 @@ internal sealed class SessionMenu : GameStyledMenu {
                 }
             }
 
+            var skinPercent = runner.Skins.ArrivingPercent(player.Id);
+            if (skinPercent >= 0) {
+                line.Append('\n').Append(Lang.F("Recibiendo su skin: {0} %", "Receiving their skin: {0}%", skinPercent));
+            }
+
             _partnerIds[row] = player.Id;
             _partnerTexts[row].text = line.ToString();
             _partnerTexts[row].gameObject.SetActive(true);

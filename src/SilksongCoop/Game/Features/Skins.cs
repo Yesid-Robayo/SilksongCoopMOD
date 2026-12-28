@@ -576,6 +576,7 @@ internal sealed class Skins {
         _requested.Clear();
         _requestedAt.Clear();
         _waiting.Clear();
+        _arriving.Clear();
         _announced = null;
         _nextRegistry = 0f;
         session.On(SkinInfo, _onInfo);
@@ -1479,12 +1480,20 @@ internal sealed class Skins {
 
         PumpOutboxes();
         RetryStaleRequests();
+        TellArriving();
         FrameCost.Step("Skins.Send", step);
 
         // Una skin solo de HUD no se anuncia: para los demás es la Hornet normal
         var parts = _local != null && _local.Parts.Count > 0 ? _local.Parts : null;
         var announce = parts != null ? _local.Hash : string.Empty;
-        if (_loading == null && _announced != announce) {
+        if (announce != _announcing) {
+            _announcing = announce;
+            _announcingSince = Time.unscaledTime;
+        }
+
+        // Con el botón se pasa por varias hasta llegar a la buena: solo se anuncia (y se envía) la que se queda
+        var settled = _announced == null || announce.Length == 0 || Time.unscaledTime - _announcingSince >= AnnounceDelay;
+        if (_loading == null && _announced != announce && settled) {
             _announced = announce;
             var writer = _session.Begin(SkinInfo);
             writer.WriteString(parts != null ? _local.Name : string.Empty);
@@ -1493,6 +1502,11 @@ internal sealed class Skins {
         }
     }
 
+    /// <summary>Lo que tiene que quedarse puesta una skin para anunciarla a los demás.</summary>
+    private const float AnnounceDelay = 2.5f;
+
+    private string _announcing;
+    private float _announcingSince;
     private float _nextTrim;
 
     /// <summary>Lista de huellas de las partes: cuántas (un byte) y 16 bytes por huella.</summary>
@@ -1586,6 +1600,13 @@ internal sealed class Skins {
         if (previous.Parts != null) {
             foreach (var old in previous.Parts) {
                 if (Array.IndexOf(parts, old) < 0 && !WornNow(old)) {
+                    // Lo que aún venía de camino se descartará al llegar (no lo lleva nadie): si se la vuelve a poner, hay que
+                    // pedirlo otra vez. Antes seguía como pedido y esa parte se veía normal
+                    if (!_skins.ContainsKey(old)) {
+                        _requested.Remove(old);
+                        _waiting.Remove(old);
+                    }
+
                     if (_loading != null) {
                         // Se olvida cuando acabe de cargar la propia (ForgetDue)
                         _forgetAt[old] = Time.unscaledTime;
@@ -1661,6 +1682,7 @@ internal sealed class Skins {
     private void OnPlayerLeft(SessionPlayer player) {
         // Lo que tenía por recibir ya no se le envía
         _outboxes.Remove(player.Id);
+        _arriving.Remove(player.Id);
         foreach (var waiting in _waiting.Values) {
             waiting.Remove(player.Id);
         }
@@ -2238,6 +2260,12 @@ internal sealed class Skins {
                 continue;
             }
 
+            if (IsArriving(hash)) {
+                // Siguen llegando partes (con poca subida, una de 32 MB tarda minutos): se espera, sin gastar un intento
+                _requestedAt[hash] = (Time.unscaledTime, info.Tries);
+                continue;
+            }
+
             if (info.Tries >= MaxRequestTries) {
                 Log.Warn($"La parte de skin {hash} no llegó tras {info.Tries} peticiones: se deja de pedir");
                 _requested.Remove(hash);
@@ -2251,6 +2279,88 @@ internal sealed class Skins {
         }
 
         _retryScratch.Clear();
+    }
+
+    /// <summary>Si quien tiene que mandar esa parte está mandando ahora alguna (van en orden: le llegará el turno).</summary>
+    private bool IsArriving(string hash) {
+        if (!_session.IsHost) {
+            return _session.IsReceivingLarge(GameSession.HostPlayerId, LargeSkin, out _);
+        }
+
+        foreach (var pair in _worn) {
+            if (Array.IndexOf(pair.Value.Parts, hash) >= 0 && _session.IsReceivingLarge(pair.Key, LargeSkin, out _)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // =====================================================================================================
+    // Avisar de lo que está llegando
+    // =====================================================================================================
+
+    /// <summary>Lo que se espera antes de avisar: por red local una skin llega en unos segundos.</summary>
+    private const float ArrivingNoticeDelay = 5f;
+
+    /// <summary>De quién se está recibiendo la skin: desde cuándo y si ya se avisó.</summary>
+    private readonly Dictionary<ushort, (float Since, bool Told)> _arriving = new();
+
+    private float _nextArrivingCheck;
+
+    /// <summary>
+    /// Avisa de que la skin de un compañero está llegando y de cuándo está. Sin esto, con una conexión lenta se veía la Hornet
+    /// normal varios minutos y parecía que había que bajarse la skin del otro.
+    /// </summary>
+    private void TellArriving() {
+        var now = Time.unscaledTime;
+        if (now < _nextArrivingCheck) {
+            return;
+        }
+
+        _nextArrivingCheck = now + 1f;
+        foreach (var player in _session.Players) {
+            if (player.IsLocal) {
+                continue;
+            }
+
+            var known = _arriving.TryGetValue(player.Id, out var state);
+            if (ArrivingPercent(player.Id) < 0) {
+                if (!known) {
+                    continue;
+                }
+
+                _arriving.Remove(player.Id);
+                if (state.Told && ShowOthers && _worn.TryGetValue(player.Id, out var worn) && worn.Parts.Length > 0) {
+                    Notice.Info(Lang.F("Ya llegó la skin de {0}", "{0}'s skin has arrived", player.Name));
+                }
+            } else if (!known) {
+                _arriving[player.Id] = (now, false);
+            } else if (!state.Told && now - state.Since > ArrivingNoticeDelay) {
+                _arriving[player.Id] = (state.Since, true);
+                Notice.Info(Lang.F("Recibiendo la skin de {0}. Puede tardar unos minutos", "Receiving {0}'s skin. It can take a few minutes",
+                    player.Name), 6f);
+            }
+        }
+    }
+
+    /// <summary>Cuánto llegó de la skin de un compañero, de 0 a 99; -1 si no lleva, si ya está o si aquí no se ven.</summary>
+    public int ArrivingPercent(ushort id) {
+        if (_session == null || !ShowOthers || !_worn.TryGetValue(id, out var worn) || worn.Parts.Length == 0) {
+            return -1;
+        }
+
+        var here = 0;
+        foreach (var hash in worn.Parts) {
+            here += _skins.ContainsKey(hash) || _saving.ContainsKey(hash) || _rejected.Contains(hash) || OnDisk(hash) ? 1 : 0;
+        }
+
+        if (here == worn.Parts.Length) {
+            return -1;
+        }
+
+        var current = _session.IsReceivingLarge(id, LargeSkin, out var progress) && progress < 1f ? progress : 0f;
+        return Math.Min(99, (int) ((here + current) * 100f / worn.Parts.Length));
     }
 
     /// <summary>Host: pide una parte a quien la lleva (también una que ya tuvo y ya no está en su caché).</summary>
@@ -2383,13 +2493,15 @@ internal sealed class Skins {
     /// <summary>Lo que hay que enviar a un jugador, en orden, y cuántas partes van de camino (leyéndose o enviándose).</summary>
     private sealed class Outbox {
         public readonly List<string> Queue = new();
-        public int InFlight;
+
+        /// <summary>Las que van de camino (leyéndose o enviándose): si se piden otra vez, no se mandan repetidas.</summary>
+        public readonly List<string> Sending = new();
     }
 
     private readonly Dictionary<ushort, Outbox> _outboxes = new();
 
     /// <summary>Envíos que acabaron (los avisa el hilo de red): su jugador puede recibir otra parte.</summary>
-    private readonly System.Collections.Concurrent.ConcurrentQueue<(GameSession Session, ushort To)> _sendsDone = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(GameSession Session, ushort To, string Hash)> _sendsDone = new();
 
     /// <summary>Partes que se leen del disco para enviarlas, en el orden en que se enviarán.</summary>
     private readonly List<(Task<LoadResult> Read, string Hash, ushort To, GameSession Session)> _serveReads = new();
@@ -2401,7 +2513,7 @@ internal sealed class Skins {
             _outboxes[to] = box;
         }
 
-        if (!box.Queue.Contains(hash)) {
+        if (!box.Queue.Contains(hash) && !box.Sending.Contains(hash)) {
             box.Queue.Add(hash);
         }
     }
@@ -2414,7 +2526,7 @@ internal sealed class Skins {
     private void PumpOutboxes() {
         while (_sendsDone.TryDequeue(out var done)) {
             if (done.Session == _session && _outboxes.TryGetValue(done.To, out var box)) {
-                box.InFlight = Math.Max(0, box.InFlight - 1);
+                box.Sending.Remove(done.Hash);
             }
         }
 
@@ -2435,7 +2547,7 @@ internal sealed class Skins {
             }
 
             result.Buffer?.Release();
-            box.InFlight = Math.Max(0, box.InFlight - 1);
+            box.Sending.Remove(hash);
             if (result.Own) {
                 Log.Warn($"La parte {hash} de la skin propia cambió en el disco o no se pudo leer: se vuelve a leer la carpeta");
                 _localFor = null;
@@ -2449,18 +2561,18 @@ internal sealed class Skins {
 
         foreach (var pair in _outboxes) {
             var box = pair.Value;
-            while (box.InFlight < MaxSendsInFlight && box.Queue.Count > 0) {
+            while (box.Sending.Count < MaxSendsInFlight && box.Queue.Count > 0) {
                 var hash = box.Queue[0];
                 if (_saving.TryGetValue(hash, out var saving)) {
                     box.Queue.RemoveAt(0);
-                    box.InFlight++;
+                    box.Sending.Add(hash);
                     Send(hash, pair.Key, saving.Share());
                     continue;
                 }
 
                 if (_skins.TryGetValue(hash, out var known) && !known.Dead && known.Buffer != null) {
                     box.Queue.RemoveAt(0);
-                    box.InFlight++;
+                    box.Sending.Add(hash);
                     Send(hash, pair.Key, known.Buffer.Share());
                     continue;
                 }
@@ -2468,7 +2580,7 @@ internal sealed class Skins {
                 var own = OwnPart(hash);
                 if (own?.Sources != null && _local != null) {
                     box.Queue.RemoveAt(0);
-                    box.InFlight++;
+                    box.Sending.Add(hash);
                     var name = _local.Name;
                     var sources = own.Sources;
                     var bytes = own.Bytes;
@@ -2478,7 +2590,7 @@ internal sealed class Skins {
 
                 if (OnDisk(hash)) {
                     box.Queue.RemoveAt(0);
-                    box.InFlight++;
+                    box.Sending.Add(hash);
                     _serveReads.Add((Task.Run(() => LoadCached(hash)), hash, pair.Key, _session));
                     continue;
                 }
@@ -2518,7 +2630,7 @@ internal sealed class Skins {
     /// <summary>Envía una parte (este envío ya tiene su dueño del búfer); al acabar, su jugador puede recibir otra.</summary>
     private void Send(string hash, ushort to, SharedBuffer data) {
         var session = _session;
-        Action done = () => _sendsDone.Enqueue((session, to));
+        Action done = () => _sendsDone.Enqueue((session, to, hash));
         if (!session.IsHost) {
             session.SendLargeToHost(LargeSkin, data, lowPriority: true, onDone: done);
             return;
@@ -3583,7 +3695,7 @@ internal sealed class Skins {
         var sending = 0;
         var queued = 0;
         foreach (var box in _outboxes.Values) {
-            sending += box.InFlight;
+            sending += box.Sending.Count;
             queued += box.Queue.Count;
         }
 

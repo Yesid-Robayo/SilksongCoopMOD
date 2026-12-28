@@ -1354,7 +1354,11 @@ public sealed class NetConnection : ReliableReceiver.ISink {
 
         reader.ReadBytes(transfer.Data, (int) position, chunk);
         transfer.Seen[index] = true;
-        if (--transfer.Missing == 0) {
+        transfer.Missing--;
+        Volatile.Write(ref _incomingKind, kind);
+        Volatile.Write(ref _incomingProgress, 1f - (float) transfer.Missing / transfer.Seen.Length);
+        Volatile.Write(ref _incomingAt, now);
+        if (transfer.Missing == 0) {
             _largeIn.Remove(id);
             if (transfer.Pooled) {
                 _peer.DeliverLargeShared(this, transfer.Kind, new SharedBuffer(transfer.Data, transfer.Total));
@@ -1362,6 +1366,20 @@ public sealed class NetConnection : ReliableReceiver.ISink {
                 _peer.DeliverLarge(this, transfer.Kind, transfer.Data);
             }
         }
+    }
+
+    // La transferencia grande que está llegando (lo escribe el hilo de red y lo lee el principal)
+    private int _incomingKind = -1;
+    private float _incomingProgress;
+    private double _incomingAt = double.MinValue;
+
+    /// <summary>Sin trozos en este tiempo, ya no se cuenta como que está llegando.</summary>
+    private const double IncomingAliveSeconds = 10;
+
+    /// <summary>Si está llegando una transferencia grande de ese tipo, y qué parte de ella llegó ya (0 a 1).</summary>
+    public bool IsReceivingLarge(byte kind, out float progress) {
+        progress = Volatile.Read(ref _incomingProgress);
+        return Volatile.Read(ref _incomingKind) == kind && NetPeer.Now - Volatile.Read(ref _incomingAt) < IncomingAliveSeconds;
     }
 
     /// <summary>Ids de transferencias grandes ya descartadas por tope (para avisar una sola vez cada una).</summary>

@@ -11,6 +11,10 @@
   screen. The caltrops a ball drops when it breaks are also the same for everyone.
 - **Fixed: hanging spikes swung differently on each screen.** Now they move together, also when someone hits them, and so do the
   stake balls in the swamp. Reported on Discord.
+- **Fixed: skins took far too long to reach your partner, mostly through Steam.** It looked like each player had to download the
+  other's skin too. You don't: it's sent on its own, and now it goes faster and doesn't resend what's already on its way. A
+  notice also tells you it's arriving, and *Partners* shows how far along it is. Reported on Discord.
+- **Fixed: a partner's skin could stay incomplete** if they took it off and put it back on while it was arriving.
 - **Fixed: a wish's reward was paid twice** if both players claimed it at the same moment. Now each player gets it only once.
   Reported on Discord.
 

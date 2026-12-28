@@ -1454,6 +1454,20 @@ public sealed class GameSession : INetListener, IDisposable {
     }
 
     /// <summary>
+    /// Si está llegando una transferencia grande de ese tipo desde un jugador, y qué parte llegó ya (0 a 1). En un invitado
+    /// todo llega del host.
+    /// </summary>
+    public bool IsReceivingLarge(ushort from, byte kind, out float progress) {
+        var connection = !IsHost ? _client?.Connection : TryGetPlayer(from, out var player) ? player.Connection : null;
+        if (connection != null) {
+            return connection.IsReceivingLarge(kind, out progress);
+        }
+
+        progress = 0f;
+        return false;
+    }
+
+    /// <summary>
     /// Envía datos grandes al host (troceados por el canal fiable). Solo en el cliente. Con
     /// <paramref name="lowPriority"/>, en segundo plano, detrás de las demás (skins). Con <paramref name="shared"/>, el array
     /// no cambia nunca y se envía sin copiarlo.

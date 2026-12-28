@@ -103,22 +103,24 @@ internal sealed class SteamworksPlatform : ISteamPlatform {
     }
 
     /// <summary>
-    /// Ritmo de envío más alto que deja Steam por conexión (por defecto, 1 MB/s): el de las transferencias grandes del mod
-    /// (<see cref="NetConnection.MaxBulkBytesPerSecond"/>) con margen para el resto.
+    /// Ritmo de envío que deja Steam por conexión (por defecto, 256 KB/s): el de las transferencias grandes del mod
+    /// (<see cref="NetConnection.MaxBulkBytesPerSecond"/>) con margen para el resto. El mínimo y el máximo tienen que ir
+    /// iguales: Steam no mide la conexión, y subiendo solo el máximo se quedaba en el de por defecto (una skin de 60 MB
+    /// tardaba varios minutos en llegar).
     /// </summary>
-    private const int MaxSendRate = 10 * 1024 * 1024;
+    private const int SendRate = 10 * 1024 * 1024;
 
     /// <summary>Lo que Steam guarda para enviar antes de descartar (por defecto, 512 KB).</summary>
     private const int SendBuffer = 2 * 1024 * 1024;
 
     /// <summary>
     /// Deja que Steam envíe tan rápido como la red del mod: con el tope de Steam por defecto el mundo al unirse y las
-    /// skins se quedaban en 1 MB/s y, con su búfer lleno, Steam descartaba paquetes que luego había que repetir. Steam
-    /// sigue bajando el ritmo solo si la conexión no da para más, y el mod baja el suyo en cuanto la cola de Steam hace
-    /// subir la latencia.
+    /// skins iban muy despacio y, con su búfer lleno, Steam descartaba paquetes que luego había que repetir. El ritmo de
+    /// verdad lo pone el mod, que baja el suyo en cuanto la conexión hace cola y sube la latencia.
     /// </summary>
     private static void AllowLargeTransfers() {
-        SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, MaxSendRate);
+        SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, SendRate);
+        SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMin, SendRate);
         SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendBufferSize, SendBuffer);
     }
 

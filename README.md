@@ -245,7 +245,8 @@ see it as it was made. *Cloak: back to the original color* goes back to red at o
 If you already have Patchwork installed (`BepInEx\plugins\Patchwork`), its sheets show up as one more skin, called
 "Patchwork".
 
-- **Others don't need to have your skin.** The mod sends it once when joining, and each PC keeps it for next time.
+- **Others don't need to have your skin.** The mod sends it once when joining, and each PC keeps it for next time. While it
+  arrives they see the normal Hornet, and *Partners* shows how far along it is.
 - If you'd rather see everyone as the normal Hornet, set *Others' skins* to *No*. It only changes what you see.
 - **Only you see your skinned HUD**: it isn't sent to the others.
 - Size: any. The others get all of it, in parts: `Knight` (most of Hornet) first, then the rest. Each PC keeps it on

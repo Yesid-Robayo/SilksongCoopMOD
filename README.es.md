@@ -246,7 +246,8 @@ también tiñe la skin; elige rojo para verla tal como se hizo. *Capa: volver al
 
 Si ya tienes Patchwork instalado (`BepInEx\plugins\Patchwork`), sus hojas salen como una skin más, llamada «Patchwork».
 
-- **Los demás no necesitan tener tu skin.** El mod se la manda una vez al entrar, y cada PC la guarda para la próxima.
+- **Los demás no necesitan tener tu skin.** El mod se la manda una vez al entrar, y cada PC la guarda para la próxima. Mientras
+  llega ven la Hornet normal, y en *Compañeros* sale cuánto lleva.
 - Si prefieres ver a todos con la Hornet normal, pon *Skins de los demás* en *No*. Solo cambia lo que ves tú.
 - **El HUD con skin solo lo ves tú**: a los demás no se les envía.
 - Tamaño: cualquiera. A los demás les llega entera, por partes: primero `Knight` (casi toda Hornet), después el resto.
