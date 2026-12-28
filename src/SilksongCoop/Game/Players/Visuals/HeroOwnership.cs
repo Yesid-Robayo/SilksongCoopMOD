@@ -778,7 +778,7 @@ internal static class HeroOwnership {
     }
 
     private static void SpawnPostfix(GameObject prefab, GameObject __result) {
-        if (Active && __result != null) {
+        if (Active && __result != null && !Enemies.EnemySync.IsFromLaunched(__result)) {
             Register(__result, prefab != null ? prefab.name : null);
         }
     }
@@ -793,7 +793,7 @@ internal static class HeroOwnership {
             Component c => c != null ? c.gameObject : null,
             _ => null
         };
-        if (go == null) {
+        if (go == null || Enemies.EnemySync.IsFromLaunched(go)) {
             return;
         }
 

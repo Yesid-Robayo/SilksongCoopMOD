@@ -39,12 +39,17 @@ internal sealed partial class EnemySync {
             return;
         }
 
+        AddSpawnEvent(target, fsmEvent.Name);
+    }
+
+    private static void AddSpawnEvent(GameObject target, string name) {
         if (!SpawnEvents.TryGetValue(target, out var events)) {
             SpawnEvents[target] = events = new List<string>(1);
         }
 
-        if (events.Count < MaxSpawnEvents && Encoding.UTF8.GetByteCount(fsmEvent.Name) <= MaxSpawnEventBytes) {
-            events.Add(fsmEvent.Name);
+        // El mismo aviso puede pasar por los dos caminos (la FSM que lo manda y el componente que lo recibe)
+        if (events.Count < MaxSpawnEvents && !events.Contains(name) && Encoding.UTF8.GetByteCount(name) <= MaxSpawnEventBytes) {
+            events.Add(name);
         }
     }
 

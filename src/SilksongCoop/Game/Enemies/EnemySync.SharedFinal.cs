@@ -563,6 +563,11 @@ internal sealed partial class EnemySync {
             return false;
         }
 
+        if (sync != null && sync._launchedFsms.Count > 0 &&
+            sync.BlocksLaunchedEvent(__instance, __args.Length > 0 && __args[0] is FsmEvent launchedEvent ? launchedEvent.Name : null)) {
+            return false;
+        }
+
         if (sync != null && sync._directors.Count > 0 && sync.BlocksDirectorEvent(__instance, __args.Length > 0 && __args[0] is FsmEvent blocked ? blocked.Name : null)) {
             return false;
         }

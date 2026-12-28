@@ -53,6 +53,7 @@ internal sealed partial class EnemySync {
         InstallPart(InstallSounds, harmony, "sonidos");
         InstallPart(InstallSpawns, harmony, "lo que crean");
         InstallPart(InstallLaunched, harmony, "lo lanzado");
+        InstallPart(InstallSpawnVars, harmony, "los avisos a lo lanzado");
         InstallPart(InstallStatus, harmony, "efectos de estado");
         InstallPart(InstallBattles, harmony, "arenas");
         InstallPart(InstallRoomEvents, harmony, "eventos de sala");

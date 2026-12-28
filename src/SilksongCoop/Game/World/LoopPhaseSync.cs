@@ -25,11 +25,12 @@ namespace SilksongCoop.Game.World;
 /// controlador (los primeros avisos de la sala no cuentan) y la mitad de las veces iban justo al revés.</item>
 /// <item><b>Chorros de vapor</b> (<c>steam_vent_*</c>, FSM «Control»: Idle → Antic → Attack → Re-Idle → Antic): el dueño
 /// avisa al entrar en «Antic»; quien está esperando (Idle o Re-Idle) pasa a «Antic» a la vez.</item>
+/// <item><b>Pinchos colgantes</b> sin controlador: ver <c>LoopPhaseSync.HangingSpikes.cs</c>.</item>
 /// </list>
 /// En Dust_05 el controlador es un <c>TimedTicker</c> (un componente con su tiempo acumulado, <c>timeElapsed</c>): para ponerlo
 /// en fase se le pone el acumulado por encima de su espera y avisa en el frame siguiente.
 /// </summary>
-internal sealed class LoopPhaseSync {
+internal sealed partial class LoopPhaseSync {
     /// <summary>La fase de una trampa en bucle del dueño de la sala (dueño → su sala).</summary>
     public const MessageType Message = (MessageType) 115;
 
@@ -75,6 +76,10 @@ internal sealed class LoopPhaseSync {
     private int _refFullId;
     private int _refHalfId;
     private bool _refsSearched;
+
+    /// <summary>Cada cuánto se vuelve a buscar el péndulo de referencia mientras no haya ninguno.</summary>
+    private const float RefSearchSeconds = 10f;
+    private float _nextRefSearch;
 
     /// <summary>El lado del péndulo de referencia justo antes del último aviso de aquí («TICK» y «TICK HALF»).</summary>
     private byte _lastFullSide;
@@ -135,6 +140,7 @@ internal sealed class LoopPhaseSync {
         _ticker = null;
         _vents.Clear();
         _ventStates.Clear();
+        _hanging.Clear();
         _ticks = _halves = 0;
         _lastTick = -100f;
         _skipTick = _skipHalf = false;
@@ -238,11 +244,21 @@ internal sealed class LoopPhaseSync {
         if (_vents.Count > 0) {
             WatchVents();
         }
+
+        if (_hanging.Count > 0) {
+            WatchHanging();
+        }
     }
 
     private void Scan() {
         if (!HasController) {
             FindTicker();
+        }
+
+        // Un péndulo de referencia puede encenderse más tarde (los conjuntos del laberinto): se vuelve a buscar de vez en cuando
+        if (HasController && _refsSearched && (_refFull == null && _refHalf == null) && Time.unscaledTime >= _nextRefSearch) {
+            _nextRefSearch = Time.unscaledTime + RefSearchSeconds;
+            FindReferences();
         }
 
         foreach (var fsm in LiveObjects.ActiveFsms()) {
@@ -261,6 +277,8 @@ internal sealed class LoopPhaseSync {
                     _vents[path] = fsm;
                     _ventStates[fsm] = fsm.ActiveStateName;
                 }
+            } else if (fsm.FsmName == "Control" && name.StartsWith(HangingPrefix, StringComparison.Ordinal)) {
+                AddHanging(fsm);
             }
         }
     }
@@ -485,7 +503,7 @@ internal sealed class LoopPhaseSync {
 
         var kind = reader.ReadByte();
         var scene = reader.ReadString(MaxSceneBytes);
-        if (scene != _scene || from.Id != _session.OwnerOf(_scene)) {
+        if (scene != _scene || kind != KindHanging && from.Id != _session.OwnerOf(_scene)) {
             return;
         }
 
@@ -498,6 +516,9 @@ internal sealed class LoopPhaseSync {
                 case KindVent:
                     OnVent(reader.ReadString(MaxPathBytes));
                     break;
+                case KindHanging:
+                    OnHanging(from, reader.ReadString(MaxPathBytes), reader.ReadByte(), reader.ReadFloat(), reader.ReadFloat());
+                    break;
             }
         } catch (Exception e) {
             Log.Warn($"Trampas en bucle: al aplicar la fase del dueño: {e.GetType().Name}: {e.Message}");
@@ -505,5 +526,5 @@ internal sealed class LoopPhaseSync {
     }
 
     public string Describe() =>
-        $"bucles[péndulos={(HasController ? "sí" : "no")} vapor={_vents.Count} enviados={_sent} alineados={_aligned} saltados={_skipped}]";
+        $"bucles[péndulos={(HasController ? "sí" : "no")} vapor={_vents.Count} colgantes={_hanging.Count}/{_hangingApplied} enviados={_sent} alineados={_aligned} saltados={_skipped}]";
 }

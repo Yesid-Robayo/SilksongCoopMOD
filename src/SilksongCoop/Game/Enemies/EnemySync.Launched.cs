@@ -33,7 +33,10 @@ internal sealed partial class EnemySync {
 
     private enum LaunchedKind : byte {
         End = 0,
-        Redirect = 1
+        Redirect = 1,
+
+        /// <summary>Lo golpeó una Hornet (o le dio a ella): detrás va el aviso que recibió su FSM.</summary>
+        Contact = 2
     }
 
     private sealed class Launched {
@@ -52,6 +55,36 @@ internal sealed partial class EnemySync {
 
         /// <summary>El enemigo de este PC que lo creó (solo en lo creado aquí).</summary>
         public Enemy Creator;
+
+        // El vuelo (EnemySync.Flight.cs)
+        public PlayMakerFSM[] Fsms;
+        public PlayMakerFSM MainFsm;
+
+        /// <summary>Agarra a Hornet: va por su cuenta en cada PC.</summary>
+        public bool HoldsHero;
+
+        /// <summary>La copia se separó y va donde va la original.</summary>
+        public bool Driven;
+        public int Strikes;
+        public uint AppliedState;
+        public Vector2 TargetPosition;
+        public Vector2 TargetVelocity;
+        public Vector2 Offset;
+
+        /// <summary>Dónde se vio en el último cuadro.</summary>
+        public Vector2 Shown;
+        public float TargetRotation;
+        public float SampledAt;
+
+        /// <summary>Hasta cuándo manda lo de aquí (acaba de recibir un golpe).</summary>
+        public float LocalUntil;
+
+        public Vector2 SentPosition;
+        public uint SentState;
+
+        /// <summary>Veces seguidas que se mandó quieto.</summary>
+        public int SentStill;
+        public float SentAt;
     }
 
     /// <summary>
@@ -118,6 +151,7 @@ internal sealed partial class EnemySync {
         // El pool reutiliza objetos: el lanzamiento anterior de este objeto ya terminó
         var objectId = go.GetInstanceID();
         if (_launchedByObject.TryGetValue(objectId, out var previous)) {
+            ForgetFlight(previous);
             _launched.Remove(previous.Key);
         }
 
@@ -134,6 +168,10 @@ internal sealed partial class EnemySync {
         };
         _launched[key] = launched;
         _launchedByObject[objectId] = launched;
+        if (fsmDriven) {
+            PrepareFlight(launched, go.GetComponents<PlayMakerFSM>());
+        }
+
         if (launched.LocalLifetime) {
             _lifetimes.Add(launched);
         }
@@ -219,6 +257,7 @@ internal sealed partial class EnemySync {
         foreach (var key in _launchedGone) {
             if (_launched.TryGetValue(key, out var launched)) {
                 _launched.Remove(key);
+                ForgetFlight(launched);
                 if (launched.Go != null && _launchedByObject.TryGetValue(launched.Go.GetInstanceID(), out var same) &&
                     same == launched) {
                     _launchedByObject.Remove(launched.Go.GetInstanceID());
@@ -229,6 +268,9 @@ internal sealed partial class EnemySync {
 
     private void ClearLaunched() {
         _launched.Clear();
+        _launchedFsms.Clear();
+        _strayFlights.Clear();
+        _spareSpawns.Clear();
         _launchedByObject.Clear();
         _lifetimes.Clear();
     }
@@ -284,6 +326,8 @@ internal sealed partial class EnemySync {
                 return;
             }
 
+            StopDriving(launched);
+            launched.LocalUntil = Time.unscaledTime + FlightContactGrace;
             sync.SendLaunched(launched, LaunchedKind.Redirect);
         } catch (Exception e) {
             Log.Warn($"Avisar de que se devolvió {__instance.name}: {e.Message}");
@@ -294,7 +338,7 @@ internal sealed partial class EnemySync {
     // Red
     // =====================================================================================================
 
-    private void SendLaunched(Launched launched, LaunchedKind kind) {
+    private void SendLaunched(Launched launched, LaunchedKind kind, string contact = null) {
         if (_session == null || !_session.CanSend) {
             return;
         }
@@ -309,6 +353,10 @@ internal sealed partial class EnemySync {
         writer.WriteFloat(t.position.y);
         writer.WriteFloat(velocity.x);
         writer.WriteFloat(velocity.y);
+        if (kind == LaunchedKind.Contact) {
+            writer.WriteString(contact);
+        }
+
         _session.End();
         if (kind == LaunchedKind.End) {
             _launchedEnds++;
@@ -335,7 +383,8 @@ internal sealed partial class EnemySync {
         var y = reader.ReadFloat();
         var vx = reader.ReadFloat();
         var vy = reader.ReadFloat();
-        if (!InMyScene(from, sceneHash) || kind is not (LaunchedKind.End or LaunchedKind.Redirect) || !Sane(x) || !Sane(y) ||
+        var contact = kind == LaunchedKind.Contact ? reader.ReadName(MaxContactBytes) : null;
+        if (!InMyScene(from, sceneHash) || kind is not (LaunchedKind.End or LaunchedKind.Redirect or LaunchedKind.Contact) || !Sane(x) || !Sane(y) ||
             !Sane(vx) || !Sane(vy) || !_launched.TryGetValue(key, out var launched) || launched.Ended ||
             launched.Go == null || !launched.Go.activeInHierarchy) {
             return;
@@ -364,8 +413,16 @@ internal sealed partial class EnemySync {
                 launched.Body.linearVelocity = new Vector2(vx, vy);
             }
 
+            if (kind == LaunchedKind.Contact) {
+                ApplyContact(launched, contact);
+            } else if (kind == LaunchedKind.Redirect) {
+                StopDriving(launched);
+                launched.LocalUntil = Time.unscaledTime + FlightContactGrace;
+            }
+
             if (kind == LaunchedKind.End) {
                 launched.Ended = true;
+                StopDriving(launched);
                 if (launched.Fireball != null) {
                     launched.Fireball.Break();
                 } else if (launched.Simple != null) {

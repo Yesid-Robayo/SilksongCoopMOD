@@ -439,13 +439,15 @@ internal sealed partial class EnemySync {
     }
 
     /// <summary>Entra en el estado del otro PC: lo que hace al entrar (animación, partículas, sonido) se ve también aquí.</summary>
-    private static void ApplySpawnState(DirectorSpawn spawn, uint state) {
-        var fsm = spawn.MainFsm;
-        if (state == 0 || state == spawn.AppliedState || fsm == null || !fsm.enabled) {
+    private static void ApplySpawnState(DirectorSpawn spawn, uint state) =>
+        ApplyFsmState(spawn.MainFsm, ref spawn.AppliedState, state, spawn.Go.name);
+
+    private static void ApplyFsmState(PlayMakerFSM fsm, ref uint applied, uint state, string label) {
+        if (state == 0 || state == applied || fsm == null || !fsm.enabled) {
             return;
         }
 
-        spawn.AppliedState = state;
+        applied = state;
         if (EnemyFrame.Hash(fsm.ActiveStateName ?? "") == state) {
             return;
         }
@@ -459,7 +461,7 @@ internal sealed partial class EnemySync {
             try {
                 fsm.SetState(candidate.Name);
             } catch (Exception e) {
-                Log.Warn($"{spawn.Go.name} (#{spawn.Seq}) al estado {candidate.Name}: {e.Message}");
+                Log.Warn($"{label} al estado {candidate.Name}: {e.Message}");
             } finally {
                 _applyingSpawnState = false;
             }

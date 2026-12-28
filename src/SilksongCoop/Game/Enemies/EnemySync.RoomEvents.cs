@@ -188,11 +188,14 @@ internal sealed partial class EnemySync {
     /// Las lianas de seda gruesas («Thick Silk Vines»: las que atan a la Bestia Campana en Bone_05_boss y las que cierran
     /// pasos en Mosstown_02) se rompen con un ataque de seda («DESTROY» de su «Special Detector»): sin repetirlo, en el otro
     /// PC seguían ahí aunque la pelea empezara (lo contó un jugador).
+    /// Las bolas de estacas del pantano (Shadow_*) se balancean igual en todos los PC una vez sueltas; el empujón de un golpe,
+    /// solo en el de quien pegaba. Un golpe desde arriba o abajo acaba también en uno de estos dos avisos.
     /// </summary>
     private static readonly (string Prefix, string Fsm, string[] Events)[] MirroredByName = {
         ("Pilgrim Trap Wire", "Control", new[] { "TOUCH", "CUT" }),
         ("Swamp Trap Wire", "Control", new[] { "TOUCH", "CUT" }),
-        ("Thick Silk Vines", "Control", new[] { "DESTROY" })
+        ("Thick Silk Vines", "Control", new[] { "DESTROY" }),
+        ("Spike Ball", "Tink Hit", new[] { "TINK LEFT", "TINK RIGHT" })
     };
 
     /// <summary>Las FSM de esta sala de <see cref="MirroredRoomEvents"/>, con sus eventos.</summary>

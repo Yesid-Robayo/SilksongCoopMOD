@@ -2,6 +2,18 @@
 
 [English](CHANGELOG.md)
 
+## 0.77.0 (sin publicar todavía)
+
+- **Arreglado: muchos proyectiles de los enemigos no iban igual en las dos pantallas.** Los que cambian de rumbo en el aire,
+  rebotan o persiguen a alguien podían estar en otro sitio en la pantalla de tu compañero, y a veces quedaba uno de más. Ahora
+  hacen el mismo recorrido para todos. Reportado en Discord.
+- **Arreglado: al golpear un proyectil solo cambiaba en tu pantalla.** Si uno lo rompe o lo desvía, ahora pasa en todas. También
+  los abrojos que suelta una bola al romperse son los mismos para todos.
+- **Arreglado: los pinchos colgantes se balanceaban distinto en cada pantalla.** Ahora van a la vez, también cuando alguien los
+  golpea, y lo mismo las bolas de estacas del pantano. Reportado en Discord.
+- **Arreglado: la recompensa de un deseo se cobraba dos veces** si los dos la reclamaban en el mismo momento. Ahora cada uno la
+  recibe una sola vez. Reportado en Discord.
+
 ## 0.76.0
 
 - **Arreglado: demasiado brillo cuando tu compañero se apartaba un poco.** A media distancia, y sobre todo al saltar y en

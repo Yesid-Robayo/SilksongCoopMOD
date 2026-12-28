@@ -32,9 +32,9 @@ internal sealed partial class EnemySync {
 
     /// <summary>
     /// Pasado este tamaño, lo siguiente va en otro mensaje: con sus avisos (<see cref="MaxSpawnEvents"/>), algo creado puede
-    /// ocupar hasta unos 210 bytes.
+    /// ocupar hasta unos 210 bytes, y con sus variables (<see cref="MaxSpawnVars"/>), unos 400.
     /// </summary>
-    private const int MaxSpawnBytes = 780;
+    private const int MaxSpawnBytes = 580;
 
     private const int MaxPendingSpawns = 64;
 
@@ -45,6 +45,9 @@ internal sealed partial class EnemySync {
 
     /// <summary>Bit de lo creado que es un enemigo (una invocación): detrás va su identidad.</summary>
     private const byte SummonFlag = 4;
+
+    /// <summary>Bit de lo que soltó algo lanzado (<see cref="Created.FromLaunched"/>).</summary>
+    private const byte FromLaunchedFlag = 8;
 
     /// <summary>Invocaciones creadas en este PC, para darles una identidad que no se repita.</summary>
     private uint _summonCount;
@@ -57,6 +60,12 @@ internal sealed partial class EnemySync {
         public GameObject Copy;
         public string Prefab;
         public bool Pooled;
+
+        /// <summary>El prefab del que salió (null en las piezas que ya estaban): para ver qué le cambió su creador.</summary>
+        public GameObject Source;
+
+        /// <summary>Lo soltó algo lanzado (los abrojos de una bola), no el enemigo: vale aunque el enemigo ya no esté.</summary>
+        public bool FromLaunched;
     }
 
     private static readonly List<Created> PendingSpawns = new();
@@ -98,10 +107,17 @@ internal sealed partial class EnemySync {
             return;
         }
 
-        NoteCreated(prefab, __result, true);
+        if (!NoteLaunchedSpawn(prefab, __result, true)) {
+            NoteCreated(prefab, __result, true);
+        }
     }
 
     private static void InstantiatePostfix(Object original, Object __result) {
+        if (_current != null && _current._launchedFsms.Count > 0 && original is GameObject source && __result is GameObject made &&
+            NoteLaunchedSpawn(source, made, false)) {
+            return;
+        }
+
         if (_context == null || _spawningRemote) {
             return;
         }
@@ -124,12 +140,25 @@ internal sealed partial class EnemySync {
         }
 
         try {
-            PendingSpawns.Add(new Created {
-                Creator = enemy, Copy = created, Prefab = HeroOwnership.StripClone(prefab.name), Pooled = pooled
+            AddCreated(new Created {
+                Creator = enemy, Copy = created, Prefab = HeroOwnership.StripClone(prefab.name), Pooled = pooled, Source = prefab
             });
         } catch (Exception e) {
             Log.Warn($"Lo que creó un enemigo: {e.Message}");
         }
+    }
+
+    private static void AddCreated(in Created item) {
+        // Con la piscina vacía, el juego crea el objeto dentro de ObjectPool.Spawn y pasa por los dos ganchos: apuntado dos
+        // veces, los demás PC veían otro proyectil que aquí no existe
+        for (var i = PendingSpawns.Count - 1; i >= 0; i--) {
+            if (PendingSpawns[i].Copy == item.Copy) {
+                PendingSpawns[i] = item;
+                return;
+            }
+        }
+
+        PendingSpawns.Add(item);
     }
 
     /// <summary>Al final del frame: lo creado ya tiene su velocidad y su sitio.</summary>
@@ -144,7 +173,8 @@ internal sealed partial class EnemySync {
         foreach (var created in PendingSpawns) {
             var copy = created.Copy;
             var enemy = created.Creator;
-            if (copy == null || enemy.Root == null || enemy.Puppet || enemy.Controller != _session.LocalId) {
+            if (copy == null || !created.FromLaunched &&
+                (enemy.Root == null || enemy.Puppet || enemy.Controller != _session.LocalId)) {
                 continue;
             }
 
@@ -273,12 +303,17 @@ internal sealed partial class EnemySync {
         // Una invocación no es algo lanzado que haya que seguir: va como enemigo
         writer.WriteUShort(summon != null ? (ushort) 0 : TrackLaunchedLocal(copy, enemy));
         writer.WriteString(created.Prefab.Length > 60 ? created.Prefab.Substring(0, 60) : created.Prefab);
-        writer.WriteByte((byte) ((created.Pooled ? 1 : 0) | (copy.activeSelf ? 2 : 0) | (summon != null ? SummonFlag : 0)));
+        writer.WriteByte((byte) ((created.Pooled ? 1 : 0) | (copy.activeSelf ? 2 : 0) | (summon != null ? SummonFlag : 0) |
+                                 (created.FromLaunched ? FromLaunchedFlag : 0)));
         writer.WriteByte(parent);
         writer.WriteFloat(position.x);
         writer.WriteFloat(position.y);
         writer.WriteFloat(position.z);
-        writer.WriteFloat(t.eulerAngles.z);
+        // Los tres ángulos: el Último Juez lanza sus olas volteadas
+        var angles = t.eulerAngles;
+        writer.WriteFloat(angles.x);
+        writer.WriteFloat(angles.y);
+        writer.WriteFloat(angles.z);
         writer.WriteFloat(scale.x);
         writer.WriteFloat(scale.y);
         writer.WriteFloat(velocity.x);
@@ -290,6 +325,7 @@ internal sealed partial class EnemySync {
             writer.WriteUInt(_byHealth[summon].Id);
         } else {
             WriteSpawnEvents(writer, copy);
+            WriteSpawnVars(writer, created);
         }
     }
 
@@ -442,24 +478,28 @@ internal sealed partial class EnemySync {
             var flags = reader.ReadByte();
             var parent = reader.ReadByte();
             var position = new Vector3(reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat());
-            var rotation = reader.ReadFloat();
+            var rotation = new Vector3(reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat());
             var scale = new Vector2(reader.ReadFloat(), reader.ReadFloat());
             var velocity = new Vector2(reader.ReadFloat(), reader.ReadFloat());
             var gravity = reader.ReadFloat();
             var isSummon = (flags & SummonFlag) != 0;
+            var fromLaunched = (flags & FromLaunchedFlag) != 0 && !isSummon;
             var summonId = isSummon ? reader.ReadUInt() : 0u;
             ReceivedSpawnEvents.Clear();
-            if (!isSummon && !ReadSpawnEvents(reader)) {
+            ReceivedSpawnVars.Clear();
+            if (!isSummon && (!ReadSpawnEvents(reader) || !ReadSpawnVars(reader))) {
                 return;
             }
 
-            if (!Sane(position.x) || !Sane(position.y) || !Sane(position.z) || !Sane(rotation) || !Sane(scale.x) ||
+            if (!Sane(position.x) || !Sane(position.y) || !Sane(position.z) || !Sane(rotation.x) || !Sane(rotation.y) ||
+                !Sane(rotation.z) || !Sane(scale.x) ||
                 !Sane(scale.y) || !Sane(velocity.x) || !Sane(velocity.y) || prefab.Length == 0 ||
                 !float.IsNaN(gravity) && (float.IsInfinity(gravity) || Math.Abs(gravity) > MaxSpawnGravity)) {
                 return;
             }
 
-            if (!_enemies.TryGetValue(id, out var enemy) || !enemy.Puppet || enemy.Controller != from.Id || enemy.Root == null) {
+            if ((!_enemies.TryGetValue(id, out var enemy) || !enemy.Puppet || enemy.Controller != from.Id || enemy.Root == null) &&
+                !fromLaunched) {
                 continue;
             }
 
@@ -470,10 +510,11 @@ internal sealed partial class EnemySync {
                     AdoptSummon(from, enemy, copy, prefab, summonId);
                 } else {
                     TrackLaunched(LaunchedKey(from.Id, seq), copy);
+                    ApplySpawnVars(copy, prefab);
                     SendSpawnEvents(copy, prefab);
                 }
             } catch (Exception e) {
-                Log.Warn($"Crear «{prefab}» de {enemy.Path}: {e.Message}");
+                Log.Warn($"Crear «{prefab}» de {enemy?.Path}: {e.Message}");
             }
         }
     }
@@ -497,15 +538,15 @@ internal sealed partial class EnemySync {
         !float.IsNaN(value) && !float.IsInfinity(value) && Math.Abs(value) <= EnemyFrame.MaxCoordinate;
 
     private GameObject SpawnCopy(Enemy enemy, string name, bool pooled, bool active, byte parentIndex, Vector3 position,
-        float rotation, Vector2 scale, Vector2 velocity, float gravity) {
+        Vector3 rotation, Vector2 scale, Vector2 velocity, float gravity) {
         var prefab = PrefabNamed(enemy, name);
         if (prefab == null) {
             return null;
         }
 
-        var parent = parentIndex < enemy.Parts.Count ? enemy.Parts[parentIndex] : null;
+        var parent = enemy != null && parentIndex < enemy.Parts.Count ? enemy.Parts[parentIndex] : null;
         var world = parent != null ? parent.TransformPoint(position) : position;
-        var rot = Quaternion.Euler(0f, 0f, rotation);
+        var rot = Quaternion.Euler(rotation);
         if (parent != null && IsLocalObjectName(name)) {
             DropStaleLocalObjects(parent);
         }

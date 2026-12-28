@@ -200,6 +200,7 @@ internal static class PatchAudit {
         "ObjectPool.Spawn",
         "OpeningSequence.Start",
         "PersistentPressurePlate.Activate",
+        "PlayMakerFSM.SendEvent",
         "PlayerData.DecrementInt",
         "PlayerData.GetBool",
         "PlayerData.GetInt",

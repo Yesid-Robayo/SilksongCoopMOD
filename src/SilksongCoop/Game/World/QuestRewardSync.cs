@@ -115,7 +115,6 @@ internal sealed class QuestRewardSync {
     private static PropertyInfo _isCompleted;
     private static MethodInfo _getMany;
     private static MethodInfo _getOne;
-    private static PropertyInfo _canGetMore;
 
     /// <summary>Una recompensa en espera: <c>Checked</c> es cuándo se miró por primera vez si la misión ya figura terminada.</summary>
     private sealed class PendingReward {
@@ -186,7 +185,6 @@ internal sealed class QuestRewardSync {
         _isCompleted = AccessTools.Property(typeof(FullQuestBase), "IsCompleted");
         _getMany = AccessTools.Method(typeof(SavedItem), "Get", new[] { typeof(int), typeof(bool) });
         _getOne = AccessTools.Method(typeof(SavedItem), "Get", new[] { typeof(bool) });
-        _canGetMore = AccessTools.Property(typeof(SavedItem), "CanGetMore") is { } property ? property : null;
         if (end == null || _rewardItem == null) {
             Log.Warn("Recompensas de misión: no se encontró FullQuestBase.TryEndQuest o RewardItem; solo la recibe quien entrega");
             return;
@@ -290,10 +288,30 @@ internal sealed class QuestRewardSync {
 
     private static void EndPrefix(FullQuestBase __instance, out bool __state) => __state = __instance != null && IsCompleted(__instance);
 
+    /// <summary>
+    /// Quien entrega cobra aquí, lo dé el tablón o su NPC: el aviso de un compañero que la entregó a la vez no le da otra. El
+    /// juego paga también si la misión pasó a terminada con el diálogo abierto (no lo vuelve a mirar), así que se apunta
+    /// siempre que la entrega valió. El aviso puede haber llegado ya (espera a que Hornet tenga el mando) o llegar después.
+    /// </summary>
+    private void NotePaidHere(string name) {
+        _givenAt[name] = Time.unscaledTime;
+        if (_pending.RemoveAll(p => p.Name == name) > 0) {
+            Log.Info($"Misión «{name}» entregada aquí y por un compañero a la vez: su recompensa se cobra una sola vez");
+        }
+    }
+
     /// <summary>Si la misión pasó a terminada aquí (y no la terminó el mod), se avisa a los demás.</summary>
-    private static void EndPostfix(FullQuestBase __instance, bool __state) {
+    private static void EndPostfix(FullQuestBase __instance, bool __state, bool __result) {
         var sync = _active;
-        if (sync == null || _applying || __instance == null || __state || sync._session == null || !sync._session.CanSend) {
+        if (sync == null || _applying || __instance == null) {
+            return;
+        }
+
+        if (__result && !string.IsNullOrEmpty(__instance.name)) {
+            sync.NotePaidHere(__instance.name);
+        }
+
+        if (__state || sync._session == null || !sync._session.CanSend) {
             return;
         }
 
@@ -561,7 +579,7 @@ internal sealed class QuestRewardSync {
                 return;
             }
 
-            if (_canGetMore?.GetValue(item) is false) {
+            if (!item.CanGetMore()) {
                 Log.Info($"Recompensa de «{name}» ({item.name}): ya la tienes (no se puede tener más)");
                 return;
             }

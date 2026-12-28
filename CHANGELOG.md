@@ -2,6 +2,18 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.77.0 (not released yet)
+
+- **Fixed: many enemy projectiles didn't match on both screens.** The ones that change direction in the air, bounce or chase
+  someone could be somewhere else on your partner's screen, and sometimes there was an extra one. Now they follow the same path
+  for everyone. Reported on Discord.
+- **Fixed: hitting a projectile only changed it on your screen.** If a player breaks it or knocks it away, it now happens on every
+  screen. The caltrops a ball drops when it breaks are also the same for everyone.
+- **Fixed: hanging spikes swung differently on each screen.** Now they move together, also when someone hits them, and so do the
+  stake balls in the swamp. Reported on Discord.
+- **Fixed: a wish's reward was paid twice** if both players claimed it at the same moment. Now each player gets it only once.
+  Reported on Discord.
+
 ## 0.76.0
 
 - **Fixed: too much glow when your partner moved a little away.** At medium range, mostly when jumping and in fights, the

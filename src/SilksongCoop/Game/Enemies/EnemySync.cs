@@ -506,6 +506,7 @@ internal sealed partial class EnemySync {
         MessageRoutes.Register(RoomEventMessage, Route.SameScene, reliable: true);
         MessageRoutes.Register(FightSyncMessage, Route.SameScene, reliable: true);
         MessageRoutes.Register(DirectorSpawnsMessage, Route.SameScene, reliable: false);
+        MessageRoutes.Register(FlightMessage, Route.SameScene, reliable: false);
         MessageRoutes.Register(PartEventMessage, Route.SameScene, reliable: true);
         MessageRoutes.Register(LocalBreakMessage, Route.SameScene, reliable: true);
     }
@@ -532,6 +533,7 @@ internal sealed partial class EnemySync {
         session.On(BattleEvent, OnBattle);
         session.On(RoomEventMessage, OnRoomEvent);
         session.On(DirectorSpawnsMessage, OnDirectorSpawns);
+        session.On(FlightMessage, OnFlights);
         session.On(FightSyncMessage, OnFightSync);
         session.On(PartEventMessage, OnPartEvent);
         session.On(LocalBreakMessage, OnLocalBreak);
@@ -558,6 +560,7 @@ internal sealed partial class EnemySync {
             _session.On(PartEventMessage, null);
             _session.On(LocalBreakMessage, null);
             _session.On(DirectorSpawnsMessage, null);
+            _session.On(FlightMessage, null);
             _session.PlayerSceneChanged -= OnPlayerSceneChanged;
             _session.PlayerLeft -= OnPlayerLeft;
             _session = null;
@@ -733,6 +736,8 @@ internal sealed partial class EnemySync {
         step = FrameCost.Step("Enemies.SweepLaunched", step);
         UpdateLifetimes();
         step = FrameCost.Step("Enemies.UpdateLifetimes", step);
+        UpdateFlights(now);
+        step = FrameCost.Step("Enemies.UpdateFlights", step);
         CheckDeferredFight();
         step = FrameCost.Step("Enemies.CheckDeferredFight", step);
         ApplyLateIntros();
@@ -3067,7 +3072,7 @@ internal sealed partial class EnemySync {
 
         text.Append($"enemigos de {_scene}: {_enemies.Count}, muevo {mine}, marionetas {puppets}; golpes enviados {_hitsSent}, " +
                     $"aplicados {_hitsApplied}, aguja decidida por quien pegó {_nailShieldsSwapped}, efectos avisados {_hitEffectsSent}, vistos {_hitEffectsShown}, agarres soltados {_grabsReleased}, golpes pasados al director {_directorEventsForwarded}, avisos a púas enviados {_partEventsSent}, repetidos {_partEventsApplied}, púas rotas avisadas {_localBreaksSent}, rotas aquí {_localBreaksApplied}, creados por directores seguidos {_directorSpawnsShown}, sobrantes {_directorSpawnsHidden}, muertes recibidas {_deathsReceived}, tomas {_takeovers}, jefes empezados por zona {_rangeStarts}, despertados por un compañero {_partnerWakes}, FSM de marionetas reapagadas {_puppetFsmsStopped}, carpetas encendidas como en el dueño {_ancestorsActivated}, escondidos como en el dueño {_hiddenByOwner}, traspasos viejos descartados {_staleHandovers}, elecciones de la sala avisadas {_choicesSent}, tomadas {_choicesApplied}; sonidos enviados {_soundsSent}, " +
-                    $"oídos {_soundsPlayed}; creados enviados {_spawnsSent}, copiados {_spawnsMade}, piezas propias mandadas a quien entró {_layoutsSent}; invocaciones enviadas {_summonsSent}, adoptadas {_summonsMade}; entradas tarde {_lateJoins}; vuelven a la vida aquí {_revivesSent}, en otro PC {_revivesReceived}; hilo negro copiado {_threadsApplied}; explosiones avisadas {_launchedEnds}, forzadas {_launchedForced}; daño sin golpe enviado {_extraSent}, paradas {_parriesSent}; arenas empezadas {_battlesStarted}, seguidas {_battlesJoined}; eventos de sala enviados {_roomEventsSent}, repetidos {_roomEventsApplied}; de marionetas al dueño {_eventsToOwner}, recibidos {_eventsFromPuppets}; reclamos enviados {_claimsSent}, recibidos {_claimsReceived}; marcas de jefe enviadas {_flagsSent}, puestas {_flagsApplied}");
+                    $"oídos {_soundsPlayed}; creados enviados {_spawnsSent}, copiados {_spawnsMade}, piezas propias mandadas a quien entró {_layoutsSent}; invocaciones enviadas {_summonsSent}, adoptadas {_summonsMade}; entradas tarde {_lateJoins}; vuelven a la vida aquí {_revivesSent}, en otro PC {_revivesReceived}; hilo negro copiado {_threadsApplied}; explosiones avisadas {_launchedEnds}, forzadas {_launchedForced}, vuelos corregidos {_flightsTaken}, golpes a lo lanzado avisados {_contactsSent}, repetidos {_contactsApplied}; daño sin golpe enviado {_extraSent}, paradas {_parriesSent}; arenas empezadas {_battlesStarted}, seguidas {_battlesJoined}; eventos de sala enviados {_roomEventsSent}, repetidos {_roomEventsApplied}; de marionetas al dueño {_eventsToOwner}, recibidos {_eventsFromPuppets}; reclamos enviados {_claimsSent}, recibidos {_claimsReceived}; marcas de jefe enviadas {_flagsSent}, puestas {_flagsApplied}");
         foreach (var enemy in _enemies.Values) {
             if (enemy.Root == null) {
                 continue;
