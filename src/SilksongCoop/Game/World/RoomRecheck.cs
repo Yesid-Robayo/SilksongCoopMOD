@@ -698,6 +698,14 @@ internal sealed partial class RoomRecheck {
             return;
         }
 
+        // «encountered…» lo marca una pelea al empezar, con todos ya en ella: mirarlo otra vez preparaba la sala para el
+        // reencuentro en plena pelea (la Bestia Campana encendía su otro disparador y salía «esperando a…» peleando ya)
+        if (_changedHere.Contains(field) && field.StartsWith("encountered", StringComparison.Ordinal)) {
+            Log.Info($"{field}: lo cambió un compañero en esta sala al empezar la pelea; se queda como en su PC hasta volver a " +
+                     "entrar");
+            return;
+        }
+
         if (_toggles.TryGetValue(field, out var toggles)) {
             foreach (var toggle in toggles) {
                 RecheckToggle(field, toggle);

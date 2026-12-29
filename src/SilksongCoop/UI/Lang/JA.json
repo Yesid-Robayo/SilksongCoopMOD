@@ -147,6 +147,7 @@
  "The world moved to act 3: it starts when the host loads the world again.": "ワールドが第3幕に進みました：ホストがワールドを読み込み直すと始まります。",
  "Waiting for {0} for the fight": "戦闘のため{0}を待っています",
  "Waiting for {0} for the scene": "シーンのため{0}を待っています",
+ "Down: {0}. Starting without them in {1} s": "ダウン中：{0}。{1}秒後に待たずに始まります",
  "{0} is waiting for you for a fight": "{0}が戦闘のためあなたを待っています",
  "{0} is waiting for you for a scene": "{0}がシーンのためあなたを待っています",
  "None": "なし",

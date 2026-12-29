@@ -9,6 +9,14 @@ Not released yet.
 - **Fixed: a player could become invincible, unable to use silk or revive anyone** until the game was restarted. It happened when
   travelling with the Bell Beast if someone else called it or travelled at that moment. Now the arrival always finishes properly,
   and if any other scene leaves someone like that, it corrects itself in a few seconds. Reported on Discord.
+- **Fixed: the first Bell Beast fight started without waiting for anyone.** Breaking the threads that hold it closed the arena and
+  whoever was behind got locked out. Now the threads hold until everyone arrives. Reported on Discord.
+- **Fixed: Moss Mother and other bosses could start with players outside the arena.** It depended on who went in first. Reported on
+  Discord.
+- **Fixed: a downed player outside the arena stopped the fight from starting.** Now, if only downed players are missing, it starts
+  after 10 seconds and a notice shows the countdown. That leaves time to step away and revive them. Reported on Discord.
+- **Fixed: players already in the arena didn't always see who the fight was waiting for.** The notice now shows on both screens.
+- **Fixed: with four players, the buttons in *Partners* disappeared.** The page now adjusts so everything fits. Reported on Discord.
 
 ## 0.77.0
 

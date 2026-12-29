@@ -147,6 +147,7 @@
   "The world moved to act 3: it starts when the host loads the world again.": "世界已进入第三幕：房主重新加载世界后开始。",
   "Waiting for {0} for the fight": "正在等待 {0} 一起战斗",
   "Waiting for {0} for the scene": "正在等待 {0} 一起观看场景",
+  "Down: {0}. Starting without them in {1} s": "倒地：{0}。{1} 秒后不再等待，直接开始",
   "{0} is waiting for you for a fight": "{0} 正在等你一起战斗",
   "{0} is waiting for you for a scene": "{0} 正在等你一起观看场景",
   "None": "无",

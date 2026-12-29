@@ -147,6 +147,7 @@
  "The world moved to act 3: it starts when the host loads the world again.": "Die Welt ist zu Akt 3 übergegangen: Er beginnt, wenn der Host die Welt neu lädt.",
  "Waiting for {0} for the fight": "Warte auf {0} für den Kampf",
  "Waiting for {0} for the scene": "Warte auf {0} für die Szene",
+ "Down: {0}. Starting without them in {1} s": "Am Boden: {0}. Es geht in {1} s ohne sie los",
  "{0} is waiting for you for a fight": "{0} wartet auf dich für einen Kampf",
  "{0} is waiting for you for a scene": "{0} wartet auf dich für eine Szene",
  "None": "Keine",

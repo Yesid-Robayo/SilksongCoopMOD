@@ -564,6 +564,11 @@ internal sealed class KeyDoors {
             return;
         }
 
+        // Saliendo al menú el juego ya no tiene objetos: la deuda la repite el anfitrión cuando se vuelve
+        if (HeroController.instance == null || !ManagerSingleton<CollectableItemManager>.UnsafeInstance) {
+            return;
+        }
+
         // Una devolución (el mismo mensaje con el nombre marcado): la cerradura ya la había abierto otro y esta llave sobra
         if (item[0] == RefundPrefix) {
             GiveBack(item.Substring(1), owed);

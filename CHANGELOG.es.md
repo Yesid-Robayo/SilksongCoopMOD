@@ -9,6 +9,15 @@ Sin publicar todavía.
 - **Arreglado: un jugador podía quedarse invencible, sin poder usar la seda ni levantar a nadie** hasta reiniciar la partida.
   Pasaba al viajar con la Bestia Campana si otro la llamaba o viajaba en ese momento. Ahora la llegada termina siempre bien, y si
   cualquier otra escena deja a alguien así, se corrige sola en unos segundos. Reportado en Discord.
+- **Arreglado: la primera pelea con la Bestia Campana empezaba sin esperar a nadie.** Al romper los hilos que la atan se cerraba la
+  arena y quien venía detrás se quedaba fuera. Ahora los hilos aguantan hasta que lleguen todos. Reportado en Discord.
+- **Arreglado: la Madre Musgosa y otros jefes podían empezar con jugadores fuera de la arena.** Pasaba según quién entrara
+  primero. Reportado en Discord.
+- **Arreglado: un jugador caído fuera de la arena impedía empezar la pelea.** Ahora, si solo faltan jugadores caídos, empieza a los
+  10 segundos y un aviso muestra la cuenta. Hay tiempo para apartarse e ir a levantarlos. Reportado en Discord.
+- **Arreglado: quien ya estaba en la arena no siempre veía a quién se esperaba.** Ahora el aviso sale en las dos pantallas.
+- **Arreglado: con cuatro jugadores desaparecían los botones de *Compañeros*.** Ahora la página se ajusta para que quepa todo.
+  Reportado en Discord.
 
 ## 0.77.0
 

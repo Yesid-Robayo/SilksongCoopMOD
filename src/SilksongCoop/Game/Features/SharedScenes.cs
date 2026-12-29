@@ -171,6 +171,12 @@ internal sealed class SharedScenes {
         /// después (las estatuas del ascensor: retenido UNLOCK READY, llegaba CANCEL y la escena se perdía).
         /// </summary>
         public bool NoHold;
+
+        /// <summary>
+        /// Es el arranque de una pelea de jefe, con las rejas que cierra. Solo se retiene: al empezar, sus eventos ya se
+        /// repiten en los demás PC (EnemySync.MirroredByName) y a nadie se le cambia de sitio.
+        /// </summary>
+        public string[] FightGates;
     }
 
     private static readonly KnownStart[] KnownStarts = {
@@ -240,6 +246,14 @@ internal sealed class SharedScenes {
                 "Move Down Start", "Hero Pos", "Move Down", "Hero Exit", "Hero Exited", "Gates Opened"
             },
             Label = "ascensor de las melodías", KeepControl = true, NoHold = true
+        },
+        // El primer encuentro con la Bestia Campana (Bone_05): un ataque de seda rompe los hilos que la atan, cae y cierra
+        // las rejas ella misma, sin pasar por el disparador del reencuentro. Sin esperar, quien aún venía por el pasillo se
+        // quedaba fuera de la pelea. El detector de los hilos se apaga con el primer ataque: el aviso no se repite
+        new() {
+            Object = "Thick Silk Vines Beast", FsmName = "Control", State = "Idle", Event = "DESTROY", ToState = "Destroy",
+            After = new[] { "Destroy" }, Label = "primer encuentro con la Bestia Campana", KeepControl = true,
+            HoldAnywhere = true, FightGates = new[] { "Threaded Bell Gate", "Threaded Bell Gate (1)" }
         }
     };
 
@@ -310,6 +324,15 @@ internal sealed class SharedScenes {
         public float AllPresentSince = -1f;
         public float NextAnnounce;
 
+        /// <summary>Desde cuándo todos los que faltan están caídos, o -1.</summary>
+        public float OnlyDownedSince = -1f;
+
+        /// <summary>
+        /// La disparó un compañero (el jefe se mueve en este PC y lo despertó él al acercarse): la Hornet de aquí también
+        /// puede faltar, y la espera se mantiene mientras haya alguien en la zona.
+        /// </summary>
+        public bool PartnerWoke;
+
         /// <summary>Dónde estaba Hornet al dispararla (si no se encontró la zona, se mira la distancia a este punto).</summary>
         public Vector2 Origin;
     }
@@ -323,6 +346,12 @@ internal sealed class SharedScenes {
         public float At;
     }
 
+    /// <summary>
+    /// Dónde está el compañero que despierta ahora a un jefe de este PC (ver <see cref="WakeByPartner"/>), o null si lo que
+    /// empieza lo disparó la Hornet de aquí.
+    /// </summary>
+    private static Vector2? _partnerWakeAt;
+
     private static SharedScenes _active;
     private static bool _firing;
     private static int _held;
@@ -333,6 +362,12 @@ internal sealed class SharedScenes {
     private readonly Dictionary<Fsm, List<Start>> _starts = new();
     private readonly Dictionary<int, Start> _byId = new();
     private readonly Dictionary<ushort, (string Scene, float At, bool Battle)> _waitingForMe = new();
+
+    /// <summary>
+    /// A quiénes espera otro PC para algo que disparó la Hornet de aquí (el jefe se mueve allí y falta su propia Hornet). Sin
+    /// esto, quien ya estaba en la arena no veía por qué no empezaba la pelea.
+    /// </summary>
+    private readonly Dictionary<ushort, (float At, bool Battle, ushort[] Missing)> _waitingElsewhere = new();
     private GameSession _session;
     private string _scene = string.Empty;
     private string _scanned = string.Empty;
@@ -387,6 +422,7 @@ internal sealed class SharedScenes {
         _starts.Clear();
         _byId.Clear();
         _waitingForMe.Clear();
+        _waitingElsewhere.Clear();
         _scanned = string.Empty;
         _sweep.Stop();
         _pending = null;
@@ -410,6 +446,7 @@ internal sealed class SharedScenes {
 
         _pending = null;
         _waitingForMe.Clear();
+        _waitingElsewhere.Clear();
         ShowNotice(null);
     }
 
@@ -433,6 +470,7 @@ internal sealed class SharedScenes {
             _starts.Clear();
             _byId.Clear();
             _startedFsms.Clear();
+            _startedTogether.Clear();
             _scanned = string.Empty;
             _sweep.Stop();
             _followed = null;
@@ -637,7 +675,7 @@ internal sealed class SharedScenes {
                     Zones = zones ?? ZonesOf(fsm, zoneAction), IsBossStart = boss, RoomIntro = boss && health == null,
                     ToState = transition.ToState,
                     ReachBelow = zones != null ? TriggerReachBelow : 0f,
-                    Gates = boss ? GatesOf(fsm.Fsm, transition.ToState) : null
+                    Gates = boss ? GatesOf(fsm.Fsm, transition.ToState) ?? BattleGatesOf(fsm) : null
                 };
                 if (_byId.ContainsKey(start.Id)) {
                     continue;
@@ -669,7 +707,11 @@ internal sealed class SharedScenes {
             var start = new Start {
                 Id = LootSeeds.Fnv(path), Fsm = fsm, State = known.State, Event = known.Event, ToState = known.ToState,
                 Label = $"{known.Label} ({fsm.gameObject.name}/{fsm.FsmName} {known.State} -{known.Event}-> {known.ToState})",
-                Known = known, ReachAbove = known.ZoneUpward,
+                Known = known, ReachAbove = known.ZoneUpward, IsBossStart = known.FightGates != null,
+                Gates = known.FightGates != null
+                    ? fsm.transform.root.GetComponentsInChildren<Transform>(true)
+                        .Where(t => Array.IndexOf(known.FightGates, t.name) >= 0).ToArray()
+                    : null,
                 Zones = known.ZoneUpward ? fsm.GetComponents<Collider2D>().Where(c => c.isTrigger).ToArray() : null
             };
             if (_byId.ContainsKey(start.Id)) {
@@ -902,6 +944,20 @@ internal sealed class SharedScenes {
         return gates.Count >= 2 ? gates.ToArray() : null;
     }
 
+    /// <summary>
+    /// Las rejas de la arena que contiene al jefe, si es ella quien las cierra (Madre Musgosa) y no la FSM del jefe. Su zona
+    /// de despertar cubre solo un lado: quien entraba por el otro no contaba como llegado.
+    /// </summary>
+    private static Transform[] BattleGatesOf(PlayMakerFSM fsm) {
+        var battle = fsm.GetComponentInParent<BattleScene>(true);
+        if (battle == null || battle.gates == null) {
+            return null;
+        }
+
+        var gates = battle.gates.transform.Cast<Transform>().Where(g => g.GetComponent<PlayMakerFSM>() != null).ToArray();
+        return gates.Length >= 2 ? gates : null;
+    }
+
     /// <summary>Lo que se mira por debajo y por encima de las rejas para contar a alguien dentro de la arena.</summary>
     private const float ArenaBelow = 4f;
 
@@ -919,7 +975,7 @@ internal sealed class SharedScenes {
     /// disparador, con algo de margen para quien salta. Las rejas cierran justo eso: quien está ahí queda dentro.
     /// </summary>
     private static bool InArena(Start start, Vector2 position) {
-        if (start.Gates == null) {
+        if (start.Gates == null || start.Gates.Length < 2) {
             return false;
         }
 
@@ -1159,6 +1215,19 @@ internal sealed class SharedScenes {
     /// <summary>Si esa FSM tiene retenido su arranque esperando a alguien.</summary>
     public static bool IsHolding(Fsm fsm) => !_firing && fsm != null && _active?._pending?.Start.Fsm?.Fsm == fsm;
 
+    /// <summary>
+    /// Despierta a un jefe de este PC porque un compañero entró en su zona. Si falta alguien, también la Hornet de aquí, el
+    /// jefe espera: antes solo se miraba a los compañeros y la pelea empezaba con quien lo movía fuera de la reja.
+    /// </summary>
+    public static void WakeByPartner(Vector2 position, Action wake) {
+        _partnerWakeAt = position;
+        try {
+            wake();
+        } finally {
+            _partnerWakeAt = null;
+        }
+    }
+
     /// <summary>Si esa arena está retenida esperando a alguien (no empezó).</summary>
     public static bool IsHeld(BattleScene battle) => !_firing && _active?._pending?.Start.Battle == battle && battle != null;
 
@@ -1178,6 +1247,11 @@ internal sealed class SharedScenes {
 
             if (active._pending != null && active._pending.Start.Battle == __instance) {
                 return false;
+            }
+
+            // La pone en marcha su jefe, que acaba de empezar con todos: no se vuelve a mirar quién falta
+            if (FsmExecutionStack.ExecutingFsm?.FsmComponent is { } starter && active._startedTogether.Contains(starter)) {
+                return true;
             }
 
             var start = new Start {
@@ -1228,7 +1302,8 @@ internal sealed class SharedScenes {
         }
 
         var hero = HeroController.instance;
-        var origin = hero != null ? (Vector2) hero.transform.position : Vector2.zero;
+        var partnerWoke = _partnerWakeAt != null && start.IsBossStart && start.Fsm != null;
+        var origin = partnerWoke ? _partnerWakeAt.Value : hero != null ? (Vector2) hero.transform.position : Vector2.zero;
         // Una arena que pone en marcha una FSM (no el disparador al pisarlo) tampoco se repite: la de Skarrgard se soltaba al
         // alejarse unos pasos y la reja quedaba abierta toda la pelea
         start.SentOnce = (start.IsBattle || start.IsBossStart && start.Fsm != null) && SentOnlyOnce(start.Fsm?.Fsm);
@@ -1237,7 +1312,7 @@ internal sealed class SharedScenes {
             return true;
         }
 
-        var missing = Missing(start, origin);
+        var missing = Missing(start, origin, partnerWoke);
         if (missing.Count > 0 && start.Known is { NoHold: true }) {
             _started++;
             Log.Info($"Escenas juntos: {start.Label} empieza en {_scene} sin esperar a {string.Join(", ", missing.Select(NameOf))} " +
@@ -1271,7 +1346,7 @@ internal sealed class SharedScenes {
         }
 
         if (missing.Count > 0) {
-            _pending = new Pending { Start = start, Since = Time.unscaledTime, Origin = origin };
+            _pending = new Pending { Start = start, Since = Time.unscaledTime, Origin = origin, PartnerWoke = partnerWoke };
             _held++;
             Log.Info($"Escenas juntos: {start.Label} en {_scene} espera a {string.Join(", ", missing.Select(NameOf))}" +
                      (start.SentOnce ? " (el aviso no se repite: se espera aunque Hornet se aleje)" : ""));
@@ -1281,6 +1356,7 @@ internal sealed class SharedScenes {
         _started++;
         if (start.IsBossStart && start.Fsm != null) {
             _startedFsms.Add(start.Fsm);
+            _startedTogether.Add(start.Fsm);
         }
 
         // Un mismo aviso puede llegar varias veces seguidas (un evento por capullo): se anota una vez
@@ -1292,6 +1368,7 @@ internal sealed class SharedScenes {
         _lastStartLoggedAt = Time.unscaledTime;
         // Si alguien esperaba a este jugador para algo de esta sala, ya empezó con todos
         _waitingForMe.Clear();
+        _waitingElsewhere.Clear();
         if (!start.IsBattle && (!start.IsBossStart || start.RoomIntro)) {
             SendStart(start);
         }
@@ -1305,6 +1382,9 @@ internal sealed class SharedScenes {
     /// «Intro Pause» esperando a que el otro entrara en su zona).
     /// </summary>
     private readonly HashSet<PlayMakerFSM> _startedFsms = new();
+
+    /// <summary>De ellas, las que empezaron con todos en su sitio: la arena que ponen en marcha ya no espera a nadie.</summary>
+    private readonly HashSet<PlayMakerFSM> _startedTogether = new();
 
     private void UpdatePending() {
         if (_pending == null) {
@@ -1326,6 +1406,14 @@ internal sealed class SharedScenes {
             return;
         }
 
+        if (_pending.PartnerWoke && EnemySync.IsPuppetFsm(start.Fsm)) {
+            // El jefe pasó a moverlo otro PC: allí lo despierta quien está en la zona, y quien espera es ese
+            Log.Info($"Escenas juntos: se deja de esperar en {_scene} (el jefe lo mueve ahora otro)");
+            SendSimple(KindClear);
+            _pending = null;
+            return;
+        }
+
         if (start.IsBattle && FightIn(start.Battle)) {
             // Su jefe ya pelea (lo despertó un golpe, que no pasa por ningún disparador): esperar dejaba la reja abierta
             _pending = null;
@@ -1335,7 +1423,8 @@ internal sealed class SharedScenes {
             return;
         }
 
-        if (start.Known is not { HoldAnywhere: true } && !start.SentOnce && !HeroInZone(_pending)) {
+        if (start.Known is not { HoldAnywhere: true } && !start.SentOnce && !HeroInZone(_pending) &&
+            !(_pending.PartnerWoke && PartnerInZone(_pending))) {
             SendSimple(KindClear);
             _pending = null;
             if (start.Event == "FINISHED" && !start.Gone && start.StillWaiting) {
@@ -1350,8 +1439,23 @@ internal sealed class SharedScenes {
         }
 
         var now = Time.unscaledTime;
-        if (Missing(_pending.Start, _pending.Origin).Count > 0) {
+        var missing = Missing(_pending);
+        if (missing.Count > 0) {
             _pending.AllPresentSince = -1f;
+            if (!missing.All(IsDowned)) {
+                _pending.OnlyDownedSince = -1f;
+            } else if (_pending.OnlyDownedSince < 0f) {
+                _pending.OnlyDownedSince = now;
+                Log.Info($"Escenas juntos: solo faltan caídos ({string.Join(", ", missing.Select(NameOf))}) para {start.Label}; " +
+                         $"empieza sin ellos en {DownedWaitSeconds:0} s");
+            } else if (now - _pending.OnlyDownedSince >= DownedWaitSeconds) {
+                _pending = null;
+                _started++;
+                Log.Info($"Escenas juntos: {start.Label} empieza en {_scene} sin esperar a los caídos");
+                Fire(start, broadcast: true);
+                return;
+            }
+
             if (now >= _pending.NextAnnounce) {
                 _pending.NextAnnounce = now + WaitingRepeatSeconds;
                 SendSimple(KindWaiting);
@@ -1438,6 +1542,11 @@ internal sealed class SharedScenes {
         return hero != null && InZone(pending.Start, pending.Origin, hero.transform.position, 3f);
     }
 
+    /// <summary>Si algún compañero sigue en la zona de lo que espera, con el mismo margen que <see cref="HeroInZone"/>.</summary>
+    private bool PartnerInZone(Pending pending) => _session.Players.Any(p =>
+        !p.IsLocal && p.Scene == _scene && Coop.TryGetPartnerPosition(p.Id, out var position) &&
+        InZone(pending.Start, pending.Origin, position, 3f));
+
     /// <summary>
     /// Si un punto está en la zona de una escena o pelea (sus colliders con el margen dado). Una zona apagada (algunas se
     /// apagan al dispararse) no tiene medidas: entonces cuenta la distancia al punto donde se disparó.
@@ -1473,6 +1582,14 @@ internal sealed class SharedScenes {
         return false;
     }
 
+    /// <summary>
+    /// Lo que se espera cuando los que faltan están todos caídos. Un caído no puede venir y, si quedó donde nadie llega, la
+    /// pelea no empezaba nunca. Es tiempo para apartarse e ir a levantarlo.
+    /// </summary>
+    private const float DownedWaitSeconds = 10f;
+
+    private static bool IsDowned(SessionPlayer player) => player.IsLocal ? Revive.LocalDowned : CoopRunner.Instance?.Revive.IsDowned(player.Id) == true;
+
     private bool HasPartners() => _session.Players.Any(p => !p.IsLocal);
 
     /// <summary>
@@ -1480,12 +1597,17 @@ internal sealed class SharedScenes {
     /// (estar en la sala no basta: la arena puede quedar lejos de la puerta). En una memoria solo cuentan los que están
     /// dentro (ver <see cref="CanCome"/>), y para entrar en una no se espera a quien ya está en ella.
     /// </summary>
-    private List<SessionPlayer> Missing(Start start, Vector2 origin) =>
-        _session.Players.Where(p => !p.IsLocal && CanCome(p) && !LeadsTo(start, p.Scene) &&
+    /// <param name="withLocal">Si también puede faltar la Hornet de aquí (ver <see cref="Pending.PartnerWoke"/>).</param>
+    private List<SessionPlayer> Missing(Start start, Vector2 origin, bool withLocal) =>
+        _session.Players.Where(p => p.IsLocal
+            ? withLocal && HeroController.instance is { } hero && !InZone(start, origin, hero.transform.position, 1.5f)
+            : CanCome(p) && !LeadsTo(start, p.Scene) &&
                                     (p.Scene != _scene ||
                                      !Coop.TryGetPartnerPosition(p.Id, out var position) ||
                                      !InZone(start, origin, position, 1.5f) &&
                                      !(start.SentOnce && NearHero(position)))).ToList();
+
+    private List<SessionPlayer> Missing(Pending pending) => Missing(pending.Start, pending.Origin, pending.PartnerWoke);
 
     /// <summary>A qué distancia de Hornet cuenta como llegado el compañero en un arranque que no se repite.</summary>
     private const float TogetherDistance = 14f;
@@ -1592,7 +1714,7 @@ internal sealed class SharedScenes {
         if (kind == KindWaiting) {
             // Si lo que espera es una pelea (para decirlo así en el aviso) y a quiénes se espera (solo ellos ven el aviso)
             writer.WriteBool(_pending != null && (_pending.Start.IsBattle || _pending.Start.IsBossStart));
-            var missing = _pending != null ? Missing(_pending.Start, _pending.Origin) : new List<SessionPlayer>();
+            var missing = _pending != null ? Missing(_pending) : new List<SessionPlayer>();
             writer.WriteByte((byte) Math.Min(missing.Count, 8));
             foreach (var player in missing.Take(8)) {
                 writer.WriteUShort(player.Id);
@@ -1609,9 +1731,16 @@ internal sealed class SharedScenes {
             case KindWaiting: {
                 var battle = reader.ReadBool();
                 var count = Math.Min((int) reader.ReadByte(), 8);
-                var forMe = false;
+                var ids = new ushort[count];
                 for (var i = 0; i < count; i++) {
-                    forMe |= reader.ReadUShort() == _session.LocalId;
+                    ids[i] = reader.ReadUShort();
+                }
+
+                var forMe = ids.Contains(_session.LocalId);
+                if (!forMe && scene == _scene && ids.Contains(from.Id)) {
+                    _waitingElsewhere[from.Id] = (Time.unscaledTime, battle, ids);
+                } else {
+                    _waitingElsewhere.Remove(from.Id);
                 }
 
                 if (forMe) {
@@ -1624,6 +1753,7 @@ internal sealed class SharedScenes {
             }
             case KindClear:
                 _waitingForMe.Remove(from.Id);
+                _waitingElsewhere.Remove(from.Id);
                 return;
             case KindStart:
                 break;
@@ -1632,6 +1762,7 @@ internal sealed class SharedScenes {
         }
 
         _waitingForMe.Remove(from.Id);
+        _waitingElsewhere.Remove(from.Id);
         var start = new RemoteStart {
             Scene = scene, Id = reader.ReadInt(), State = reader.ReadString(64), Event = reader.ReadString(64),
             At = Time.unscaledTime
@@ -1838,7 +1969,25 @@ internal sealed class SharedScenes {
         }
 
         if (_pending != null) {
-            var missing = Missing(_pending.Start, _pending.Origin).Select(NameOf).ToList();
+            var absent = Missing(_pending);
+            if (absent.Any(p => p.IsLocal) && !Revive.LocalDowned) {
+                // Lo disparó un compañero y falta la Hornet de aquí: para ella el aviso es que la esperan
+                var inside = _session.Players.Where(p => !p.IsLocal && !absent.Contains(p)).Select(NameOf).ToList();
+                if (inside.Count > 0) {
+                    ShowNotice(Lang.F("{0} te espera para una pelea", "{0} is waiting for you for a fight",
+                        string.Join(", ", inside)));
+                    return;
+                }
+            }
+
+            var missing = absent.Select(NameOf).ToList();
+            if (missing.Count > 0 && _pending.OnlyDownedSince >= 0f) {
+                var left = Mathf.Max(1, Mathf.CeilToInt(DownedWaitSeconds - (Time.unscaledTime - _pending.OnlyDownedSince)));
+                ShowNotice(Lang.F("En el suelo: {0}. Se empieza sin esperar en {1} s", "Down: {0}. Starting without them in {1} s",
+                    string.Join(", ", missing), left));
+                return;
+            }
+
             ShowNotice(missing.Count > 0
                 ? _pending.Start.IsBattle || _pending.Start.IsBossStart
                     ? Lang.F("Esperando a {0} para la pelea", "Waiting for {0} for the fight", string.Join(", ", missing))
@@ -1850,6 +1999,19 @@ internal sealed class SharedScenes {
         var now = Time.unscaledTime;
         foreach (var id in _waitingForMe.Where(w => now - w.Value.At > WaitingExpireSeconds).Select(w => w.Key).ToList()) {
             _waitingForMe.Remove(id);
+        }
+
+        foreach (var id in _waitingElsewhere.Where(w => now - w.Value.At > WaitingExpireSeconds).Select(w => w.Key).ToList()) {
+            _waitingElsewhere.Remove(id);
+        }
+
+        if (_waitingForMe.Count == 0 && _waitingElsewhere.Count > 0) {
+            var (_, battle, ids) = _waitingElsewhere.Values.First();
+            var names = string.Join(", ", _session.Players.Where(p => ids.Contains(p.Id)).Select(NameOf));
+            ShowNotice(battle
+                ? Lang.F("Esperando a {0} para la pelea", "Waiting for {0} for the fight", names)
+                : Lang.F("Esperando a {0} para la escena", "Waiting for {0} for the scene", names));
+            return;
         }
 
         var waiting = _waitingForMe.Select(w => w.Key).FirstOrDefault();

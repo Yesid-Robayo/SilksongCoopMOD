@@ -151,6 +151,7 @@ internal abstract class GameStyledMenu : MonoBehaviour {
         ConfigureVertical(pageObject.GetComponent<VerticalLayoutGroup>(), menu);
         if (menu) {
             pageObject.AddComponent<MenuPage>();
+            pageObject.AddComponent<MenuPageFit>();
         }
 
         _pages[page] = pageObject;
@@ -449,6 +450,11 @@ internal abstract class GameStyledMenu : MonoBehaviour {
             element.preferredWidth = width;
             // De ancho fijo: en alemán, ruso o francés el texto es más largo y se salía; así se encoge hasta caber
             ShrinkToFit(buttonObject.GetComponentInChildren<Text>(true), width);
+        }
+
+        if (menu) {
+            // Con la fila más baja (ver MenuPageFit) el texto que no cabía entero en su caja no se dibujaba
+            buttonObject.GetComponentInChildren<Text>(true).verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         if (alignLeft) {

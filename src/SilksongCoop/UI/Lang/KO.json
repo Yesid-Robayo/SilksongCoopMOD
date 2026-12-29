@@ -147,6 +147,7 @@
   "The world moved to act 3: it starts when the host loads the world again.": "월드가 3막으로 넘어갔습니다: 호스트가 월드를 다시 불러오면 시작됩니다.",
   "Waiting for {0} for the fight": "전투를 위해 {0}님을 기다리는 중",
   "Waiting for {0} for the scene": "장면을 위해 {0}님을 기다리는 중",
+  "Down: {0}. Starting without them in {1} s": "쓰러짐: {0}. {1}초 후 기다리지 않고 시작합니다",
   "{0} is waiting for you for a fight": "{0}님이 전투를 위해 당신을 기다리고 있습니다",
   "{0} is waiting for you for a scene": "{0}님이 장면을 위해 당신을 기다리고 있습니다",
   "None": "없음",

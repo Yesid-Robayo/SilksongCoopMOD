@@ -167,7 +167,7 @@ internal sealed partial class EnemySync {
             return false;
         }
 
-        if (!PartnerInside(range)) {
+        if (!PartnerInside(range, out var partnerAt)) {
             _wakeInsideSince.Remove(action);
             return false;
         }
@@ -192,11 +192,13 @@ internal sealed partial class EnemySync {
         _partnerWakes++;
         var stateName = fsm.ActiveStateName;
         Log.Info($"{enemy.Root.name} se despierta: un compañero entró en {range.name} ({stateName} → {eventName})");
-        if (target != null) {
-            fsm.Event(target, eventName);
-        } else {
-            fsm.Event(eventName);
-        }
+        Features.SharedScenes.WakeByPartner(partnerAt, () => {
+            if (target != null) {
+                fsm.Event(target, eventName);
+            } else {
+                fsm.Event(eventName);
+            }
+        });
 
         return fsm.ActiveStateName != stateName;
     }
@@ -220,7 +222,8 @@ internal sealed partial class EnemySync {
     }
 
     /// <summary>Si algún compañero está dentro de la zona y, si el detector lo pide, a la vista (sin suelo ni pared en medio).</summary>
-    private bool PartnerInside(Behaviour range) {
+    private bool PartnerInside(Behaviour range, out Vector2 at) {
+        at = default;
         if (!HeroCanTouch(range.gameObject.layer)) {
             return false;
         }
@@ -238,6 +241,7 @@ internal sealed partial class EnemySync {
                     continue;
                 }
 
+                at = position;
                 if (sight == "None") {
                     return true;
                 }
