@@ -2,6 +2,14 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.78.0
+
+Not released yet.
+
+- **Fixed: a player could become invincible, unable to use silk or revive anyone** until the game was restarted. It happened when
+  travelling with the Bell Beast if someone else called it or travelled at that moment. Now the arrival always finishes properly,
+  and if any other scene leaves someone like that, it corrects itself in a few seconds. Reported on Discord.
+
 ## 0.77.0
 
 - **Fixed: many enemy projectiles didn't match on both screens.** The ones that change direction in the air, bounce or chase

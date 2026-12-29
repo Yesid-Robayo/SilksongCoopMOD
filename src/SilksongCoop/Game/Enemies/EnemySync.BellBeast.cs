@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GlobalEnums;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using SilksongCoop.Util;
@@ -36,7 +37,42 @@ internal sealed partial class EnemySync {
             return;
         }
 
-        harmony.Patch(enterState, postfix: new HarmonyMethod(typeof(EnemySync), nameof(BellBeastEnterPostfix)));
+        harmony.Patch(enterState, prefix: new HarmonyMethod(typeof(EnemySync), nameof(BellBeastArrivalPrefix)),
+            postfix: new HarmonyMethod(typeof(EnemySync), nameof(BellBeastEnterPostfix)));
+    }
+
+    /// <summary>El estado que mira si la bestia ya está en esta estación (la que dice el mundo).</summary>
+    private const string BellBeastPresentState = "Is Already Present?";
+
+    /// <summary>La puerta por la que se entra a una estación al llegar en campana.</summary>
+    private const string BellArrivalGate = "door_fastTravelExit";
+
+    /// <summary>
+    /// Quien llega en campana trae a la bestia con él, diga lo que diga el mundo. Dónde está la bestia es un dato
+    /// compartido: si otro jugador la llamaba o viajaba durante la cinemática, al llegar parecía que no estaba, no corría la
+    /// bajada y Hornet se quedaba en modo escena (sin perder vida, sin poder enlazar ni levantar a nadie).
+    /// </summary>
+    private static void BellBeastArrivalPrefix(Fsm __instance, FsmState state) {
+        if (state?.Name != BellBeastPresentState || __instance?.Name != BellBeastFsm) {
+            return;
+        }
+
+        try {
+            var pd = PlayerData.instance;
+            var gm = GameManager.instance;
+            if (pd == null || gm == null || !pd.travelling || gm.entryGateName != BellArrivalGate ||
+                __instance.GameObjectName != BellBeastObject ||
+                __instance.Variables.GetFsmEnum("This Location")?.Value is not FastTravelLocations here ||
+                here == FastTravelLocations.None || pd.FastTravelNPCLocation == here) {
+                return;
+            }
+
+            Log.Info($"Bestia Campana: se llega con ella a {here}, aunque el mundo la tenía en {pd.FastTravelNPCLocation} " +
+                     "(otro jugador la llamó o viajó mientras tanto)");
+            pd.FastTravelNPCLocation = here;
+        } catch (Exception e) {
+            Log.Warn($"Bestia Campana: no se pudo preparar la llegada ({e.GetType().Name}: {e.Message})");
+        }
     }
 
     private static bool IsBellBeast(PlayMakerFSM fsm) => fsm.name == BellBeastObject && fsm.FsmName == BellBeastFsm;

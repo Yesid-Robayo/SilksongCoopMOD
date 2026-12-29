@@ -1616,6 +1616,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         try {
             var probe20 = FrameCost.Now;
             SilksongCoop.Game.Players.HeroHitWatch.Update(scene);
+            CutsceneModeWatch.Update(scene);
             FrameCost.Probe("SilksongCoop.Game.Players.HeroHitWatch.Update", probe20);
         } catch (Exception e) {
             Log.Error("La vigilancia de los golpes a Hornet", e);
