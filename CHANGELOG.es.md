@@ -4,8 +4,6 @@
 
 ## 0.78.0
 
-Sin publicar todavía.
-
 - **Arreglado: un jugador podía quedarse invencible, sin poder usar la seda ni levantar a nadie** hasta reiniciar la partida.
   Pasaba al viajar con la Bestia Campana si otro la llamaba o viajaba en ese momento. Ahora la llegada termina siempre bien, y si
   cualquier otra escena deja a alguien así, se corrige sola en unos segundos. Reportado en Discord.
