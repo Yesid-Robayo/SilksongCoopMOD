@@ -8,6 +8,16 @@
   Ahora sale abajo a la izquierda y más pequeño. Reportado en Discord.
 - **Nuevo: se pueden ocultar los avisos de conexión.** En *Pausa › Multijugador › Tu Hornet › Avisos de conexión* cada jugador elige:
   *Todos*, *Solo cortes* (sin el del ping alto) o *Ninguno*. Sugerido en Discord.
+- **Arreglado: un jefe podía quedarse congelado en la pantalla de un jugador y atacar sin que se viera.** Pasaba con tres o más
+  jugadores, hasta 10 segundos, cuando el jefe cambiaba de objetivo. Visto con la Viuda. Reportado en Discord.
+- **Arreglado: el rugido de un jefe ponía de pie a los caídos, sin poder moverse.** Podían atacar y curarse, pero seguían contando como
+  caídos; por ejemplo, cuando la Viuda empieza su segunda fase. Ahora siguen en el suelo hasta que los levanten. Reportado en Discord.
+- **Arreglado: estando caída, tu barra de vida seguía mostrando una máscara.** Reportado en Discord.
+- **Nuevo: elige a quién mirar mientras estás caída.** Izquierda y derecha cambian entre los compañeros que siguen en pie, también los
+  de otras salas. Tu cuerpo se queda donde caíste y te pueden levantar desde ahí. Sugerido en Discord.
+- **Se guardan los registros de tus últimas cuatro sesiones**, para que cerrar el juego no pierda el del problema. Están junto a
+  `SilksongCoop.log`: `SilksongCoop.prev.log`, `prev2` y `prev3`. Sugerido en Discord.
+- **Arreglado: el texto para levantar a alguien se cortaba** si había caído junto al borde de la pantalla.
 
 ## 0.78.0
 

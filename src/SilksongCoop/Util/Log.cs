@@ -9,11 +9,15 @@ namespace SilksongCoop.Util;
 /// Registro propio del mod, en <c>SilksongCoop.log</c> dentro de la carpeta de partidas del juego. Cada línea lleva fecha,
 /// hora, nivel y, durante una partida, la hora común de la sesión, para poder cruzar los registros de dos jugadores sin
 /// buscar la diferencia entre sus relojes. Se vuelca al disco línea a línea (un cierre de golpe no se come la última) y
-/// el registro del arranque anterior queda como <c>SilksongCoop.prev.log</c>, así que nunca crece sin límite.
+/// los de los tres arranques anteriores quedan como <c>SilksongCoop.prev.log</c>, <c>prev2</c> y <c>prev3</c>: nunca crece sin
+/// límite.
 /// </summary>
 internal static class Log {
     public const string FileName = "SilksongCoop.log";
     public const string PreviousFileName = "SilksongCoop.prev.log";
+
+    /// <summary>Los de antes del anterior, del más nuevo al más viejo: quien reinicia un par de veces no pierde el del fallo.</summary>
+    private static readonly string[] OlderFileNames = { "SilksongCoop.prev2.log", "SilksongCoop.prev3.log" };
 
     /// <summary>Un registro de más de 8 MB deja de escribirse (salvo errores) para no llenar el disco en un bucle.</summary>
     private const long MaxBytes = 8L * 1024 * 1024;
@@ -62,10 +66,7 @@ internal static class Log {
                 var path = Path.Combine(directory, FileName);
                 var previous = Path.Combine(directory, PreviousFileName);
                 if (File.Exists(path)) {
-                    if (File.Exists(previous)) {
-                        File.Delete(previous);
-                    }
-
+                    KeepOlder(directory, previous);
                     File.Move(path, previous);
                 }
 
@@ -76,6 +77,20 @@ internal static class Log {
                 writer = null;
                 mirror?.Invoke(1, LogSummary.SanitizeLine($"No se pudo abrir {FileName}: {e.GetType().Name}: {e.Message}"));
             }
+        }
+    }
+
+    /// <summary>Deja libre el sitio del registro anterior: cada uno baja un puesto y el más viejo se borra.</summary>
+    private static void KeepOlder(string directory, string previous) {
+        for (var i = OlderFileNames.Length - 1; i >= 0; i--) {
+            var to = Path.Combine(directory, OlderFileNames[i]);
+            var from = i == 0 ? previous : Path.Combine(directory, OlderFileNames[i - 1]);
+            if (!File.Exists(from)) {
+                continue;
+            }
+
+            File.Delete(to);
+            File.Move(from, to);
         }
     }
 

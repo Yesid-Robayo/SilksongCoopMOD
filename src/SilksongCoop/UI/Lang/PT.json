@@ -598,5 +598,7 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "Agora há {0} jogadores. Mais de 4 é experimental: pode haver falhas",
  "More partners ({0} to {1} of {2})": "Mais companheiros ({0} a {1} de {2})",
  "Players: up to {0}": "Jogadores: até {0}",
- "More than 4 players is experimental: things may go wrong.": "Mais de 4 jogadores é experimental: pode haver falhas."
+ "More than 4 players is experimental: things may go wrong.": "Mais de 4 jogadores é experimental: pode haver falhas.",
+ "Watching {0}. Left or right: watch someone else": "Assistindo {0}. Esquerda ou direita: ver outra pessoa",
+ "Left or right: watch someone else": "Esquerda ou direita: ver outra pessoa"
 }

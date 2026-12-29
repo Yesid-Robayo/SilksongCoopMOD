@@ -676,6 +676,10 @@ internal sealed partial class Revive {
             _revivedAt.Remove(_session.LocalId);
         }
 
+        SyncReactions(hero);
+        _proneAgain = 0;
+        _maskFixAt = 0f;
+        _chosen = 0;
         _downedTransition = false;
         pd.health = 1;
         hero.AddInvulnerabilitySource(InvulnerabilitySource);
@@ -755,6 +759,7 @@ internal sealed partial class Revive {
         LocalDowned = false;
         ClearAway();
         var hero = HeroController.instance;
+        SyncReactions(hero);
         ShowToEnemies(hero);
         ReleaseCamera();
         if (hero == null) {
@@ -763,6 +768,7 @@ internal sealed partial class Revive {
 
         try {
             hero.RemoveInvulnerabilitySource(InvulnerabilitySource);
+            RefillLastMask();
             hero.StartAnimationControl();
             hero.RegainControl();
         } catch (Exception e) {
@@ -790,6 +796,7 @@ internal sealed partial class Revive {
         }
 
         UpdateMusicRegions(now);
+        SyncReactions(hero);
         if (LocalDowned) {
             Thaw(hero);
         }
@@ -845,6 +852,11 @@ internal sealed partial class Revive {
                 } catch (Exception e) {
                     Log.Warn($"Al tender a la caída tras cambiar de sala: {e.Message}");
                 }
+            }
+
+            if (LocalDowned && !inTransition && !_downedTransition && hero != null && pd != null && !hero.cState.dead) {
+                KeepProne(hero);
+                EmptyLastMask(pd);
             }
 
             if (LocalDowned && !inTransition && !_downedTransition && hero != null && gm != null &&
@@ -1009,8 +1021,7 @@ internal sealed partial class Revive {
 
         var mine = (Vector2) hero.transform.position;
         foreach (var player in _session.Players) {
-            if (player.IsLocal || player.Scene != scene || !LooksDowned(player.Id) ||
-                !_players.TryGetAvatarPosition(player.Id, out var position)) {
+            if (player.IsLocal || !LooksDowned(player.Id) || !_players.TryGetBodyPosition(player.Id, out var position)) {
                 continue;
             }
 
@@ -1274,7 +1285,16 @@ internal sealed partial class Revive {
         } else if (_downed.ContainsKey(from.Id)) {
             reason = "quien pide está caído";
         } else if (IsAway(target)) {
-            reason = "su cuerpo está en otra sala";
+            // Está mirando a alguien de otra sala, pero su cuerpo sigue tendido donde cayó. Desde otra sala, el anfitrión no ve
+            // el cuerpo y se fía de quien está a su lado
+            var hero = HeroController.instance;
+            var requester = from.IsLocal && hero != null ? (Vector2) hero.transform.position : new Vector2(rx, ry);
+            const float reach = HelpReach + HostReachSlack;
+            if (_downed[target].Scene != from.Scene) {
+                reason = "su cuerpo está en otra sala";
+            } else if (_players.TryGetBodyPosition(target, out var body) && Vector2.Distance(requester, body) > reach) {
+                reason = "está demasiado lejos de su cuerpo";
+            }
         } else if (from.Scene.Length == 0 || from.Scene != fallen.Scene) {
             reason = "no están en la misma sala";
         } else {
@@ -1669,6 +1689,7 @@ internal sealed partial class Revive {
         var pd = PlayerData.instance;
         LocalDowned = false;
         ClearAway();
+        SyncReactions(hero);
         ShowToEnemies(hero);
         ReleaseCamera();
         if (hero == null || pd == null) {
@@ -1688,6 +1709,7 @@ internal sealed partial class Revive {
                 }
             }
 
+            RefillLastMask();
             Thaw(hero);
             hero.RemoveInvulnerabilitySource(InvulnerabilitySource);
             const string clip = "Wake Up Ground";
@@ -2042,6 +2064,8 @@ internal sealed partial class Revive {
         LocalDowned = false;
         ClearAway();
         var hero = HeroController.instance;
+        SyncReactions(hero);
+        _maskEmptied = false;
         ShowToEnemies(hero);
         ReleaseCamera();
         var pd = PlayerData.instance;

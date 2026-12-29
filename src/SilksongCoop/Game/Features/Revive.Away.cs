@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GlobalEnums;
 using SilksongCoop.UI;
 using SilksongCoop.Util;
@@ -27,6 +28,9 @@ internal sealed partial class Revive {
 
     /// <summary>Entre intento e intento, si el compañero no se puede ver ahora (cambia de sala, una escena, una memoria).</summary>
     private const float AwayRetrySeconds = 1.5f;
+
+    /// <summary>Al volver a su cuerpo, lo que se queda en él antes de poder irse a mirar a otra sala.</summary>
+    private const float BodyShownSeconds = 2.5f;
 
     /// <summary>Lejos del cuerpo sin nadie a quien mirar, lo que se espera antes de volver a él.</summary>
     private const float NobodySeconds = 8f;
@@ -59,6 +63,7 @@ internal sealed partial class Revive {
     private PartnerTravel _travel;
     private float _aloneSince = -1f;
     private float _nextAwayTry;
+    private float _leaveAfter;
     private ushort _skipOnce;
 
     private ushort _bringTo;
@@ -109,13 +114,17 @@ internal sealed partial class Revive {
         }
 
         var now = Time.unscaledTime;
-        if (_away && AnyoneUpIn(_bodyScene)) {
+        var elsewhere = ChosenElsewhere(scene, out var chosen);
+        // Quien entra después no vio el cuerpo tendido: vuelve a él un momento y así lo ve
+        var arrived = _away && SomeoneNewIn(_bodyScene);
+        if (arrived || _away && AnyoneUpIn(_bodyScene) && (_chosen == 0 || elsewhere && chosen.Scene == _bodyScene)) {
             ReturnToBody("alguien entró en la sala donde cayó");
             return true;
         }
 
         // Tendida en el suelo de su sala, y con alguien a quien mirar allí, no se va
-        if (!_away && (!_hidden || now - _fellAt < AwayDelay) || AnyoneUpIn(scene)) {
+        var someoneHere = AnyoneUpIn(scene);
+        if (!_away && (!_hidden || now - _fellAt < AwayDelay) || someoneHere && !elsewhere) {
             _aloneSince = -1f;
             return false;
         }
@@ -124,18 +133,19 @@ internal sealed partial class Revive {
             _aloneSince = now;
         }
 
-        if (now - _aloneSince < AloneSeconds || now < _nextAwayTry || _travel == null || !HostSettings.SpectateRooms ||
+        if (now - _aloneSince < AloneSeconds && !elsewhere || now < _nextAwayTry || !_away && now < _leaveAfter || _travel == null || !HostSettings.SpectateRooms ||
             !_session.CanSend || gm.IsMemoryScene() || PartnerTravel.IsMinigameRoom(scene)) {
             return false;
         }
 
-        if (!_away && now - _aloneSince < AloneInFightSeconds && BenchReturn.InFight()) {
+        if (!_away && !someoneHere && now - _aloneSince < AloneInFightSeconds && BenchReturn.InFight()) {
             return false;
         }
 
+        // A quien eligió; si no, a cualquiera que siga en pie en otra sala
         ushort target = 0;
         foreach (var player in _session.Players) {
-            if (!IsUp(player) || player.Scene == scene) {
+            if (!IsUp(player) || player.Scene == scene || elsewhere && player != chosen) {
                 continue;
             }
 
@@ -161,6 +171,11 @@ internal sealed partial class Revive {
 
             if (!ok) {
                 _skipOnce = target;
+                if (_chosen == target) {
+                    Log.Info($"Cámara de la caída: a {target} no se le puede mirar ahora");
+                    _chosen = 0;
+                }
+
                 return;
             }
 
@@ -184,6 +199,36 @@ internal sealed partial class Revive {
         }
 
         return false;
+    }
+
+    /// <summary>Los que estaban en pie en la sala del cuerpo cuando se fue a mirar a otra (siguen viéndolo).</summary>
+    private readonly HashSet<ushort> _sawBody = new();
+
+    private void RememberWitnesses(string scene) {
+        _sawBody.Clear();
+        foreach (var player in _session.Players) {
+            if (!player.IsLocal && player.Scene == scene) {
+                _sawBody.Add(player.Id);
+            }
+        }
+    }
+
+    /// <summary>Si en esa sala hay alguien en pie que no estaba cuando se fue (o que salió y volvió).</summary>
+    private bool SomeoneNewIn(string scene) {
+        var found = false;
+        foreach (var player in _session.Players) {
+            if (player.IsLocal) {
+                continue;
+            }
+
+            if (player.Scene != scene) {
+                _sawBody.Remove(player.Id);
+            } else if (IsUp(player) && !_sawBody.Contains(player.Id)) {
+                found = true;
+            }
+        }
+
+        return found;
     }
 
     private void ReturnToBody(string reason) {
@@ -214,6 +259,10 @@ internal sealed partial class Revive {
             return;
         }
 
+        if (!toBody && !_away) {
+            RememberWitnesses(_bodyScene);
+        }
+
         Log.Info($"Caída: a {scene} ({why})");
         _tripTo = scene;
         _tripToBody = toBody;
@@ -240,8 +289,12 @@ internal sealed partial class Revive {
             }
 
             _fellAt = Time.unscaledTime - SpectateDelay;
-        } else if (expected && !_hidden) {
-            HideFromEnemies(hero);
+        } else if (expected) {
+            // Un momento en el cuerpo antes de irse otra vez: los de esta sala lo ven tendido
+            _leaveAfter = Time.unscaledTime + BodyShownSeconds;
+            if (!_hidden) {
+                HideFromEnemies(hero);
+            }
         }
     }
 

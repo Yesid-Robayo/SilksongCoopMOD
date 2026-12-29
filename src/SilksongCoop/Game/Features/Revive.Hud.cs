@@ -28,10 +28,15 @@ internal sealed partial class Revive {
     private const int KindDown = 4;
     private const int KindRevivedBy = 5;
     private const int KindWatching = 6;
+    private const int KindWatchSwitch = 7;
+    private const int KindSwitch = 8;
 
     /// <summary>Un texto y lo último con lo que se escribió (para rehacerlo solo si cambia).</summary>
     private sealed class Label {
         public Text Text;
+
+        /// <summary>La mitad del ancho de lo que dice, con aire, para no sacarlo de la pantalla.</summary>
+        public float HalfWidth;
         public int Kind;
         public ushort A;
         public ushort B;
@@ -42,6 +47,9 @@ internal sealed partial class Revive {
 
     private RectTransform _hudRoot;
     private Label _top;
+
+    /// <summary>Debajo: cómo mirar a otro compañero.</summary>
+    private Label _switch;
     private readonly Label[] _bodies = new Label[MaxBodies];
 
     private void DetachHud() {
@@ -68,6 +76,13 @@ internal sealed partial class Revive {
         top.rectTransform.anchoredPosition = new Vector2(0f, -70f);
         top.gameObject.SetActive(false);
         _top = new Label { Text = top };
+
+        var hint = CoopHudCanvas.NewText("Cambiar", _hudRoot, 28, TextAnchor.MiddleCenter);
+        hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        hint.rectTransform.sizeDelta = new Vector2(1600f, 44f);
+        hint.rectTransform.anchoredPosition = new Vector2(0f, -114f);
+        hint.gameObject.SetActive(false);
+        _switch = new Label { Text = hint };
 
         for (var i = 0; i < MaxBodies; i++) {
             var text = CoopHudCanvas.NewText($"Cuerpo {i + 1}", _hudRoot, 34, TextAnchor.MiddleCenter);
@@ -97,7 +112,7 @@ internal sealed partial class Revive {
         // Solo se crea al haber algo que mostrar: estar caído o tener un caído en la sala
         var anyNeeded = LocalDowned;
         foreach (var player in _session.Players) {
-            if (!anyNeeded && !player.IsLocal && player.Scene == scene && LooksDowned(player.Id)) {
+            if (!anyNeeded && !player.IsLocal && LooksDowned(player.Id) && _players.TryGetBodyPosition(player.Id, out _)) {
                 anyNeeded = true;
             }
         }
@@ -129,6 +144,9 @@ internal sealed partial class Revive {
         }
 
         SetLabel(_top, topKind, topBy, 0);
+        var canSwitch = LocalDowned && _spectating != 0 && topKind != KindRevivedBy && Watchables(scene).Count > 1;
+        SetLabel(_switch, !canSwitch ? KindNone : topKind == KindWatching ? KindSwitch : KindWatchSwitch,
+            canSwitch ? _spectating : (ushort) 0, 0);
 
         // Sobre cada cuerpo
         var index = 0;
@@ -138,8 +156,8 @@ internal sealed partial class Revive {
             }
 
             // Con revivir apagado, quien está en el suelo muere de verdad: nada que hacer junto a su cuerpo
-            if (player.IsLocal || player.Scene != scene || !HostSettings.ReviveEnabled ||
-                !LooksDowned(player.Id)) {
+            if (player.IsLocal || !HostSettings.ReviveEnabled || !LooksDowned(player.Id) ||
+                !_players.TryGetBodyPosition(player.Id, out var position)) {
                 continue;
             }
 
@@ -147,7 +165,7 @@ internal sealed partial class Revive {
             var kind = KindNone;
             ushort by = 0;
             var point = Vector2.zero;
-            if (camera != null && _players.TryGetAvatarPosition(player.Id, out var position) &&
+            if (camera != null &&
                 CoopHudCanvas.WorldToCanvas(camera, position + new Vector3(0f, BodyTextOffset, 0f), out point)) {
                 if (_revivers.TryGetValue(player.Id, out var reviver) && now - reviver.At < RevivingFresh) {
                     kind = KindReviving;
@@ -159,6 +177,10 @@ internal sealed partial class Revive {
 
             SetLabel(label, kind, player.Id, by);
             if (kind != KindNone) {
+                // Entero dentro de la pantalla: con el cuerpo junto a un borde, el texto se cortaba
+                var screen = CoopHudCanvas.Size;
+                point.x = Mathf.Clamp(point.x, label.HalfWidth, Mathf.Max(label.HalfWidth, screen.x - label.HalfWidth));
+                point.y = Mathf.Clamp(point.y, 40f, Mathf.Max(40f, screen.y - 40f));
                 label.Text.rectTransform.anchoredPosition = point;
             }
         }
@@ -210,8 +232,12 @@ internal sealed partial class Revive {
             KindWatching => Lang.F("Caída. Viendo a {0}; tu cuerpo sigue donde caíste",
                 "You're down. Watching {0}; your body is still where you fell", nameA),
             KindRevivedBy => Lang.F("{0} te está levantando", "{0} is reviving you", nameA),
+            KindWatchSwitch => Lang.F("Viendo a {0}. Izquierda o derecha: ver a otro",
+                "Watching {0}. Left or right: watch someone else", nameA),
+            KindSwitch => Lang.T("Izquierda o derecha: ver a otro", "Left or right: watch someone else"),
             _ => string.Empty
         };
+        label.HalfWidth = label.Text.preferredWidth / 2f + 24f;
     }
 
     private string NameOf(ushort id) => _session != null && _session.TryGetPlayer(id, out var player) ? player.Name : "?";

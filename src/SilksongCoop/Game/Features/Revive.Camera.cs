@@ -143,8 +143,10 @@ internal sealed partial class Revive {
             return;
         }
 
-        // El de antes mientras siga en pie y en la sala; si no, el primero que lo esté
-        var target = Watchable(_spectating, scene, out var position) ? _spectating : (ushort) 0;
+        ReadWatchInput(scene);
+        // El elegido, si está en la sala; si no, el de antes mientras siga en pie aquí; si no, el primero que lo esté
+        var target = Watchable(_chosen, scene, out var position) ? _chosen
+            : Watchable(_spectating, scene, out position) ? _spectating : (ushort) 0;
         if (target == 0) {
             foreach (var player in _session.Players) {
                 if (player.Id != _session.LocalId && Watchable(player.Id, scene, out position)) {

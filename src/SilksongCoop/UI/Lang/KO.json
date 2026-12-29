@@ -598,5 +598,7 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "현재 플레이어가 {0}명입니다. 4명 초과는 실험적 기능이라 문제가 생길 수 있습니다",
  "More partners ({0} to {1} of {2})": "동료 더 보기 ({2}명 중 {0}~{1})",
  "Players: up to {0}": "플레이어: 최대 {0}명",
- "More than 4 players is experimental: things may go wrong.": "4명 초과는 실험적 기능입니다. 문제가 생길 수 있습니다."
+ "More than 4 players is experimental: things may go wrong.": "4명 초과는 실험적 기능입니다. 문제가 생길 수 있습니다.",
+ "Watching {0}. Left or right: watch someone else": "{0} 관전 중. 왼쪽 또는 오른쪽: 다른 사람 보기",
+ "Left or right: watch someone else": "왼쪽 또는 오른쪽: 다른 사람 보기"
 }

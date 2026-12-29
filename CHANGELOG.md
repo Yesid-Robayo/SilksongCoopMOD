@@ -8,6 +8,16 @@
   Now it shows at the bottom left, and smaller. Reported on Discord.
 - **New: connection warnings can be hidden.** In *Pause › Multiplayer › Your Hornet › Connection warnings* each player chooses *All*,
   *Drops only* (without the high ping one) or *None*. Suggested on Discord.
+- **Fixed: a boss could freeze on one player's screen and attack without being seen.** It happened with three or more players, for up to
+  10 seconds, when the boss switched targets. Seen with Widow. Reported on Discord.
+- **Fixed: a boss roar made downed players stand up, unable to move.** They could attack and heal but still counted as down, for
+  example when Widow starts her second phase. Now they stay down until someone revives them. Reported on Discord.
+- **Fixed: while down, your health bar still showed one mask.** Reported on Discord.
+- **New: choose who to watch while you're down.** Left and right switch between partners who are still standing, even in other rooms.
+  Your body stays where you fell and can be revived from there. Suggested on Discord.
+- **The logs of your last four sessions are kept**, so closing the game doesn't lose the one with the problem. They are next to
+  `SilksongCoop.log`: `SilksongCoop.prev.log`, `prev2` and `prev3`. Suggested on Discord.
+- **Fixed: the text for reviving someone was cut off** if they had fallen next to the edge of the screen.
 
 ## 0.78.0
 

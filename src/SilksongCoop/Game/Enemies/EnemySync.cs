@@ -285,6 +285,9 @@ internal sealed partial class EnemySync {
 
         public byte CalmType;
 
+        /// <summary>Marioneta: de quién son los estados del búfer (0: aún de nadie).</summary>
+        public ushort StatesFrom;
+
         /// <summary>Dueño: si el último estado enviado se había movido respecto al anterior (el primero quieto sale igual).</summary>
         public bool LastSentMoving;
 
@@ -1289,6 +1292,7 @@ internal sealed partial class EnemySync {
         enemy.Buffer.Clear(startAtNewest: true);
         enemy.RigCount = 0;
         enemy.RigPoseTick = uint.MaxValue;
+        enemy.StatesFrom = 0;
         if (enemy.Transform != null) {
             enemy.HoldRelease = true;
             enemy.ReleaseAt = Time.unscaledTime;
@@ -2320,6 +2324,10 @@ internal sealed partial class EnemySync {
                 continue;
             }
 
+            if (enemy.StatesFrom != from.Id) {
+                ForgetSenderClock(enemy, from.Id);
+            }
+
             if (enemy.HoldRelease && !CaughtUp(enemy, in entry.State)) {
                 // Lo que el nuevo dueño hace antes de llegar a donde lo dejó este PC no se dibuja: se empieza en el que llegue
                 enemy.Buffer.Clear(startAtNewest: true);
@@ -2369,6 +2377,24 @@ internal sealed partial class EnemySync {
                 Log.Warn($"Partes de {enemy.Path}: {e.Message}");
             }
         }
+    }
+
+    /// <summary>
+    /// Con tres o más jugadores, un enemigo puede pasar de un PC a otro sin que ninguno sea este. Cada PC cuenta el tiempo
+    /// desde que empezó: con el reloj del nuevo dueño por detrás del anterior, sus estados parecían viejos y el enemigo se
+    /// quedaba parado en el sitio, atacando sin que se viera, hasta que el reloj alcanzaba al otro (hasta 10 s). Lo del
+    /// anterior se olvida al llegar el primer estado del nuevo.
+    /// </summary>
+    private static void ForgetSenderClock(Enemy enemy, ushort from) {
+        var first = enemy.StatesFrom == 0;
+        enemy.StatesFrom = from;
+        if (first) {
+            return;
+        }
+
+        enemy.Buffer.Clear(startAtNewest: true);
+        enemy.RigCount = 0;
+        enemy.RigPoseTick = uint.MaxValue;
     }
 
     private void OnControl(SessionPlayer from, PacketReader reader) {

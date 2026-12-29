@@ -598,5 +598,7 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "プレイヤーが{0}人になりました。5人以上は実験的で、不具合が起こる可能性があります",
  "More partners ({0} to {1} of {2})": "他の仲間（{2}人中{0}～{1}）",
  "Players: up to {0}": "プレイヤー：最大{0}人",
- "More than 4 players is experimental: things may go wrong.": "5人以上は実験的です。不具合が起こる可能性があります。"
+ "More than 4 players is experimental: things may go wrong.": "5人以上は実験的です。不具合が起こる可能性があります。",
+ "Watching {0}. Left or right: watch someone else": "{0}を観戦中。左右：ほかの人を観戦",
+ "Left or right: watch someone else": "左右：ほかの人を観戦"
 }

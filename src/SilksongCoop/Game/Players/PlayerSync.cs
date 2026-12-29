@@ -53,6 +53,59 @@ internal sealed partial class PlayerSync {
         public VisualMirror Mirror;
 
         public Sounds.RemoteSounds Sounds;
+
+        /// <summary>Lo último que se vio de ella tendida, y desde cuándo su cuerpo sigue aquí sin ella (-1: está).</summary>
+        public PlayerSnapshot LastLying;
+
+        public bool HasLying;
+        public float BodyLeftAt = -1f;
+    }
+
+    /// <summary>
+    /// Lo que se espera, al irse una caída de la sala, a saber que se fue a ver a otro compañero (el aviso va aparte de su
+    /// cambio de sala).
+    /// </summary>
+    private const float BodyGraceSeconds = 1.5f;
+
+    /// <summary>
+    /// Una caída que se fue a mirar a alguien de otra sala: su cuerpo sigue tendido en esta, donde se la puede levantar.
+    /// </summary>
+    private bool KeepBody(Remote remote) {
+        var revive = CoopRunner.Instance?.Revive;
+        if (remote.Avatar == null || !remote.HasLying || revive == null || _localScene.Length == 0 ||
+            !revive.IsDowned(remote.Player.Id)) {
+            remote.BodyLeftAt = -1f;
+            return false;
+        }
+
+        if (remote.BodyLeftAt < 0f) {
+            remote.BodyLeftAt = Time.unscaledTime;
+            Log.Info($"{remote.Player.Name} mira a alguien de otra sala: su cuerpo se queda aquí");
+        }
+
+        if (!revive.IsAway(remote.Player.Id) && Time.unscaledTime - remote.BodyLeftAt > BodyGraceSeconds) {
+            remote.BodyLeftAt = -1f;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Dónde está tendido el cuerpo de una caída en esta sala: el de su marioneta, o el que dejó al irse a mirar a otro.
+    /// </summary>
+    public bool TryGetBodyPosition(ushort id, out Vector3 position) {
+        if (_remotes.TryGetValue(id, out var remote) && remote.Avatar != null && remote.BodyLeftAt >= 0f) {
+            position = remote.Avatar.Position;
+            return true;
+        }
+
+        if (_session != null && _session.TryGetPlayer(id, out var player) && player.Scene == _localScene) {
+            return TryGetAvatarPosition(id, out position);
+        }
+
+        position = default;
+        return false;
     }
 
     /// <summary>Nombres guardados por jugador remoto, como mucho (se ignoran los demás).</summary>
@@ -207,6 +260,11 @@ internal sealed partial class PlayerSync {
         _grass.SetScene(scene);
         _platforms.SetScene(scene);
         _hasLastSent = false;
+        foreach (var remote in _remotes.Values) {
+            remote.HasLying = false;
+            remote.BodyLeftAt = -1f;
+        }
+
         // Lo anunciado estando en otra sala no le llegó a quien está en esta (los nombres van solo a la misma sala): se
         // repiten, o la marioneta de esta Hornet le saldría sin las piezas que el otro no tiene
         Visuals.ResetAnnouncements();
@@ -504,6 +562,21 @@ internal sealed partial class PlayerSync {
         SilksongCoop.Game.World.MinesLiftSync.BeginFrame();
         foreach (var remote in _remotes.Values) {
             var sameScene = heroReady && _localScene.Length > 0 && remote.Player.Scene == _localScene;
+            var away = CoopRunner.Instance?.Revive.IsAway(remote.Player.Id) == true;
+            // De camino a otra sala sale como escondida: su cuerpo no se mueve de aquí
+            if ((!sameScene || away && remote.HasLying) && KeepBody(remote)) {
+                remote.Buffer.Clear();
+                remote.Avatar.SetNameVisible(!(GameManager.instance != null && GameManager.instance.isPaused) &&
+                                             Features.HostSettings.ShowNames);
+                remote.Avatar.Apply(remote.LastLying, z);
+                continue;
+            }
+
+            if (remote.BodyLeftAt >= 0f || !sameScene) {
+                remote.BodyLeftAt = -1f;
+                remote.HasLying = false;
+            }
+
             if (!sameScene) {
                 if (remote.Avatar != null) {
                     var destroyStart = FrameCost.Now;
@@ -555,6 +628,11 @@ internal sealed partial class PlayerSync {
             var applyStart = FrameCost.Now;
             remote.Avatar.SetNameVisible((state.Visible || state.BodyShown) && !paused && Features.HostSettings.ShowNames);
             remote.Avatar.Apply(state, z);
+            if (state.Visible) {
+                remote.LastLying = state;
+                remote.HasLying = CoopRunner.Instance?.Revive.IsDowned(remote.Player.Id) == true;
+            }
+
             FrameCost.Probe("Avatars.Apply", applyStart);
             var mirrorStart = Stopwatch.GetTimestamp();
             if (remote.Mirror != null) {
@@ -687,12 +765,15 @@ internal sealed partial class PlayerSync {
         }
     }
 
+    /// <summary>Si era una caída, lo que pasa con su cuerpo lo decide <see cref="KeepBody"/> al dibujar.</summary>
     private void OnPlayerSceneChanged(SessionPlayer player) {
         if (!player.IsLocal && _remotes.TryGetValue(player.Id, out var remote)) {
             _grass.Forget(player.Id);
             _platforms.Forget(player.Id, AvatarTransform(player.Id));
             remote.Buffer.Clear();
-            DestroyAvatar(remote);
+            if (!remote.HasLying) {
+                DestroyAvatar(remote);
+            }
             // Entra en la sala de esta Hornet: puede no conocer los nombres ya anunciados
             if (player.Scene == _localScene) {
                 Visuals.ResetAnnouncements();

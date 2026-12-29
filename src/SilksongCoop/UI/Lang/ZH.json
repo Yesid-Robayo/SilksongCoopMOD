@@ -598,5 +598,7 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "现在有{0}名玩家。超过4人为实验性功能，可能会出问题",
  "More partners ({0} to {1} of {2})": "更多同伴（第{0}至{1}名，共{2}名）",
  "Players: up to {0}": "玩家：最多{0}人",
- "More than 4 players is experimental: things may go wrong.": "超过4名玩家为实验性功能：可能会出问题。"
+ "More than 4 players is experimental: things may go wrong.": "超过4名玩家为实验性功能：可能会出问题。",
+ "Watching {0}. Left or right: watch someone else": "正在观看{0}。左或右：观看其他人",
+ "Left or right: watch someone else": "左或右：观看其他人"
 }
