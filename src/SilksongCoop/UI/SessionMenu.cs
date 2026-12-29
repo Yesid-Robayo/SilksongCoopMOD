@@ -114,6 +114,9 @@ internal sealed class SessionMenu : GameStyledMenu {
     private Text _ownRosaries;
     private MenuButton _amountButton;
     private MenuButton _quickChatButton;
+
+    /// <summary>Qué avisos de conexión se ven en este PC (<see cref="ConnectionHud.Shown"/>).</summary>
+    private MenuButton _connectionButton;
     private MenuButton _capeButton;
     private MenuButton _toneButton;
     private MenuButton _skinButton;
@@ -672,6 +675,10 @@ internal sealed class SessionMenu : GameStyledMenu {
             QuickChat.SetEnabled(!QuickChat.Enabled);
             Refresh();
         });
+        _connectionButton = AddButton(look, string.Empty, () => {
+            ConnectionHud.NextShown();
+            Refresh();
+        });
     }
 
     /// <summary>Abre la carpeta de skins (la crea si no existe).</summary>
@@ -1063,6 +1070,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         SetButtonText(_othersSkinsButton, Skins.ShowOthers ? Lang.T("Skins de los demás: Sí", "Others' skins: Yes")
             : Lang.T("Skins de los demás: No", "Others' skins: No"));
         SetButtonText(_reviveVolumeButton, Lang.F("Volumen de revivir: {0} %", "Revive volume: {0} %", Settings.Current.ReviveVolume));
+        SetButtonText(_connectionButton, ConnectionHud.ShownLabel());
         SetButtonText(_quickChatButton, QuickChat.Enabled ? Lang.T("Mensajes rápidos: Sí", "Quick messages: Yes")
             : Lang.T("Mensajes rápidos: No", "Quick messages: No"));
     }

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace SilksongCoop.Game.Features;
 
 /// <summary>
-/// Aviso de conexión arriba en el centro, como en los juegos en línea: un icono de señal y un texto que solo salen cuando
+/// Aviso de conexión abajo a la izquierda, como en los juegos en línea: un icono de señal y un texto que solo salen cuando
 /// algo va mal. Ping alto en amarillo; sin datos del otro lado, en rojo con los segundos que lleva; y al volver, «Conexión
 /// recuperada» en verde un momento. Así el jugador sabe por qué su compañero se quedó quieto (la conexión aguanta hasta
 /// <see cref="NetConstants.TimeoutSeconds"/>).
@@ -38,6 +38,37 @@ internal sealed class ConnectionHud {
     private static readonly Color Red = new(1f, 0.38f, 0.32f, 1f);
     private static readonly Color Green = new(0.55f, 1f, 0.6f, 1f);
     private static readonly Color Dim = new(1f, 1f, 1f, 0.25f);
+
+    /// <summary>Esquina en la que va (el centro del aviso en vertical), y su alto.</summary>
+    private static readonly Vector2 Corner = new(36f, 36f);
+
+    private const float BoxHeight = 36f;
+
+    /// <summary>Qué avisos se ven en este PC: todos, solo los cortes (sin el del ping alto) o ninguno.</summary>
+    public const int ShowAll = 0;
+    public const int ShowDrops = 1;
+    public const int ShowNone = 2;
+
+    /// <summary>Lo elegido por el jugador (un valor raro en el archivo de ajustes cuenta como «todos»).</summary>
+    public static int Shown => Settings.Current.ConnectionWarnings is ShowDrops or ShowNone ? Settings.Current.ConnectionWarnings : ShowAll;
+
+    /// <summary>Pasa a la opción siguiente y la guarda.</summary>
+    public static void NextShown() {
+        Settings.Current.ConnectionWarnings = (Shown + 1) % 3;
+        Settings.Save();
+    }
+
+    public static string ShownLabel() => Shown switch {
+        ShowDrops => Lang.T("Avisos de conexión: Solo cortes", "Connection warnings: Drops only"),
+        ShowNone => Lang.T("Avisos de conexión: Ninguno", "Connection warnings: None"),
+        _ => Lang.T("Avisos de conexión: Todos", "Connection warnings: All")
+    };
+
+    private static bool Visible(Level level) => Shown switch {
+        ShowNone => false,
+        ShowDrops => level != Level.HighPing,
+        _ => true
+    };
 
     private enum Level {
         None,
@@ -80,40 +111,41 @@ internal sealed class ConnectionHud {
 
     private void Build() {
         _root = CoopHudCanvas.NewGroup("Conexión");
-        _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 1f);
-        // Debajo del texto de la caída (-70) y de los avisos (-150), que también van arriba en el centro
-        _root.anchoredPosition = new Vector2(0f, -250f);
+        // Abajo a la izquierda y en pequeño: arriba en el centro tapaba los diálogos del juego, y con un ping alto todo el
+        // rato no se quitaba de encima
+        _root.anchorMin = _root.anchorMax = Vector2.zero;
+        _root.anchoredPosition = Corner;
         // Fondo oscuro detrás del icono y el texto: sobre una sala clara no se leía
-        _background = CoopHudCanvas.NewImage("Fondo", _root, null, new Vector2(400f, 52f), new Color(0f, 0f, 0f, 0.6f));
+        _background = CoopHudCanvas.NewImage("Fondo", _root, null, new Vector2(300f, BoxHeight), new Color(0f, 0f, 0f, 0.6f));
         _background.rectTransform.anchorMin = _background.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         // Barras de señal de menos a más altas, a la izquierda del texto
         for (var i = 0; i < BarCount; i++) {
-            var height = 10f + i * 7f;
-            var bar = CoopHudCanvas.NewImage($"Barra {i + 1}", _root, null, new Vector2(7f, height), Dim);
+            var height = 7f + i * 5f;
+            var bar = CoopHudCanvas.NewImage($"Barra {i + 1}", _root, null, new Vector2(5f, height), Dim);
             bar.rectTransform.anchorMin = bar.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             bar.rectTransform.pivot = new Vector2(0.5f, 0f);
             _bars[i] = bar;
         }
 
-        _text = CoopHudCanvas.NewText("Texto", _root, 30, TextAnchor.MiddleLeft);
+        _text = CoopHudCanvas.NewText("Texto", _root, 22, TextAnchor.MiddleLeft);
         _text.rectTransform.anchorMin = _text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         _text.rectTransform.pivot = new Vector2(0f, 0.5f);
         _root.gameObject.SetActive(false);
     }
 
-    /// <summary>Centra el icono y el texto (y ajusta el fondo) al ancho del texto que se acaba de poner.</summary>
+    /// <summary>Coloca el icono y el texto desde el borde izquierdo y ajusta el fondo al ancho del texto que se acaba de poner.</summary>
     private void Layout() {
-        const float icon = 38f;
-        const float gap = 14f;
-        const float padding = 22f;
-        var width = icon + gap + _text.preferredWidth;
-        var left = -width / 2f;
+        const float icon = 27f;
+        const float gap = 10f;
+        const float padding = 12f;
         for (var i = 0; i < BarCount; i++) {
-            _bars[i].rectTransform.anchoredPosition = new Vector2(left + 4f + i * 10f, -15f);
+            _bars[i].rectTransform.anchoredPosition = new Vector2(padding + 3f + i * 7f, -11f);
         }
 
-        _text.rectTransform.anchoredPosition = new Vector2(left + icon + gap, 0f);
-        _background.rectTransform.sizeDelta = new Vector2(width + padding * 2f, 52f);
+        _text.rectTransform.anchoredPosition = new Vector2(padding + icon + gap, 0f);
+        var width = padding * 2f + icon + gap + _text.preferredWidth;
+        _background.rectTransform.sizeDelta = new Vector2(width, BoxHeight);
+        _background.rectTransform.anchoredPosition = new Vector2(width / 2f, 0f);
     }
 
     private void SetVisible(bool visible) {
@@ -182,7 +214,7 @@ internal sealed class ConnectionHud {
         }
 
         LogChange(level, player, silent, ping);
-        if (level == Level.None) {
+        if (level == Level.None || !Visible(level)) {
             SetVisible(false);
             return;
         }

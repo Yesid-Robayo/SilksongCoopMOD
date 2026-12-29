@@ -33,6 +33,9 @@ internal sealed class Settings {
     /// <summary>Si este PC envía mensajes rápidos con las teclas 1 a 4 o L3/R3 y el stick derecho (los de los demás siempre llegan).</summary>
     public bool QuickMessages = true;
 
+    /// <summary>Qué avisos de conexión se ven en este PC: 0 todos, 1 solo los cortes, 2 ninguno (<see cref="Game.Features.ConnectionHud"/>).</summary>
+    public int ConnectionWarnings;
+
     /// <summary>Color de la capa de la Hornet de este PC (índice de <see cref="Game.Features.CapeColor"/>; 0, el rojo de siempre).</summary>
     public int CapeColor;
 

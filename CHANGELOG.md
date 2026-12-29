@@ -2,6 +2,13 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.79.0 (not released yet)
+
+- **The connection warning no longer covers needolin messages.** With a high ping, the yellow text stayed at the top center, right over them.
+  Now it shows at the bottom left, and smaller. Reported on Discord.
+- **New: connection warnings can be hidden.** In *Pause › Multiplayer › Your Hornet › Connection warnings* each player chooses *All*,
+  *Drops only* (without the high ping one) or *None*. Suggested on Discord.
+
 ## 0.78.0
 
 - **Fixed: a player could become invincible, unable to use silk or revive anyone** until the game was restarted. It happened when

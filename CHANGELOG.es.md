@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md)
 
+## 0.79.0 (sin publicar todavía)
+
+- **El aviso de conexión ya no tapa los mensajes del needolin.** Con un ping alto, el texto amarillo se quedaba arriba en el centro, justo encima.
+  Ahora sale abajo a la izquierda y más pequeño. Reportado en Discord.
+- **Nuevo: se pueden ocultar los avisos de conexión.** En *Pausa › Multijugador › Tu Hornet › Avisos de conexión* cada jugador elige:
+  *Todos*, *Solo cortes* (sin el del ping alto) o *Ninguno*. Sugerido en Discord.
+
 ## 0.78.0
 
 - **Arreglado: un jugador podía quedarse invencible, sin poder usar la seda ni levantar a nadie** hasta reiniciar la partida.
