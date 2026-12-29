@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.77.0 (not released yet)
+## 0.77.0
 
 - **Fixed: many enemy projectiles didn't match on both screens.** The ones that change direction in the air, bounce or chase
   someone could be somewhere else on your partner's screen, and sometimes there was an extra one. Now they follow the same path

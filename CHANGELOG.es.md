@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.77.0 (sin publicar todavía)
+## 0.77.0
 
 - **Arreglado: muchos proyectiles de los enemigos no iban igual en las dos pantallas.** Los que cambian de rumbo en el aire,
   rebotan o persiguen a alguien podían estar en otro sitio en la pantalla de tu compañero, y a veces quedaba uno de más. Ahora
