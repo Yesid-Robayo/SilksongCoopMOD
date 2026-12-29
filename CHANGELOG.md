@@ -20,8 +20,9 @@ Not released yet.
 - **New: downed players can watch partners in other rooms.** If nobody is standing in your room, the camera goes to a partner
   who is, and follows them from room to room. Your body stays where you fell: when someone reaches it, you go back to it.
   Suggested on Discord.
-- **New: benches can bring downed players to them.** In *Benches revive fallen players*, the host can choose *Yes, and brings them
-  there*. By default they still get up where they fell. Suggested on Discord.
+- **New: benches bring downed players to them.** When someone sits down, downed players get up next to the bench, even from
+  another room. If the host prefers them to get up where they fell, they can choose *Yes* in *Benches revive fallen players*.
+  Suggested on Discord.
 - **New: choose whether fights wait for downed players.** *No*, *10 s* (the default) or *30 s*, in *Game settings › While someone is
   down*. Suggested on Discord.
 - **New: up to 8 players, experimental.** The host chooses how many with *Players: up to…* when opening a world. With more than four,

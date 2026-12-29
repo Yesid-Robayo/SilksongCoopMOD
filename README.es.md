@@ -299,7 +299,7 @@ al momento sin poder cambiarlos.
 | Seda para revivir | 3 · 6 · 9 · Gratis | 6 |
 | Vida al levantarse | 1 · 2 · 3 · Todas | 1 |
 | Invulnerable al levantarse | 1 · 2 · 3 · 5 s | 2 s |
-| El banco levanta a los caídos (en cualquier sala, salvo en una pelea) | Sí · No · Sí, y los trae al banco | Sí |
+| El banco levanta a los caídos (en cualquier sala, salvo en una pelea) | Sí · No · Sí, y los trae al banco | Sí, y los trae al banco |
 | Los caídos ven otras salas | Sí · No | Sí |
 | Las peleas esperan a los caídos | No · 10 s · 30 s | 10 s |
 | Reaparecer con el host (cuando caen todos) | Sí · No | Sí |

@@ -87,11 +87,12 @@ internal static class HostSettings {
 
     /// <summary>Si sentarse en un banco levanta con la vida completa a los caídos, en cualquier sala (en una pelea, no).</summary>
     /// <remarks>
-    /// La tercera opción, además, los trae junto a quien se sentó. Va al final porque el mundo guarda la posición elegida.
+    /// La tercera opción, la de por defecto, además los trae junto a quien se sentó. Va al final porque el mundo guarda la
+    /// posición elegida.
     /// </remarks>
     public static readonly HostOption ReviveBench = new("reviveAtBench", "El banco levanta a los caídos",
         "Benches revive fallen players", new[] { "Sí", "No", "Sí, y los trae al banco" },
-        new[] { "Yes", "No", "Yes, and brings them there" }, 0);
+        new[] { "Yes", "No", "Yes, and brings them there" }, 2);
 
     /// <summary>
     /// Si quien está caído ve también a los compañeros de otras salas (su juego carga la sala de ellos; ver
