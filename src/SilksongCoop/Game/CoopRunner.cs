@@ -621,8 +621,12 @@ internal sealed class CoopRunner : MonoBehaviour {
 
             code = RoomCode.Generate();
         }
+        var maxPlayers = Settings.Current.MaxPlayers;
+        Log.Info(maxPlayers > Settings.StablePlayers
+            ? $"Partida para {maxPlayers} jugadores (experimental: más de {Settings.StablePlayers})"
+            : $"Partida para {maxPlayers} jugadores");
         Session = GameSession.Host(transport, code, GameSession.CleanName(name), CurrentScene(), CoopPlugin.SessionVersion, Log.Info,
-            threaded: true);
+            maxPlayers, threaded: true);
         Wire(Session);
         if (steam != null) {
             OpenSteamLobby(steam, code, name, access == Settings.SteamAccessFriends);
@@ -647,7 +651,7 @@ internal sealed class CoopRunner : MonoBehaviour {
     /// </summary>
     private void OpenSteamLobby(ISteamPlatform steam, string code, string name, bool friendsCanJoin) {
         var session = Session;
-        steam.CreateLobby(friendsCanJoin, lobby => {
+        steam.CreateLobby(friendsCanJoin, session.MaxPlayers, lobby => {
             if (lobby == 0) {
                 return;
             }
@@ -1025,6 +1029,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         MissedHeart.Attach(session);
         Invites.Attach(session);
         Endings.Attach(session);
+        Revive.UseTravel(Travel);
         Revive.Attach(session, Vitals, Players);
         Cocoons.Attach(session);
         Captures.Attach(session);
@@ -1095,9 +1100,18 @@ internal sealed class CoopRunner : MonoBehaviour {
             _closingWasInside = _connectedSession == session;
             SetStatus(DescribeDisconnect(reason, true), DescribeDisconnect(reason, false));
         };
+        var manyPlayersShown = false;
         session.PlayerJoined += player => {
             if (!player.IsLocal) {
                 Log.Info($"Entró el jugador {player.Id}");
+            }
+
+            // Más de cuatro es experimental: se dice a todos una vez por partida, al entrar el quinto
+            if (!manyPlayersShown && session.Players.Count > Settings.StablePlayers) {
+                manyPlayersShown = true;
+                Log.Info($"Ya son {session.Players.Count} jugadores: más de {Settings.StablePlayers} es experimental");
+                Notice.Show(Lang.F("Ya son {0} jugadores. Más de 4 es experimental: puede haber fallos",
+                    "There are {0} players now. More than 4 is experimental: things may go wrong", session.Players.Count), 6f);
             }
         };
         session.PlayerLeft += player => Log.Info($"Salió el jugador {player.Id}");

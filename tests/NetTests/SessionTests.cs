@@ -27,6 +27,7 @@ public static partial class Program {
         Run("Sesión: mensajes al dueño y a todos", SessionOwnerAndEveryoneRouting);
         Run("Sesión: salida de un jugador avisada a todos", SessionPlayerLeft);
         Run("Sesión: versión distinta rechazada", SessionVersionMismatch);
+        Run("Sesión: caben ocho jugadores y el noveno no entra", SessionEightPlayers);
         Run("Sesión: memoria del reenvío en régimen estable", SessionRelayAllocations);
         Run("Sesión: un mensaje del invitado del tamaño máximo se reenvía y la conexión sigue", SessionRelayMaxSize);
         Run("Sesión: nombre de 24 caracteres chinos", SessionLongUnicodeName);
@@ -50,9 +51,9 @@ public static partial class Program {
         public readonly Dictionary<GameSession, Received> Inbox = new();
         private readonly SimulatedTransport _hostTransport;
 
-        public World(string hostScene = "Town") {
+        public World(string hostScene = "Town", int maxPlayers = 4) {
             _hostTransport = Network.Create(1000);
-            Host = GameSession.Host(_hostTransport, "ABCD-EFGH", "Anfitrión", hostScene, Version, HostLog.Add);
+            Host = GameSession.Host(_hostTransport, "ABCD-EFGH", "Anfitrión", hostScene, Version, HostLog.Add, maxPlayers);
             Watch(Host);
         }
 
@@ -110,6 +111,19 @@ public static partial class Program {
         public readonly List<(ushort From, uint Value)> Everyone = new();
         public readonly List<ushort> Left = new();
         public readonly List<DisconnectReason> Disconnects = new();
+    }
+
+    private static void SessionEightPlayers() {
+        var world = new World(maxPlayers: 8);
+        for (var i = 2; i <= 8; i++) {
+            world.JoinOrFail($"Jugador {i}", "Town");
+        }
+
+        Assert(world.Pump(() => world.Clients.All(c => c.Players.Count == 8), 10), "no todos ven a los ocho");
+        Assert(world.Clients.All(c => c.MaxPlayers == 8), "el tope de la partida no llegó a los invitados");
+        var extra = world.Join("Jugador 9", "Town");
+        Assert(!world.Pump(() => extra.IsActive, 3), "entró un noveno jugador");
+        Assert(world.Host.Players.Count == 8, $"el host tiene {world.Host.Players.Count} jugadores");
     }
 
     private static void SessionRelayMaxSize() {

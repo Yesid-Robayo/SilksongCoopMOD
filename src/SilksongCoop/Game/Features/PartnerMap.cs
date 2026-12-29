@@ -36,7 +36,8 @@ internal sealed class PartnerMap {
     private const float LabelScale = 0.85f;
 
     private static readonly Color[] Colors = {
-        new(0.45f, 0.8f, 1f), new(0.5f, 1f, 0.55f), new(1f, 0.85f, 0.35f), new(0.85f, 0.6f, 1f)
+        new(0.45f, 0.8f, 1f), new(0.5f, 1f, 0.55f), new(1f, 0.85f, 0.35f), new(0.85f, 0.6f, 1f),
+        new(1f, 0.6f, 0.35f), new(1f, 0.6f, 0.8f), new(0.35f, 0.9f, 0.85f), new(0.8f, 0.8f, 0.8f)
     };
 
     private static readonly Color DownedColor = new(1f, 0.35f, 0.35f);
@@ -147,6 +148,14 @@ internal sealed class PartnerMap {
             if (!string.IsNullOrEmpty(entered)) {
                 scene = entered + "_sub";
             }
+        }
+
+        if (Revive.TryGetBodyOnMap(out var bodyScene, out var body)) {
+            // Viendo a un compañero en otra sala: en el mapa sale donde está su cuerpo
+            scene = bodyScene;
+            x = body.x;
+            y = body.y;
+            return PartnerMapCodec.StateDowned;
         }
 
         var position = hero.transform.position;

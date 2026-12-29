@@ -212,10 +212,15 @@ internal sealed partial class EnemySync {
             return 1f;
         }
 
-        partners = Math.Max(1, partners);
+        // Con más de cuatro jugadores, cada uno de más suma la mitad, para que las peleas no se alarguen demasiado
+        var weight = partners <= FullWeightPartners ? Math.Max(1, partners)
+            : FullWeightPartners + (partners - FullWeightPartners) * 0.5f;
         var chosen = registered && enemy.CalmStates != null ? HostSettings.BossHealth : HostSettings.EnemyHealth;
-        return 1f + (chosen - 1f) * partners;
+        return 1f + (chosen - 1f) * weight;
     }
+
+    /// <summary>Compañeros que suman la vida extra entera.</summary>
+    private const int FullWeightPartners = 3;
 
     /// <summary>Si hay algún otro jugador en la partida, esté donde esté.</summary>
     private bool HasOtherPlayers() {
@@ -233,7 +238,8 @@ internal sealed partial class EnemySync {
         var whole = HostSettings.WholeParty;
         var count = 0;
         foreach (var player in _session.Players) {
-            if (!player.IsLocal && (whole || player.Scene == _scene)) {
+            // Quien está caída en otra sala y solo mira esta no cuenta como alguien más aquí
+            if (!player.IsLocal && (whole || player.Scene == _scene && CoopRunner.Instance?.Revive.IsAway(player.Id) != true)) {
                 count++;
             }
         }

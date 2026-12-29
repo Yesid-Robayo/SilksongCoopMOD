@@ -17,6 +17,15 @@ Not released yet.
   after 10 seconds and a notice shows the countdown. That leaves time to step away and revive them. Reported on Discord.
 - **Fixed: players already in the arena didn't always see who the fight was waiting for.** The notice now shows on both screens.
 - **Fixed: with four players, the buttons in *Partners* disappeared.** The page now adjusts so everything fits. Reported on Discord.
+- **New: downed players can watch partners in other rooms.** If nobody is standing in your room, the camera goes to a partner
+  who is, and follows them from room to room. Your body stays where you fell: when someone reaches it, you go back to it.
+  Suggested on Discord.
+- **New: benches can bring downed players to them.** In *Benches revive fallen players*, the host can choose *Yes, and brings them
+  there*. By default they still get up where they fell. Suggested on Discord.
+- **New: choose whether fights wait for downed players.** *No*, *10 s* (the default) or *30 s*, in *Game settings › While someone is
+  down*. Suggested on Discord.
+- **New: up to 8 players, experimental.** The host chooses how many with *Players: up to…* when opening a world. With more than four,
+  things may go wrong. Suggested on Discord.
 
 ## 0.77.0
 

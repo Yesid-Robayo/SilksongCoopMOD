@@ -586,5 +586,14 @@
  "{0} is in a fight: the bench can't revive her": "{0} è in un combattimento: la panchina non può rianimarla",
  "You haven't rested at any bench yet": "Non hai ancora riposato su nessuna panchina",
  "Couldn't return to the last bench": "Impossibile tornare all'ultima panchina",
- "{0} returned to their last bench": "{0} è di nuovo alla sua ultima panchina"
+ "{0} returned to their last bench": "{0} è di nuovo alla sua ultima panchina",
+ "Yes, and brings them there": "Sì, e li porta lì",
+ "Fallen players watch other rooms": "I caduti vedono le altre stanze",
+ "Fights wait for fallen players": "Gli scontri aspettano i caduti",
+ "While someone is down": "Mentre qualcuno è a terra",
+ "You're down. Watching {0}; your body is still where you fell": "Sei a terra. Stai guardando {0}; il tuo corpo è ancora dove sei caduto",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "Ora ci sono {0} giocatori. Più di 4 è sperimentale: potrebbero esserci problemi",
+ "More partners ({0} to {1} of {2})": "Altri compagni (da {0} a {1} di {2})",
+ "Players: up to {0}": "Giocatori: fino a {0}",
+ "More than 4 players is experimental: things may go wrong.": "Più di 4 giocatori è sperimentale: potrebbero esserci problemi."
 }

@@ -586,5 +586,14 @@
  "{0} is in a fight: the bench can't revive her": "{0}は戦闘中です：ベンチでは復活させられません",
  "You haven't rested at any bench yet": "まだどのベンチでも休んでいません",
  "Couldn't return to the last bench": "最後のベンチに戻れませんでした",
- "{0} returned to their last bench": "{0} が最後のベンチに戻りました"
+ "{0} returned to their last bench": "{0} が最後のベンチに戻りました",
+ "Yes, and brings them there": "はい、ベンチへ呼び寄せる",
+ "Fallen players watch other rooms": "倒れた仲間は別の部屋も見られる",
+ "Fights wait for fallen players": "戦闘は倒れた仲間を待つ",
+ "While someone is down": "仲間が倒れている間",
+ "You're down. Watching {0}; your body is still where you fell": "倒れています。{0}を観戦中。体は倒れた場所に残っています",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "プレイヤーが{0}人になりました。5人以上は実験的で、不具合が起こる可能性があります",
+ "More partners ({0} to {1} of {2})": "他の仲間（{2}人中{0}～{1}）",
+ "Players: up to {0}": "プレイヤー：最大{0}人",
+ "More than 4 players is experimental: things may go wrong.": "5人以上は実験的です。不具合が起こる可能性があります。"
 }

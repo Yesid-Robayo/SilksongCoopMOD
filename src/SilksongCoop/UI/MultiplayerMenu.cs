@@ -314,6 +314,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         // Quién entra por Steam en las partidas que hosteas. Sin Steam el botón no sale (ver OnPageShowing). Va en esta fila y
         // no en otra: una fila más no cabe en la página
         _steamAccessButton = AddButton(hostButtons, SteamAccessLabel(), CycleSteamAccess, 34, 520);
+        _maxPlayersButton = AddButton(hostButtons, MaxPlayersLabel(), CycleMaxPlayers, 34, 420);
         _hostStatus = AddText(host, string.Empty, 32);
 
         var newWorld = NewPage(NewWorldPage);
@@ -522,10 +523,15 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         }
 
         var text = new System.Text.StringBuilder();
+        // Con más de cuatro, dos por línea: uno por línea no cabía en la página
+        var perLine = view.Entries.Count > Settings.StablePlayers ? 2 : 1;
+        var listed = 0;
         foreach (var entry in view.Entries) {
             if (text.Length > 0) {
-                text.Append('\n');
+                text.Append(listed % perLine == 0 ? "\n" : "          ");
             }
+
+            listed++;
 
             var name = session.TryGetPlayer(entry.Id, out var player) ? player.Name : "?";
             text.Append(name);
@@ -1118,6 +1124,21 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
     // =====================================================================================================
     // Steam y partidas recientes
     // =====================================================================================================
+
+    private MenuButton _maxPlayersButton;
+
+    private static string MaxPlayersLabel() => Lang.F("Jugadores: hasta {0}", "Players: up to {0}", Settings.Current.MaxPlayers);
+
+    /// <summary>Cuántos jugadores caben en la próxima partida que se abra (de 4 a 8).</summary>
+    private void CycleMaxPlayers() {
+        Settings.Current.MaxPlayers = Settings.Current.MaxPlayers >= Settings.MaxPlayersLimit
+            ? Settings.StablePlayers : Settings.Current.MaxPlayers + 1;
+        Settings.Save();
+        SetButtonText(_maxPlayersButton, MaxPlayersLabel());
+        _hostStatus.text = Settings.Current.MaxPlayers > Settings.StablePlayers
+            ? Lang.T("Más de 4 jugadores es experimental: puede haber fallos.", "More than 4 players is experimental: things may go wrong.")
+            : string.Empty;
+    }
 
     private static string SteamAccessLabel() => Settings.Current.SteamAccess switch {
         Settings.SteamAccessInvited => Lang.T("Steam: Solo invitados", "Steam: Invited only"),

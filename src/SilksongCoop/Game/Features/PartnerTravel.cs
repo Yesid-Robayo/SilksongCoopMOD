@@ -34,6 +34,10 @@ internal sealed class PartnerTravel {
     /// <summary>Si no llega respuesta en este tiempo, se abandona.</summary>
     private const float AnswerTimeout = 8f;
 
+    // Con qué se pide (tras el id; sin nada, un «Ir con» del jugador)
+    private const byte KindArrival = 1;
+    private const byte KindWhere = 2;
+
     private const byte Ok = 0;
     private const byte NotAllowed = 1;
     private const byte NoPartner = 2;
@@ -123,6 +127,29 @@ internal sealed class PartnerTravel {
         _arrivalUntil = 0f;
         _asksArrival = false;
         _resultIsArrival = false;
+        _whereAnswer = null;
+    }
+
+    /// <summary>A quién dar la respuesta de <see cref="AskWhere"/> (null si lo que se espera es un viaje).</summary>
+    private Action<bool, string, Vector2> _whereAnswer;
+
+    /// <summary>
+    /// Pregunta a un compañero en qué sala y suelo está, sin viajar ni pasar por el ajuste «Ir con un compañero»: para verlo
+    /// estando caída y para el banco que trae a quien levanta. Con las mismas negativas (escena, memoria, minijuego).
+    /// </summary>
+    public void AskWhere(ushort targetId, Action<bool, string, Vector2> answer) {
+        if (_session == null || !_session.CanSend || _waitingFor != 0 || _hasResult) {
+            return;
+        }
+
+        _waitingFor = targetId;
+        _whereAnswer = answer;
+        _asksArrival = false;
+        _askedAt = Time.unscaledTime;
+        var writer = _session.Begin(GoToRequest);
+        writer.WriteUShort(targetId);
+        writer.WriteByte(KindWhere);
+        _session.End();
     }
 
     /// <summary>
@@ -292,6 +319,13 @@ internal sealed class PartnerTravel {
         UpdateArrival();
         if (_waitingFor != 0 && !_hasResult && Time.unscaledTime - _askedAt > AnswerTimeout) {
             _waitingFor = 0;
+            if (_whereAnswer != null) {
+                var late = _whereAnswer;
+                _whereAnswer = null;
+                late(false, null, default);
+                return;
+            }
+
             // La llegada se reintenta en silencio; solo un «Ir con» del jugador avisa
             if (!_asksArrival) {
                 Notice.Show(Lang.T("El compañero no respondió", "The partner didn't answer"));
@@ -359,6 +393,15 @@ internal sealed class PartnerTravel {
         _waitingFor = 0;
         var arrival = _asksArrival;
         _asksArrival = false;
+        if (_whereAnswer != null) {
+            var answer = _whereAnswer;
+            _whereAnswer = null;
+            var valid = refusal == Ok && !string.IsNullOrEmpty(scene) && !float.IsNaN(x) && !float.IsNaN(y) &&
+                        Mathf.Abs(x) <= 10000f && Mathf.Abs(y) <= 10000f;
+            answer(valid, scene, new Vector2(x, y));
+            return;
+        }
+
         var name = _session.TryGetPlayer(targetId, out var target) ? target.Name : "?";
         if (refusal != Ok) {
             if (arrival) {
@@ -414,11 +457,14 @@ internal sealed class PartnerTravel {
 
         var targetId = reader.ReadUShort();
         // La llegada de quien entra al mundo: solo hacia el anfitrión y sin pasar por el ajuste de «Ir con un compañero»
-        var arrival = reader.Remaining > 0 && reader.ReadByte() == 1;
+        var kind = reader.Remaining > 0 ? reader.ReadByte() : (byte) 0;
+        var arrival = kind == KindArrival;
         byte refusal = Ok;
         if (arrival && targetId != GameSession.HostPlayerId) {
             refusal = NoPartner;
-        } else if (!HostSettings.PartnerTravel && !arrival) {
+        } else if (kind == KindWhere && !HostSettings.ReviveEnabled) {
+            refusal = NotAllowed;
+        } else if (!HostSettings.PartnerTravel && kind != KindArrival && kind != KindWhere) {
             refusal = NotAllowed;
         } else if (targetId == from.Id || !_session.TryGetPlayer(targetId, out _)) {
             refusal = NoPartner;
@@ -542,7 +588,7 @@ internal sealed class PartnerTravel {
     /// Un sitio junto al compañero: a un lado si no hay pared en medio, hay suelo a la misma altura que el suyo y nada que
     /// haga daño; si no, el suyo mismo. Así las dos Hornet no quedan una encima de la otra.
     /// </summary>
-    private static Vector2 Beside(Vector2 target, bool preferRight) {
+    internal static Vector2 Beside(Vector2 target, bool preferRight) {
         var terrain = LayerMask.GetMask("Terrain");
         if (terrain == 0) {
             return target;

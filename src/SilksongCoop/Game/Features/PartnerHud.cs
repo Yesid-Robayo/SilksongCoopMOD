@@ -2,6 +2,7 @@ using GlobalEnums;
 using SilksongCoop.Game.Players;
 using SilksongCoop.Session;
 using SilksongCoop.UI;
+using SilksongCoop.Util;
 using TeamCherry.Localization;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,10 +23,10 @@ namespace SilksongCoop.Game.Features;
 /// mueve y se enciende o apaga, y los textos se rehacen solo al cambiar.
 /// </summary>
 internal sealed class PartnerHud {
-    private const int MaxPartners = 3;
+    private const int MaxPartners = Settings.MaxPlayersLimit - 1;
     private const int MaxMasks = 20;
     private const int MaxSilk = 20;
-    private const int MaxArrows = 6;
+    private const int MaxArrows = Settings.MaxPlayersLimit - 1;
 
     /// <summary>Lo que se ven sus máscaras sobre su cabeza tras cambiarle la vida.</summary>
     private const float OverheadSeconds = 3f;
@@ -42,6 +43,14 @@ internal sealed class PartnerHud {
     private static readonly Vector2 Margin = new(64f, 52f);
 
     private const float SlotHeight = 160f;
+
+    /// <summary>
+    /// Alto que ocupan como mucho los marcos (hasta cuatro compañeros a su tamaño). Con más se achican para que quepan sin
+    /// llegar a los avisos de abajo.
+    /// </summary>
+    private const float SlotsHeight = 4f * SlotHeight;
+
+    private int _shownSlots;
 
     /// <summary>Sobre la cabeza del compañero (el nombre queda a 1,6 por debajo).</summary>
     private const float OverheadOffset = 2.6f;
@@ -137,6 +146,7 @@ internal sealed class PartnerHud {
         _vitals = null;
         _players = null;
         _visible = false;
+        _shownSlots = 0;
         if (_root != null) {
             Object.Destroy(_root.gameObject);
             _root = null;
@@ -280,6 +290,15 @@ internal sealed class PartnerHud {
 
         for (var i = slotIndex; i < MaxPartners; i++) {
             HideSlot(_slots[i]);
+        }
+
+        if (_shownSlots != slotIndex) {
+            _shownSlots = slotIndex;
+            var scale = slotIndex > 0 ? Mathf.Min(1f, SlotsHeight / (slotIndex * SlotHeight)) : 1f;
+            for (var i = 0; i < slotIndex; i++) {
+                _slots[i].Panel.localScale = new Vector3(scale, scale, 1f);
+                _slots[i].Panel.anchoredPosition = new Vector2(-Margin.x, -Margin.y - i * SlotHeight * scale);
+            }
         }
 
         UpdateArrows(scene, HostSettings.ShowArrows, camera);

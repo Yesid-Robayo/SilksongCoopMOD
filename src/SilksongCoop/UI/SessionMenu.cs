@@ -33,15 +33,17 @@ internal sealed class SessionMenu : GameStyledMenu {
     private const int ReportPage = 4;
     private const int HornetPage = 5;
 
-    // Subpáginas de «Ajustes de la partida»: «Volver» desde ellas va a SettingsPage
-    private const int HealthGroupPage = 6;
-    private const int ReviveGroupPage = 7;
-    private const int MatchGroupPage = 8;
-    private const int MapGroupPage = 9;
-    private const int ScreenGroupPage = 10;
-    private const int TravelGroupPage = 11;
+    /// <summary>Subpáginas de «Ajustes de la partida», una por grupo y en su orden: «Volver» desde ellas va a SettingsPage.</summary>
+    private const int GroupPageBase = 20;
 
+    /// <summary>Grupo al que van las opciones que no estén en ninguno.</summary>
+    private const string MatchGroupName = "partida";
+
+    /// <summary>Compañeros que se ven a la vez en su página (con más, se pasa de tres en tres).</summary>
     private const int MaxPartnerRows = 3;
+
+    private int _partnerPage;
+    private MenuButton _morePartners;
 
     /// <summary>Separación entre botones de una fila: los cursores del juego asoman a los lados del texto.</summary>
     private const float RowSpacing = LeftRowSpacing;
@@ -62,21 +64,11 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// Grupos en el orden en que se ven: lo de más peso (vida) primero y, dentro de cada uno, también. Como mucho 6 por grupo:
     /// con más, la página no cabe hasta «Volver».
     /// </summary>
-    private static readonly SettingsGroup[] SettingsGroups = HostSettings.Groups.Select(group => new SettingsGroup {
-        Page = GroupPageOf(group.Name), Name = group.Name, Title = group.Title, TitleEn = group.TitleEn, Options = group.Options
+    private static readonly SettingsGroup[] SettingsGroups = HostSettings.Groups.Select((group, index) => new SettingsGroup {
+        Page = GroupPageBase + index, Name = group.Name, Title = group.Title, TitleEn = group.TitleEn, Options = group.Options
     }).ToArray();
 
-    private static int GroupPageOf(string name) => name switch {
-        "vida" => HealthGroupPage,
-        "revivir" => ReviveGroupPage,
-        "pantalla" => ScreenGroupPage,
-        "mapa" => MapGroupPage,
-        "viajes" => TravelGroupPage,
-        _ => MatchGroupPage
-    };
-
-    private static bool IsGroupPage(int page) =>
-        page is HealthGroupPage or ReviveGroupPage or MatchGroupPage or MapGroupPage or ScreenGroupPage or TravelGroupPage;
+    private static bool IsGroupPage(int page) => page >= GroupPageBase;
 
     private const string ButtonName = "MultiplayerButton";
 
@@ -574,6 +566,10 @@ internal sealed class SessionMenu : GameStyledMenu {
             _kickButtons[i] = AddButton(_partnerRows[i], Lang.T("Expulsar", "Kick"), () => Kick(row));
         }
 
+        _morePartners = AddButton(page, string.Empty, () => {
+            _partnerPage++;
+            Refresh();
+        });
         AddSection(page);
         AddText(page, Lang.T("Ayuda", "Help"), HeadingSize, title: true);
         var help = AddMenuRow(page, "Help", spacing: RowSpacing);
@@ -708,7 +704,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             var groupPage = NewPage(group.Page, menu: true);
             _settingsNotes.Add(AddParagraph(groupPage, InfoSize));
             AddSection(groupPage);
-            var options = group.Page == MatchGroupPage ? group.Options.Concat(extra) : group.Options;
+            var options = group.Name == MatchGroupName ? group.Options.Concat(extra) : group.Options;
             var list = AddList(groupPage, "Options");
             foreach (var option in options) {
                 var chosen = option;
@@ -880,6 +876,9 @@ internal sealed class SessionMenu : GameStyledMenu {
         }
 
         var text = new StringBuilder();
+        // Con más de cuatro, tres por línea: uno por línea no cabía en la página
+        var perLine = session.Players.Count > Settings.StablePlayers ? 3 : 1;
+        var listed = 0;
         foreach (var player in session.Players.OrderBy(p => p.Id)) {
             text.Append(player.Name);
             if (player.IsLocal) {
@@ -887,10 +886,10 @@ internal sealed class SessionMenu : GameStyledMenu {
             }
 
             text.Append(player.Id == GameSession.HostPlayerId ? "  ·  host" : $"  ·  {player.Ping} ms");
-            text.Append('\n');
+            text.Append(++listed % perLine == 0 ? "\n" : "          ");
         }
 
-        _players.text = text.ToString().TrimEnd('\n');
+        _players.text = text.ToString().TrimEnd('\n', ' ');
 
         var leaveText = session.IsHost ? Lang.T("Cerrar partida", "Close game") : Lang.T("Salir de la partida", "Leave game");
         SetButtonText(_leave, leaveText);
@@ -980,11 +979,17 @@ internal sealed class SessionMenu : GameStyledMenu {
             _kickArmed = -1;
         }
 
+        var partners = session.Players.Where(p => !p.IsLocal).OrderBy(p => p.Id).ToList();
+        if (_partnerPage * MaxPartnerRows >= partners.Count) {
+            _partnerPage = 0;
+        }
+
+        var first = _partnerPage * MaxPartnerRows;
+        _morePartners.gameObject.SetActive(partners.Count > MaxPartnerRows);
+        SetButtonText(_morePartners, Lang.F("Ver más compañeros ({0} a {1} de {2})", "More partners ({0} to {1} of {2})", first + 1,
+            System.Math.Min(first + MaxPartnerRows, partners.Count), partners.Count));
         var row = 0;
-        foreach (var player in session.Players.OrderBy(p => p.Id)) {
-            if (player.IsLocal || row >= MaxPartnerRows) {
-                continue;
-            }
+        foreach (var player in partners.Skip(first).Take(MaxPartnerRows)) {
 
             var entry = runner.Vitals.Get(player.Id);
             var line = new StringBuilder(player.Name);

@@ -25,14 +25,14 @@ Cherry.</sub>
 
 > [!WARNING]
 > **Versión beta.** Cada parte se ha probado en el juego, desde el host y desde el invitado, pero todavía
-> no se ha jugado entre PCs de verdad por internet ni con cuatro jugadores (ver
+> no se ha jugado entera de principio a fin, y con más de cuatro jugadores es experimental (ver
 > [Estado de las pruebas](#estado-de-las-pruebas)). **Puede tener errores.** Haz una copia de tus partidas antes de
 > jugar y, si algo falla, cuéntalo en el [servidor de Discord](https://discord.gg/xAa9xr9P8h) (*Multijugador ›
 > Reportar un problema* te guía).
 
 Un jugador **hostea** un mundo coop y sus compañeros **se unen** por **Steam** (con una invitación, sin abrir puertos)
 o con la dirección del host y el código de la partida: comparten el mundo, se ven en tiempo real y pelean juntos contra
-los mismos enemigos y jefes. Hasta 4 jugadores, sobre [BepInEx](https://github.com/BepInEx/BepInEx).
+los mismos enemigos y jefes. Hasta 4 jugadores, u 8 como opción experimental, sobre [BepInEx](https://github.com/BepInEx/BepInEx).
 
 ## Índice
 
@@ -76,8 +76,8 @@ los mismos enemigos y jefes. Hasta 4 jugadores, sobre [BepInEx](https://github.c
   ajusta).
 - **Misiones del grupo**: un deseo aceptado lo tienen todos, lo que caza cualquiera cuenta, y cada uno recibe la
   recompensa. El diario del cazador cuenta para todos.
-- **Caer no es el final**: quien cae queda tendido y un compañero lo levanta usando **Enlazar** a su lado. Si caen
-  todos, se reaparece en el banco.
+- **Caer no es el final**: quien cae queda tendido y un compañero lo levanta usando **Enlazar** a su lado. Si
+  no queda nadie en pie en su sala, ve a un compañero de otra. Si caen todos, se reaparece en el banco.
 - **Volver al último banco**: un botón en *Pausa › Multijugador › Compañeros* te lleva al último banco donde descansaste,
   sin morir y sin perder rosarios. Va solo quien lo pulsa, y los demás ven un aviso. No funciona en peleas ni en
   memorias. Viene apagado: el anfitrión lo activa en los ajustes de la partida.
@@ -112,7 +112,7 @@ los mismos enemigos y jefes. Hasta 4 jugadores, sobre [BepInEx](https://github.c
 
 - Jugar entre PCs distintos por internet.
 - Jugar por Steam entre dos cuentas distintas.
-- Una partida con 4 jugadores.
+- Una partida entera con 4 jugadores, y cualquiera con entre 5 y 8 (experimental).
 - Los menús con mando.
 - Una partida entera de principio a fin.
 - macOS, Linux nativo, Steam Deck y Linux con Proton: los paquetes están listos, pero nadie los ha probado todavía.
@@ -299,7 +299,9 @@ al momento sin poder cambiarlos.
 | Seda para revivir | 3 · 6 · 9 · Gratis | 6 |
 | Vida al levantarse | 1 · 2 · 3 · Todas | 1 |
 | Invulnerable al levantarse | 1 · 2 · 3 · 5 s | 2 s |
-| El banco levanta a los caídos (en cualquier sala, salvo en una pelea) | Sí · No | Sí |
+| El banco levanta a los caídos (en cualquier sala, salvo en una pelea) | Sí · No · Sí, y los trae al banco | Sí |
+| Los caídos ven otras salas | Sí · No | Sí |
+| Las peleas esperan a los caídos | No · 10 s · 30 s | 10 s |
 | Reaparecer con el host (cuando caen todos) | Sí · No | Sí |
 | Captura en grupo | Sí · No | Sí |
 | Nombres · Vida del compañero · Flechas hacia el compañero · Avisos · Barra del jefe | Sí · No | Sí |
@@ -312,7 +314,7 @@ al momento sin poder cambiarlos.
 | Regalar rosarios · Ir con un compañero · Ponerse al nivel del host | Sí · No | Sí |
 | La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
 
-La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más suma lo mismo otra vez.
+La vida de los jefes y de los enemigos es la vida extra con un compañero: el segundo y el tercero suman lo mismo otra vez, y cada uno de los siguientes, la mitad.
 Con *Vida extra igual para toda la partida* (por defecto) cuentan todos los jugadores, estén donde estén; si la apagas,
 cuentan solo los compañeros de tu sala.
 

@@ -18,6 +18,15 @@ Sin publicar todavía.
 - **Arreglado: quien ya estaba en la arena no siempre veía a quién se esperaba.** Ahora el aviso sale en las dos pantallas.
 - **Arreglado: con cuatro jugadores desaparecían los botones de *Compañeros*.** Ahora la página se ajusta para que quepa todo.
   Reportado en Discord.
+- **Nuevo: los caídos pueden ver a los compañeros de otras salas.** Si no queda nadie en pie en tu sala, la cámara va con un
+  compañero que siga en pie y lo acompaña de sala en sala. Tu cuerpo se queda donde caíste: cuando alguien llega a él, vuelves.
+  Sugerido en Discord.
+- **Nuevo: el banco puede traer a los caídos.** En *El banco levanta a los caídos*, el host puede elegir *Sí, y los trae al banco*.
+  Por defecto se siguen levantando donde cayeron. Sugerido en Discord.
+- **Nuevo: se puede elegir si las peleas esperan a los caídos.** *No*, *10 s* (por defecto) o *30 s*, en *Ajustes de la partida ›
+  Mientras hay caídos*. Sugerido en Discord.
+- **Nuevo: hasta 8 jugadores, experimental.** El host elige cuántos con *Jugadores: hasta…* al abrir un mundo. Con más de cuatro
+  puede haber fallos. Sugerido en Discord.
 
 ## 0.77.0
 

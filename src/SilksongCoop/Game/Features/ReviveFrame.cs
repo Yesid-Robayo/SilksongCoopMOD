@@ -70,20 +70,26 @@ internal static class ReviveFrame {
         return IsValidCoordinate(x) && IsValidCoordinate(y);
     }
 
-    // ---- Revived: objetivo, completo, por (anfitrión → todos) ----
+    // ---- Revived: objetivo, completo, por, y si fue su banco (anfitrión → todos) ----
 
-    public static void WriteRevived(PacketWriter writer, ushort target, bool full, ushort by) {
+    public static void WriteRevived(PacketWriter writer, ushort target, bool full, ushort by, bool bench = false) {
         writer.WriteUShort(target);
         writer.WriteBool(full);
         writer.WriteUShort(by);
+        writer.WriteBool(bench);
     }
 
-    public static void ReadRevived(PacketReader reader, out ushort target, out bool full, out ushort by) {
+    public static void ReadRevived(PacketReader reader, out ushort target, out bool full, out ushort by) =>
+        ReadRevived(reader, out target, out full, out by, out _);
+
+    /// <param name="bench">Si la levantó un banco (falta en el mensaje de una versión anterior: no).</param>
+    public static void ReadRevived(PacketReader reader, out ushort target, out bool full, out ushort by, out bool bench) {
         target = reader.ReadUShort();
         var flag = reader.ReadByte();
         // Cualquier cosa que no sea 0 o 1 es un mensaje roto: se toma como «no completo»
         full = flag == 1;
         by = reader.ReadUShort();
+        bench = reader.Remaining > 0 && reader.ReadByte() == 1;
     }
 
     // ---- BenchRest: sala (jugador → anfitrión) ----

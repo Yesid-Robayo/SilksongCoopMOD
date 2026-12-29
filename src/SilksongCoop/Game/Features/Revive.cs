@@ -752,6 +752,7 @@ internal sealed partial class Revive {
     private static void CancelFall(string reason) {
         Log.Info($"Se cancela la caída: {reason}");
         LocalDowned = false;
+        ClearAway();
         var hero = HeroController.instance;
         ShowToEnemies(hero);
         ReleaseCamera();
@@ -812,6 +813,7 @@ internal sealed partial class Revive {
                 // que estaba apartada, y Hornet podía quedar sin gravedad), y el anfitrión deja de tenerla por caída
                 LocalDowned = false;
                 ShowToEnemies(hero);
+                ClearAway();
                 ReleaseCamera(restoreMode: false);
                 hero.RemoveInvulnerabilitySource(InvulnerabilitySource);
                 SendFallEnded(hero, "murió por otro camino");
@@ -828,7 +830,8 @@ internal sealed partial class Revive {
                 }
 
                 _downedTransition = true;
-            } else if (LocalDowned && hero != null && _downedTransition && gm is { GameState: GameState.PLAYING }) {
+            } else if (LocalDowned && hero != null && _downedTransition && !SceneTravel.Active &&
+                       gm is { GameState: GameState.PLAYING }) {
                 // Al terminar de entrar, el juego le devuelve el mando: se tiende otra vez
                 _downedTransition = false;
                 _fellAt = Time.unscaledTime;
@@ -837,9 +840,15 @@ internal sealed partial class Revive {
                     hero.StopAnimationControl();
                     hero.AnimCtrl.PlayClipForced("Prostrate");
                     Log.Info($"Caída: en {CoopRunner.CurrentScene()}, tendida otra vez");
+                    EndTrip(hero, CoopRunner.CurrentScene());
                 } catch (Exception e) {
                     Log.Warn($"Al tender a la caída tras cambiar de sala: {e.Message}");
                 }
+            }
+
+            if (LocalDowned && !inTransition && !_downedTransition && hero != null && gm != null &&
+                UpdateAway(hero, gm, CoopRunner.CurrentScene())) {
+                return;
             }
 
             // En el suelo (o pasado un momento, si quedó en el agua o enganchada), fuera del alcance de los enemigos
@@ -871,6 +880,7 @@ internal sealed partial class Revive {
         }
 
         UpdateReviveSound(hero, gm, now);
+        UpdateBring();
 
         if (hero == null || pd == null || gm == null || gm.GameState != GameState.PLAYING || LocalDowned) {
             _wasAtBench = false;
@@ -1262,6 +1272,8 @@ internal sealed partial class Revive {
             reason = "no está caído";
         } else if (_downed.ContainsKey(from.Id)) {
             reason = "quien pide está caído";
+        } else if (IsAway(target)) {
+            reason = "su cuerpo está en otra sala";
         } else if (from.Scene.Length == 0 || from.Scene != fallen.Scene) {
             reason = "no están en la misma sala";
         } else {
@@ -1352,7 +1364,7 @@ internal sealed partial class Revive {
     private void RaiseFromBench(ushort fallen, ushort by) {
         if (_downed.Remove(fallen)) {
             Log.Info($"El banco de {by} levanta a {fallen} con la vida completa");
-            HostRevived(fallen, true, by);
+            HostRevived(fallen, true, by, bench: true);
         }
     }
 
@@ -1463,14 +1475,14 @@ internal sealed partial class Revive {
         }
     }
 
-    private void HostRevived(ushort target, bool full, ushort by) {
+    private void HostRevived(ushort target, bool full, ushort by, bool bench = false) {
         if (_session.CanSend) {
             var writer = _session.Begin(Revived);
-            ReviveFrame.WriteRevived(writer, target, full, by);
+            ReviveFrame.WriteRevived(writer, target, full, by, bench);
             _session.End();
         }
 
-        HandleRevived(target, full, by);
+        HandleRevived(target, full, by, bench);
     }
 
     private void HostWipe(string reason) {
@@ -1494,15 +1506,15 @@ internal sealed partial class Revive {
             return;
         }
 
-        ReviveFrame.ReadRevived(reader, out var target, out var full, out var by);
+        ReviveFrame.ReadRevived(reader, out var target, out var full, out var by, out var bench);
         if (!_session.TryGetPlayer(target, out _)) {
             return;
         }
 
-        HandleRevived(target, full, by);
+        HandleRevived(target, full, by, bench);
     }
 
-    private void HandleRevived(ushort target, bool full, ushort by) {
+    private void HandleRevived(ushort target, bool full, ushort by, bool bench) {
         _revivers.Remove(target);
         _revivedAt[target] = Time.unscaledTime;
         _standingSince.Remove(target);
@@ -1532,7 +1544,17 @@ internal sealed partial class Revive {
         }
 
         var byName = _session.TryGetPlayer(by, out var helper) ? helper.Name : "?";
-        Rise(full, byName);
+        if (bench && HostSettings.BenchBringsFallen) {
+            QueueBring(by);
+            if (_away && _tripTo == null && _players.TryGetAvatarPosition(by, out var beside)) {
+                // Ya estaba viendo a quien se sentó: se levanta ahí mismo, sin pasar por donde cayó
+                SceneTravel.PlaceHere(HeroController.instance, PartnerTravel.Beside(beside, true));
+                Rise(true, byName);
+                return;
+            }
+        }
+
+        AtBody(() => Rise(full, byName));
     }
 
     /// <summary>
@@ -1580,8 +1602,10 @@ internal sealed partial class Revive {
         _pendingAmount = 0;
         _revivers.Clear();
         if (LocalDowned) {
-            UseHostRespawn(hostRespawn);
-            RealDeath("no queda nadie en pie");
+            AtBody(() => {
+                UseHostRespawn(hostRespawn);
+                RealDeath("no queda nadie en pie");
+            });
         }
     }
 
@@ -1643,6 +1667,7 @@ internal sealed partial class Revive {
         var hero = HeroController.instance;
         var pd = PlayerData.instance;
         LocalDowned = false;
+        ClearAway();
         ShowToEnemies(hero);
         ReleaseCamera();
         if (hero == null || pd == null) {
@@ -2014,6 +2039,7 @@ internal sealed partial class Revive {
     private static void RealDeath(string reason) {
         Log.Info($"Muerte de verdad estando caída: {reason}");
         LocalDowned = false;
+        ClearAway();
         var hero = HeroController.instance;
         ShowToEnemies(hero);
         ReleaseCamera();

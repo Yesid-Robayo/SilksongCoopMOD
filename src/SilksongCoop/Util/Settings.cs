@@ -68,6 +68,16 @@ internal sealed class Settings {
     /// </summary>
     public int SteamAccess = SteamAccessFriends;
 
+    /// <summary>
+    /// Cuántos jugadores caben en las partidas que hosteas, tú incluido: de <see cref="StablePlayers"/> a
+    /// <see cref="MaxPlayersLimit"/> (por defecto, para no tener que tocar nada). Más de <see cref="StablePlayers"/> es
+    /// experimental: la red, los paneles y la dificultad están pensados sobre todo para cuatro.
+    /// </summary>
+    public int MaxPlayers = MaxPlayersLimit;
+
+    public const int StablePlayers = 4;
+    public const int MaxPlayersLimit = 8;
+
     public const int SteamAccessFriends = 0;
     public const int SteamAccessInvited = 1;
     public const int SteamAccessNobody = 2;
@@ -157,6 +167,8 @@ internal sealed class Settings {
         }
 
         ReviveVolume = Game.Features.ReviveAudio.SnapVolume(ReviveVolume);
+
+        MaxPlayers = System.Math.Max(StablePlayers, System.Math.Min(MaxPlayersLimit, MaxPlayers));
 
         if (SteamAccess is < SteamAccessFriends or > SteamAccessNobody) {
             SteamAccess = SteamAccessFriends;

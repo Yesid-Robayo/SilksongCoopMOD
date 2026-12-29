@@ -86,8 +86,28 @@ internal static class HostSettings {
         "Invulnerable after getting up", new[] { "1 s", "2 s", "3 s", "5 s" }, new[] { "1 s", "2 s", "3 s", "5 s" }, 1);
 
     /// <summary>Si sentarse en un banco levanta con la vida completa a los caídos, en cualquier sala (en una pelea, no).</summary>
+    /// <remarks>
+    /// La tercera opción, además, los trae junto a quien se sentó. Va al final porque el mundo guarda la posición elegida.
+    /// </remarks>
     public static readonly HostOption ReviveBench = new("reviveAtBench", "El banco levanta a los caídos",
-        "Benches revive fallen players", YesNoEs, YesNoEn, 0);
+        "Benches revive fallen players", new[] { "Sí", "No", "Sí, y los trae al banco" },
+        new[] { "Yes", "No", "Yes, and brings them there" }, 0);
+
+    /// <summary>
+    /// Si quien está caído ve también a los compañeros de otras salas (su juego carga la sala de ellos; ver
+    /// <see cref="Revive"/>). Con No, solo a los de su sala.
+    /// </summary>
+    public static readonly HostOption SpectateRoomsOption = new("spectateRooms", "Los caídos ven otras salas",
+        "Fallen players watch other rooms", YesNoEs, YesNoEn, 0);
+
+    private static readonly float[] WaitDownedValues = { 0f, 10f, 30f };
+
+    /// <summary>
+    /// Cuánto espera una pelea (o una escena) a quien falta porque está caído, si los demás ya llegaron (ver
+    /// <see cref="SharedScenes"/>).
+    /// </summary>
+    public static readonly HostOption WaitDownedOption = new("waitDowned", "Las peleas esperan a los caídos",
+        "Fights wait for fallen players", new[] { "No", "10 s", "30 s" }, new[] { "No", "10 s", "30 s" }, 1);
 
     /// <summary>
     /// Si al caer todos los invitados reaparecen en el banco del host en vez de cada uno en el suyo, para que el grupo no
@@ -242,7 +262,7 @@ internal static class HostSettings {
         PartnersOnMapWithoutCompassOption, PartnerMarkersOption, PartnerInRoomOption, DamageTakenOption, ReviveSilkOption,
         ReviveTimeOption, TravelTogetherOption, ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowNoticesOption,
         ShowBossBarOption, ShowEnemyBarsOption, SharedMapOption, ShareItemsOption,
-        BenchReturnOption
+        BenchReturnOption, SpectateRoomsOption, WaitDownedOption
     };
 
     /// <summary>
@@ -256,7 +276,11 @@ internal static class HostSettings {
         },
         new() {
             Name = "revivir", Title = "Caer y revivir", TitleEn = "Falling and reviving",
-            Options = new[] { ReviveFallen, ReviveTimeOption, ReviveSilkOption, ReviveHealth, ReviveInvulnerability, ReviveBench }
+            Options = new[] { ReviveFallen, ReviveTimeOption, ReviveSilkOption, ReviveHealth, ReviveInvulnerability }
+        },
+        new() {
+            Name = "caidos", Title = "Mientras hay caídos", TitleEn = "While someone is down",
+            Options = new[] { ReviveBench, SpectateRoomsOption, WaitDownedOption }
         },
         new() {
             Name = "pantalla", Title = "Pantalla", TitleEn = "Screen",
@@ -328,7 +352,17 @@ internal static class HostSettings {
     public static float ReviveInvulnerableSeconds => ReviveSeconds[Math.Max(0, Math.Min(ReviveSeconds.Length - 1, Values[IndexOf(ReviveInvulnerability)]))];
 
     /// <summary>Si el banco levanta a los caídos de su sala.</summary>
-    public static bool ReviveAtBench => Values[IndexOf(ReviveBench)] == 0;
+    public static bool ReviveAtBench => Values[IndexOf(ReviveBench)] != 1;
+
+    /// <summary>Si, además, el banco trae a su lado a quien levanta.</summary>
+    public static bool BenchBringsFallen => Values[IndexOf(ReviveBench)] == 2;
+
+    /// <summary>Si los caídos ven a los compañeros de otras salas.</summary>
+    public static bool SpectateRooms => Values[IndexOf(SpectateRoomsOption)] == 0;
+
+    /// <summary>Segundos que una pelea espera a los caídos cuando solo faltan ellos.</summary>
+    public static float WaitDownedSeconds =>
+        WaitDownedValues[Math.Max(0, Math.Min(WaitDownedValues.Length - 1, Values[IndexOf(WaitDownedOption)]))];
 
     /// <summary>Si al caer todos los invitados vuelven al banco del host.</summary>
     public static bool RespawnWithHost => Values[IndexOf(RespawnWithHostOption)] == 0;

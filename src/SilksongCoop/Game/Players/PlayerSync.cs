@@ -173,7 +173,9 @@ internal sealed partial class PlayerSync {
 
     /// <summary>Posición de la marioneta de un jugador remoto dibujada en la sala.</summary>
     public bool TryGetAvatarPosition(ushort id, out Vector3 position) {
-        if (_remotes.TryGetValue(id, out var remote) && remote.Avatar != null) {
+        // Una caída que está viendo a otro está escondida en esta sala: ahí no hay nadie
+        if (_remotes.TryGetValue(id, out var remote) && remote.Avatar != null &&
+            CoopRunner.Instance?.Revive.IsAway(id) != true) {
             position = remote.Avatar.Position;
             return true;
         }
@@ -239,7 +241,9 @@ internal sealed partial class PlayerSync {
 
         var position = _hero.transform.position;
         var visible = _heroRenderer == null || _heroRenderer.enabled && !_heroRenderer.forceRenderingOff;
-        var drawn = visible ? _heroSprite : StandInSprite(position);
+        // Escondida viendo a un compañero no se busca qué la sustituye: junto a ella está el compañero
+        var away = Features.Revive.LocalAway;
+        var drawn = away ? null : visible ? _heroSprite : StandInSprite(position);
         var state = new PlayerSnapshot {
             Tick = _tick,
             SceneHash = _localSceneHash,
@@ -247,7 +251,7 @@ internal sealed partial class PlayerSync {
             Y = position.y,
             FacingRight = _hero.transform.localScale.x < 0f,
             Visible = drawn != null,
-            BodyShown = drawn == null && ToolBodyShown(),
+            BodyShown = drawn == null && !away && ToolBodyShown(),
             Invulnerable = _hero.cState.invulnerable,
             AtBench = World.BenchSeat.LocalSitting(),
             Performing = HeroPerformanceRegion.IsPerforming,

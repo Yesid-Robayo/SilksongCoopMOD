@@ -26,13 +26,13 @@ belongs to Team Cherry.</sub>
 
 > [!WARNING]
 > **Beta version.** Every part has been tested in the game, from the host and from the guest, but it hasn't
-> been played between real PCs over the internet or with four players yet (see
+> been fully played through yet, and more than four players is experimental (see
 > [Testing status](#testing-status)). **It may have bugs.** Back up your saves before playing and, if something goes
 > wrong, tell us on the [Discord server](https://discord.gg/xAa9xr9P8h) (*Multiplayer › Report a problem* guides you).
 
 One player **hosts** a co-op world and their partners **join** through **Steam** (with an invite, no port forwarding)
 or with the host's address and the game code: they share the world, see each other in real time and fight the same
-enemies and bosses together. Up to 4 players, built on [BepInEx](https://github.com/BepInEx/BepInEx).
+enemies and bosses together. Up to 4 players, or 8 as an experimental option, built on [BepInEx](https://github.com/BepInEx/BepInEx).
 
 ## Contents
 
@@ -77,7 +77,7 @@ enemies and bosses together. Up to 4 players, built on [BepInEx](https://github.
 - **Group quests**: an accepted wish belongs to everyone, what anyone hunts counts, and everyone gets the reward. The
   hunter's journal counts for everyone.
 - **Falling isn't the end**: a fallen player lies down and a partner gets them up by **binding** next to them. If
-  everyone falls, you respawn at the bench.
+  nobody is standing in their room, they watch a partner in another one. If everyone falls, you respawn at the bench.
 - **Return to the last bench**: a button in *Pause › Multiplayer › Partners* takes you to the last bench you rested at,
   without dying or losing rosaries. Only the player who presses it travels, and the others see a notice. It doesn't work
   in fights or memories. It's off by default: the host turns it on in the game settings.
@@ -112,7 +112,7 @@ enemies and bosses together. Up to 4 players, built on [BepInEx](https://github.
 
 - Playing between different PCs over the internet.
 - Playing through Steam between two different accounts.
-- A game with 4 players.
+- A whole game with 4 players, and any game with 5 to 8 (experimental).
 - The menus with a controller.
 - A whole playthrough from start to finish.
 - macOS, native Linux, Steam Deck and Linux with Proton: the packages are ready, but nobody has tried them yet.
@@ -296,7 +296,9 @@ away without being able to change them.
 | Silk to revive | 3 · 6 · 9 · Free | 6 |
 | Health on getting up | 1 · 2 · 3 · All | 1 |
 | Invulnerable after getting up | 1 · 2 · 3 · 5 s | 2 s |
-| Benches revive fallen players (in any room, except during a fight) | Yes · No | Yes |
+| Benches revive fallen players (in any room, except during a fight) | Yes · No · Yes, and brings them there | Yes |
+| Fallen players watch other rooms | Yes · No | Yes |
+| Fights wait for fallen players | No · 10 s · 30 s | 10 s |
 | Respawn with the host (when everyone falls) | Yes · No | Yes |
 | Group capture | Yes · No | Yes |
 | Names · Partner health · Arrows to partners · Notices · Boss bar | Yes · No | Yes |
@@ -309,7 +311,7 @@ away without being able to change them.
 | Rosary gifts · Go to a partner · Match the host's level | Yes · No | Yes |
 | Pause stops the game (with No, opening the pause menu doesn't protect you in combat) | Yes · No | No |
 
-Boss and enemy health is the extra health with one partner: each additional partner adds the same again. With *Same
+Boss and enemy health is the extra health with one partner: the second and third partners add the same again, and each one after that adds half. With *Same
 extra health for the whole party* (the default) every player counts, wherever they are; if you turn it off, only the
 partners in your room count.
 

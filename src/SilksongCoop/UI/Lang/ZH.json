@@ -586,5 +586,14 @@
   "{0} is in a fight: the bench can't revive her": "{0} 正在战斗：长椅无法救活她",
   "You haven't rested at any bench yet": "你还没有在任何长椅上休息过",
   "Couldn't return to the last bench": "无法返回上一个长椅",
-  "{0} returned to their last bench": "{0} 返回了上一个长椅"
+  "{0} returned to their last bench": "{0} 返回了上一个长椅",
+ "Yes, and brings them there": "是，并带到长椅旁",
+ "Fallen players watch other rooms": "倒地玩家可观看其他房间",
+ "Fights wait for fallen players": "战斗等待倒地玩家",
+ "While someone is down": "有人倒地时",
+ "You're down. Watching {0}; your body is still where you fell": "你已倒地。正在观看{0}；你的身体仍在倒下的地方",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "现在有{0}名玩家。超过4人为实验性功能，可能会出问题",
+ "More partners ({0} to {1} of {2})": "更多同伴（第{0}至{1}名，共{2}名）",
+ "Players: up to {0}": "玩家：最多{0}人",
+ "More than 4 players is experimental: things may go wrong.": "超过4名玩家为实验性功能：可能会出问题。"
 }

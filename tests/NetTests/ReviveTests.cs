@@ -98,10 +98,18 @@ public static partial class Program {
         Assert(target == 3 && full && by == 7, $"llegó {target} {full} {by}");
 
         writer = NewReviveWriter(buffer);
-        ReviveFrame.WriteRevived(writer, 2, false, 1);
+        ReviveFrame.WriteRevived(writer, 2, false, 1, bench: true);
         reader = NewReviveReader(buffer, writer.Length);
-        ReviveFrame.ReadRevived(reader, out target, out full, out by);
-        Assert(target == 2 && !full && by == 1, $"llegó {target} {full} {by}");
+        ReviveFrame.ReadRevived(reader, out target, out full, out by, out var bench);
+        Assert(target == 2 && !full && by == 1 && bench, $"llegó {target} {full} {by} {bench}");
+
+        // El mensaje de una versión anterior no dice si fue un banco
+        writer = NewReviveWriter(buffer);
+        writer.WriteUShort(6);
+        writer.WriteBool(true);
+        writer.WriteUShort(1);
+        ReviveFrame.ReadRevived(NewReviveReader(buffer, writer.Length), out target, out full, out by, out bench);
+        Assert(target == 6 && full && by == 1 && !bench, $"llegó {target} {full} {by} {bench}");
 
         writer = NewReviveWriter(buffer);
         ReviveFrame.WriteScene(writer, "Dock_03");

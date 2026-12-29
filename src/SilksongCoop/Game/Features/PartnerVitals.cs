@@ -23,6 +23,9 @@ internal sealed class PartnerVitals {
     public const byte FlagBusy = 4;
     public const byte FlagAtBench = 8;
 
+    /// <summary>Caída y escondida en la sala de un compañero, viéndolo: su cuerpo está en otra (ver <see cref="Revive"/>).</summary>
+    public const byte FlagAway = 16;
+
     public sealed class Entry {
         public int Health;
         public int MaxHealth;
@@ -37,6 +40,7 @@ internal sealed class PartnerVitals {
         public bool Dead => (Flags & FlagDead) != 0;
         public bool Busy => (Flags & FlagBusy) != 0;
         public bool AtBench => (Flags & FlagAtBench) != 0;
+        public bool Away => (Flags & FlagAway) != 0;
 
         public bool SameAs(Entry other) => Health == other.Health && MaxHealth == other.MaxHealth && Blue == other.Blue &&
                                            Silk == other.Silk && SilkMax == other.SilkMax && Rosaries == other.Rosaries &&
@@ -153,6 +157,11 @@ internal sealed class PartnerVitals {
             flags |= FlagDead;
             entry.Health = 0;
             entry.Blue = 0;
+            if (Revive.LocalAway) {
+                // Quien vaya a levantarla tiene que ir a donde está su cuerpo
+                flags |= FlagAway;
+                entry.Zone = Revive.BodyZone;
+            }
         }
 
         if (hero == null || gm == null || CoopRunner.CurrentScene().Length == 0 || gm.GameState == GameState.CUTSCENE) {

@@ -154,6 +154,11 @@ internal abstract class GameStyledMenu : MonoBehaviour {
             pageObject.AddComponent<MenuPageFit>();
         }
 
+        if (_pages.ContainsKey(page)) {
+            // La anterior se quedaría siempre a la vista, debajo de las demás
+            Log.Error($"Página de menú repetida: {page}");
+        }
+
         _pages[page] = pageObject;
         return pageObject;
     }

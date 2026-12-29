@@ -1,6 +1,7 @@
 using GlobalEnums;
 using SilksongCoop.Session;
 using SilksongCoop.UI;
+using SilksongCoop.Util;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +13,7 @@ namespace SilksongCoop.Game.Features;
 /// Se crea al necesitarlo; cada frame solo se mueve y se enciende o apaga, y cada texto se rehace solo al cambiar.
 /// </summary>
 internal sealed partial class Revive {
-    private const int MaxBodies = 3;
+    private const int MaxBodies = Settings.MaxPlayersLimit - 1;
 
     /// <summary>
     /// Altura respecto al cuerpo caído a la que se escribe el texto: debajo, en el suelo. Encima están su nombre (1,6), sus
@@ -26,6 +27,7 @@ internal sealed partial class Revive {
     private const int KindReviving = 3;
     private const int KindDown = 4;
     private const int KindRevivedBy = 5;
+    private const int KindWatching = 6;
 
     /// <summary>Un texto y lo último con lo que se escribió (para rehacerlo solo si cambia).</summary>
     private sealed class Label {
@@ -115,7 +117,8 @@ internal sealed partial class Revive {
         var topKind = KindNone;
         ushort topBy = 0;
         if (LocalDowned) {
-            topKind = KindDown;
+            topKind = _away && _spectating != 0 ? KindWatching : KindDown;
+            topBy = topKind == KindWatching ? _spectating : (ushort) 0;
             foreach (var pair in _revivers) {
                 if (pair.Key == _session.LocalId && now - pair.Value.At < RevivingFresh) {
                     topKind = KindRevivedBy;
@@ -204,6 +207,8 @@ internal sealed partial class Revive {
             KindReviving => Lang.F("{1} está levantando a {0}", "{1} is reviving {0}", nameA, nameB),
             KindDown => Lang.T("Caída. Un compañero puede levantarte usando Enlazar a tu lado",
                 "You're down. A partner can revive you by binding next to you"),
+            KindWatching => Lang.F("Caída. Viendo a {0}; tu cuerpo sigue donde caíste",
+                "You're down. Watching {0}; your body is still where you fell", nameA),
             KindRevivedBy => Lang.F("{0} te está levantando", "{0} is reviving you", nameA),
             _ => string.Empty
         };

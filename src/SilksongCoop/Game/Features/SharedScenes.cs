@@ -1313,6 +1313,12 @@ internal sealed class SharedScenes {
         }
 
         var missing = Missing(start, origin, partnerWoke);
+        if (missing.Count > 0 && DownedWaitSeconds <= 0f && missing.All(IsDowned)) {
+            // El anfitrión eligió no esperar a los caídos
+            Log.Info($"Escenas juntos: {start.Label} no espera a los caídos ({string.Join(", ", missing.Select(NameOf))})");
+            missing.Clear();
+        }
+
         if (missing.Count > 0 && start.Known is { NoHold: true }) {
             _started++;
             Log.Info($"Escenas juntos: {start.Label} empieza en {_scene} sin esperar a {string.Join(", ", missing.Select(NameOf))} " +
@@ -1586,7 +1592,7 @@ internal sealed class SharedScenes {
     /// Lo que se espera cuando los que faltan están todos caídos. Un caído no puede venir y, si quedó donde nadie llega, la
     /// pelea no empezaba nunca. Es tiempo para apartarse e ir a levantarlo.
     /// </summary>
-    private const float DownedWaitSeconds = 10f;
+    private static float DownedWaitSeconds => HostSettings.WaitDownedSeconds;
 
     private static bool IsDowned(SessionPlayer player) => player.IsLocal ? Revive.LocalDowned : CoopRunner.Instance?.Revive.IsDowned(player.Id) == true;
 
