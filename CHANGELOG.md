@@ -17,6 +17,9 @@ Not released yet.
   after 10 seconds and a notice shows the countdown. That leaves time to step away and revive them. Reported on Discord.
 - **Fixed: players already in the arena didn't always see who the fight was waiting for.** The notice now shows on both screens.
 - **Fixed: with four players, the buttons in *Partners* disappeared.** The page now adjusts so everything fits. Reported on Discord.
+- **Fixed: leaving while downed or during a fight could cost you rosaries.** The character wasn't saved in that time, so closing the
+  game lost everything earned since the last save. Now it's saved when you fall, while you're down and during fights, and also when
+  you close the game without going through the menu. Reported on Discord.
 - **New: downed players can watch partners in other rooms.** If nobody is standing in your room, the camera goes to a partner
   who is, and follows them from room to room. Your body stays where you fell: when someone reaches it, you go back to it.
   Suggested on Discord.

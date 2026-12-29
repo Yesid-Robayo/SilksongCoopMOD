@@ -18,6 +18,9 @@ Sin publicar todavía.
 - **Arreglado: quien ya estaba en la arena no siempre veía a quién se esperaba.** Ahora el aviso sale en las dos pantallas.
 - **Arreglado: con cuatro jugadores desaparecían los botones de *Compañeros*.** Ahora la página se ajusta para que quepa todo.
   Reportado en Discord.
+- **Arreglado: irse estando caído o en una pelea podía costarte rosarios.** En ese rato el personaje no se guardaba, y al cerrar el
+  juego se perdía lo ganado desde el último guardado. Ahora se guarda al caer, mientras sigues caído y durante las peleas, y también
+  si cierras el juego sin pasar por el menú. Reportado en Discord.
 - **Nuevo: los caídos pueden ver a los compañeros de otras salas.** Si no queda nadie en pie en tu sala, la cámara va con un
   compañero que siga en pie y lo acompaña de sala en sala. Tu cuerpo se queda donde caíste: cuando alguien llega a él, vuelves.
   Sugerido en Discord.

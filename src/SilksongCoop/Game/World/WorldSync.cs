@@ -255,6 +255,35 @@ internal sealed class WorldSync {
         }
     }
 
+    /// <summary>El invitado acaba de caer: su personaje se guarda ya, por si se va sin esperar a que lo levanten.</summary>
+    public void SaveCharacterSoon() {
+        if (_session is { IsHost: false }) {
+            _saveSoon = true;
+        }
+    }
+
+    /// <summary>
+    /// El invitado cierra el juego sin pasar por el menú: ya no da tiempo a que el host reciba nada, así que su personaje
+    /// queda en la copia local (<see cref="GuestPending"/>) y se recupera al volver a entrar. Llamar antes de cerrar la sesión.
+    /// </summary>
+    public void KeepCharacterOnQuit() {
+        var gm = GameManager.instance;
+        var hero = HeroController.instance;
+        if (_leaving || _session == null || _session.IsHost || CoopSaves.ActiveWorld == null || CoopSaves.IsHostWorld ||
+            !CoopSaves.WorldEntered || gm == null || gm.playerData == null || hero == null || hero.cState.dead ||
+            gm.GameState is not (GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED) || gm.IsMemoryScene()) {
+            return;
+        }
+
+        try {
+            CoopSaves.PrepareGuestSave(gm);
+            GuestPending.Store(CharacterData.Extract(gm.playerData));
+            Log.Info("Cierre del juego: el personaje queda en la copia local hasta volver a entrar");
+        } catch (Exception e) {
+            Log.Error("Cierre del juego: no se pudo dejar la copia local del personaje", e);
+        }
+    }
+
     /// <summary>El host va a cerrar: se envía el personaje tal como está ahora.</summary>
     private void OnSaveNow(SessionPlayer from, PacketReader reader) {
         var gm = GameManager.instance;
@@ -1012,13 +1041,16 @@ internal sealed class WorldSync {
     /// Un momento tranquilo para guardar: jugando, sin cambiar de sala, con control y vivo. En Silksong, además, nunca
     /// dentro de una memoria (su estado se guarda aparte y el mundo quedaría a medias), con la escena en curso ni a mitad
     /// de una arena o de un jefe (se guarda en cuanto acaba la pelea).
+    /// <para>Caída cuenta como tranquilo aunque no tenga el mando, y el invitado guarda también en una pelea: solo manda su
+    /// personaje, no la sala. Antes, quien se iba estando caído o peleando perdía los rosarios de todo ese rato.</para>
     /// </summary>
-    private static bool IsQuietMoment() {
+    private bool IsQuietMoment() {
         var gm = GameManager.instance;
         var hero = HeroController.instance;
         return gm != null && hero != null && gm.GameState == GlobalEnums.GameState.PLAYING &&
-               !gm.IsInSceneTransition && hero.acceptingInput && !hero.controlReqlinquished && !hero.cState.dead &&
-               !gm.IsMemoryScene() && !InGameCutsceneInfo.IsInCutscene && !Enemies.EnemySync.FightInProgress;
+               !gm.IsInSceneTransition && (Features.Revive.LocalDowned || hero.acceptingInput && !hero.controlReqlinquished) &&
+               !hero.cState.dead && !gm.IsMemoryScene() && !InGameCutsceneInfo.IsInCutscene &&
+               (!_session.IsHost || !Enemies.EnemySync.FightInProgress);
     }
 
     /// <summary>
@@ -1032,7 +1064,7 @@ internal sealed class WorldSync {
         var hero = HeroController.instance;
         return gm != null && hero != null &&
                gm.GameState is GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED &&
-               !gm.IsInSceneTransition && !hero.controlReqlinquished && !hero.cState.dead && !gm.IsMemoryScene() &&
-               !InGameCutsceneInfo.IsInCutscene && !Enemies.EnemySync.FightInProgress;
+               !gm.IsInSceneTransition && (Features.Revive.LocalDowned || !hero.controlReqlinquished) && !hero.cState.dead &&
+               !gm.IsMemoryScene() && !InGameCutsceneInfo.IsInCutscene && !Enemies.EnemySync.FightInProgress;
     }
 }

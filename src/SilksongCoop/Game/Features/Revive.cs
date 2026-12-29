@@ -716,6 +716,7 @@ internal sealed partial class Revive {
         var writer = _session.Begin(Downed);
         ReviveFrame.WriteDowned(writer, scene, position.x, position.y);
         _session.End();
+        CoopRunner.Instance?.World.SaveCharacterSoon();
     }
 
     private static readonly FieldInfo HazardRespawnEvent = AccessTools.Field(typeof(HeroController), nameof(HeroController.OnHazardRespawn));

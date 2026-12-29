@@ -2094,6 +2094,7 @@ internal sealed class CoopRunner : MonoBehaviour {
         session.IsHost || player.Ping > 0 ? player.Ping : (int) (session.Rtt * 1000);
 
     private void OnApplicationQuit() {
+        World.KeepCharacterOnQuit();
         Leave();
         // Los guardados van al disco en segundo plano: el juego no se cierra hasta escribir lo pendiente
         if (!SafeFile.Flush(SafeFile.WaitMilliseconds)) {
