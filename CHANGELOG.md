@@ -4,6 +4,14 @@
 
 ## 0.79.0 (not released yet)
 
+- **Fixed: the Unravelled fight broke in co-op.** The boss could come out with enemies still alive, or never come out at all, so you had
+  to reload the room. Now everyone is always in the same part of the fight, even if they join late. Reported on Discord.
+- **Fixed: a boss could stand still forever.** It happened if it switched targets right as it appeared, for example when someone paused.
+  Seen with Unravelled, and it could happen to others like Lace or Widow. Reported on Discord.
+- **Fixed: an enemy could become invincible and still deal damage** when the player it was attacking left the room. Seen in the
+  Unravelled fight. Reported on Discord.
+- **Fixed: the room could stay dark during a fight** for anyone who joined late. The light is now the same for everyone. Reported on
+  Discord.
 - **The connection warning no longer covers needolin messages.** With a high ping, the yellow text stayed at the top center, right over them.
   Now it shows at the bottom left, and smaller. Reported on Discord.
 - **New: connection warnings can be hidden.** In *Pause › Multiplayer › Your Hornet › Connection warnings* each player chooses *All*,

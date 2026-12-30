@@ -132,6 +132,9 @@ internal sealed partial class EnemySync {
         /// </summary>
         public Enemy EntryContext;
 
+        /// <summary>Es el control de una pelea por oleadas (ver EnemySync.FightControl); nulo en los demás.</summary>
+        public LedControl Control;
+
         /// <summary>El jefe que guía: lo mueve el mismo PC que corre el director. Nulo en uno de la sala.</summary>
         public Enemy Lead;
 
@@ -637,6 +640,7 @@ internal sealed partial class EnemySync {
             }
         }
 
+        ScanFightControls();
         var guided = 0;
         foreach (var roomFsm in _roomFsms.Values) {
             if (roomFsm == null || HasDirector(roomFsm.gameObject)) {
@@ -867,7 +871,7 @@ internal sealed partial class EnemySync {
     /// </summary>
     private bool Choreographed(Enemy enemy) {
         foreach (var director in _directors) {
-            if (director.Lead != null && director.Go != null && (director.Lead == enemy || director.Lead == enemy.Leader)) {
+            if (director.Lead != null && director.Control == null && director.Go != null && (director.Lead == enemy || director.Lead == enemy.Leader)) {
                 return true;
             }
         }
@@ -879,10 +883,12 @@ internal sealed partial class EnemySync {
     private void UpdateDirectors() {
         _spawningDirector = null;
         SpawningStack.Clear();
+        UpdateFolders();
         if (_session == null || _directors.Count == 0) {
             return;
         }
 
+        UpdateLedControls();
         foreach (var director in _directors) {
             if (director.Go == null) {
                 continue;
@@ -1216,7 +1222,12 @@ internal sealed partial class EnemySync {
                         Log.Info($"{director.Go.name}/{fsm.FsmName}: de {fsm.ActiveStateName} a {received.FromState}, como en el otro PC");
                     }
 
+                    var skipped = director.Control != null && !HasStateBefore(fsm.Fsm, received.FromState, fsm.ActiveStateName);
                     fsm.SetState(received.FromState);
+                    if (skipped) {
+                        ApplySkippedDarkness(fsm.Fsm, received.FromState);
+                    }
+
                     _directorStatesApplied++;
                     if (director.GuideName != null && director.LastPoseFrame == Time.frameCount && director.LastPose != null) {
                         // El sitio llegó con estos estados y es el de después de ellos: lo que el estado movió aquí (el
@@ -1293,6 +1304,10 @@ internal sealed partial class EnemySync {
             return true;
         }
 
+        if (WaitsForOtherWave(fsm, name)) {
+            return true;
+        }
+
         foreach (var director in _directors) {
             if (!director.Following || director.Go == null || fsm.GameObject != director.Go || Leads(director)) {
                 continue;
@@ -1309,6 +1324,7 @@ internal sealed partial class EnemySync {
                 ForwardDirectorEvent(director, fsm, name);
             }
 
+            RelayToControl(director, fsm, name);
             return true;
         }
 

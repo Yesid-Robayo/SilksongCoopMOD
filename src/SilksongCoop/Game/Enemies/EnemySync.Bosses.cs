@@ -130,6 +130,10 @@ internal sealed partial class EnemySync {
     private const float StaleBossMoved = 2f;
 
     private bool ResumeStaleBoss(Enemy enemy) {
+        if (ResumeFromControl(enemy, out var resumed)) {
+            return resumed;
+        }
+
         var main = enemy.MainFsm;
         var calmStates = enemy.CalmStates;
         if (calmStates == null) {

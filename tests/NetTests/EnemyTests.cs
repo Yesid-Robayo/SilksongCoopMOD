@@ -311,6 +311,20 @@ public static partial class Program {
                handoverRead.EpochKnown && handoverRead.Epoch == 41 && handoverRead.VelocityX == -4f && handoverRead.Shown == EnemyFrame.RendererBit && handoverRead.States.Count == 2 &&
                handoverRead.States[0].Value == "Attack Antic" && handoverRead.States[1].Value == "",
             "el traspaso no llegó igual");
+        Assert(handoverRead.Invincible == 255, "un traspaso sin guardia no quedó como desconocida");
+
+        // La guardia del dueño, en los dos sentidos; y sin ella (una versión anterior), desconocida
+        handover.Invincible = EnemyFrame.Guard(true, 3);
+        writer = NewReviveWriter(buffer);
+        handover.Write(writer);
+        Assert(handoverRead.Read(NewReviveReader(buffer, writer.Length)) && EnemyFrame.GuardInvincible(handoverRead.Invincible) &&
+               EnemyFrame.GuardDirection(handoverRead.Invincible) == 3 && handoverRead.Clone().Invincible == handoverRead.Invincible,
+            "la guardia del traspaso no llegó igual");
+        Assert(handoverRead.Read(NewReviveReader(buffer, writer.Length - 1)) && handoverRead.Invincible == 255 &&
+               handoverRead.Shown == EnemyFrame.RendererBit, "un traspaso de una versión anterior no se leyó");
+        buffer[writer.Length - 1] = 0xE1;
+        Assert(handoverRead.Read(NewReviveReader(buffer, writer.Length)) && handoverRead.Invincible == 255,
+            "aceptó una guardia con una dirección imposible");
     }
 
     private static void EnemyRejectsBadData() {

@@ -98,8 +98,15 @@ internal sealed partial class EnemySync {
             NoteSpawnEvent(__instance, eventTarget, fsmEvent);
         }
 
-        if (sync == null || _applyingRoomEvent || _context != null || __instance == null || eventTarget == null ||
-            fsmEvent == null || IsLocalOnly(fsmEvent.Name ?? string.Empty)) {
+        if (sync == null || __instance == null || eventTarget == null || fsmEvent == null ||
+            IsLocalOnly(fsmEvent.Name ?? string.Empty)) {
+            return;
+        }
+
+        // El control de una pelea que corre solo este PC: sus órdenes son las únicas, también las que manda al recibir un
+        // aviso de otro PC o de un enemigo
+        var leadsControl = sync._directors.Count > 0 && sync.LeadsControl(__instance);
+        if (!leadsControl && (_applyingRoomEvent || _context != null)) {
             return;
         }
 
@@ -107,7 +114,7 @@ internal sealed partial class EnemySync {
         // («MULTI HIT CONNECT») no pasa al dueño: allí el jefe responde atrapando y acuchillando a {Hero}, que es la Hornet
         // de ese PC, no la que recibió el golpe. Con Lace perdida, cada golpe a un jugador arrastraba y dejaba sin mando al
         // del otro PC. El golpe ya hiere a la Hornet de aquí por su cuenta (su FSM de heridas la suelta sola)
-        if (!sync._roomFsmIds.ContainsKey(__instance) || sync._bossControls.Contains(__instance)) {
+        if (!sync._roomFsmIds.ContainsKey(__instance) || !leadsControl && sync._bossControls.Contains(__instance)) {
             return;
         }
 

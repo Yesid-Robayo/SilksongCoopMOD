@@ -4,6 +4,14 @@
 
 ## 0.79.0 (sin publicar todavía)
 
+- **Arreglado: la pelea con los Desentrañados se rompía en cooperativo.** El jefe podía salir con enemigos todavía vivos, o no salir nunca
+  y obligar a recargar la sala. Ahora todos van siempre por la misma parte de la pelea, también quien entra tarde. Reportado en Discord.
+- **Arreglado: un jefe podía quedarse quieto para siempre.** Pasaba si cambiaba de objetivo justo al aparecer, por ejemplo cuando alguien
+  abría la pausa. Visto con los Desentrañados, y podía pasarles a otros como Lace o la Viuda. Reportado en Discord.
+- **Arreglado: un enemigo podía quedarse invencible y seguir haciendo daño** cuando salía de la sala el jugador al que atacaba. Visto en
+  la pelea con los Desentrañados. Reportado en Discord.
+- **Arreglado: la sala podía quedarse a oscuras en una pelea** para quien entraba tarde. La luz ahora es la misma para todos. Reportado
+  en Discord.
 - **El aviso de conexión ya no tapa los mensajes del needolin.** Con un ping alto, el texto amarillo se quedaba arriba en el centro, justo encima.
   Ahora sale abajo a la izquierda y más pequeño. Reportado en Discord.
 - **Nuevo: se pueden ocultar los avisos de conexión.** En *Pausa › Multijugador › Tu Hornet › Avisos de conexión* cada jugador elige:

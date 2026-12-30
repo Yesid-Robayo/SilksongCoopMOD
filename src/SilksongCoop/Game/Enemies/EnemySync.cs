@@ -629,6 +629,7 @@ internal sealed partial class EnemySync {
         _shared = null;
         _pendingSharedStart = null;
         _directors.Clear();
+        ClearFightControl();
         _directorChoices.Clear();
         _directorChoiceNames.Clear();
         _directorValues.Clear();
@@ -1528,9 +1529,16 @@ internal sealed partial class EnemySync {
             }
 
             ContinueSpineVolley(enemy);
+            ResumeFolderMember(enemy);
         } else {
+            ParkFolderMember(enemy, handover);
             ApplyEnabledMasks(enemy, handover);
             ResumeSilkUse(enemy);
+            // (con la sala aún cargando en el otro PC, sus FSM no habían empezado y su guardia no dice nada)
+            if (handover.Invincible != 255 && enemy.Health != null && handover.States.Exists(s => s.Value.Length > 0)) {
+                enemy.Health.IsInvincible = EnemyFrame.GuardInvincible(handover.Invincible);
+                enemy.Health.InvincibleFromDirection = EnemyFrame.GuardDirection(handover.Invincible);
+            }
         }
 
         enemy.PausedPosition = null;
@@ -2586,6 +2594,10 @@ internal sealed partial class EnemySync {
             handover.Layer = (byte) enemy.Root.layer;
             handover.Shown = (byte) ((enemy.Renderer != null && enemy.Renderer.enabled ? EnemyFrame.RendererBit : 0) |
                                      (enemy.Collider != null && enemy.Collider.enabled ? EnemyFrame.ColliderBit : 0));
+            if (enemy.Health != null) {
+                handover.Invincible = EnemyFrame.Guard(enemy.Health.IsInvincible, enemy.Health.InvincibleFromDirection);
+            }
+
             if (enemy.Body != null) {
                 handover.Constraints = (byte) enemy.Body.constraints;
                 handover.Simulated = (byte) (enemy.Body.simulated ? 1 : 0);

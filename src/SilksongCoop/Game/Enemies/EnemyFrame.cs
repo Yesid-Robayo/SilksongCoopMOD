@@ -766,13 +766,20 @@ internal static class EnemyFrame {
         /// </summary>
         public byte Shown = 255;
 
+        /// <summary>
+        /// Si no se le podía herir en el PC que lo movía y desde dónde, como <see cref="Guard"/> (255 = no se sabe). La
+        /// marioneta lo sabe por su último estado: un cascarón de Ward_02 que cambiaba de PC justo al acabar de salir del
+        /// suelo se quedaba con el de antes, y seguía pegando sin que nadie pudiera herirlo.
+        /// </summary>
+        public byte Invincible = 255;
+
         /// <summary>Una copia para guardarla (el que se lee se reutiliza en cada mensaje).</summary>
         public Handover Clone() {
             var copy = new Handover {
                 SceneHash = SceneHash, Id = Id, To = To, EpochKnown = EpochKnown, Epoch = Epoch, VelocityX = VelocityX,
                 VelocityY = VelocityY, BodyType = BodyType, GravityScale = GravityScale, RootCount = RootCount,
                 RootMask = RootMask, FsmCount = FsmCount, FsmMask = FsmMask, PositionX = PositionX, PositionY = PositionY,
-                Constraints = Constraints, Simulated = Simulated, Layer = Layer, Shown = Shown
+                Constraints = Constraints, Simulated = Simulated, Layer = Layer, Shown = Shown, Invincible = Invincible
             };
             copy.States.AddRange(States);
             return copy;
@@ -805,6 +812,7 @@ internal static class EnemyFrame {
             writer.WriteByte(Simulated);
             writer.WriteByte(Layer);
             writer.WriteByte(Shown);
+            writer.WriteByte(Invincible);
         }
 
         public bool Read(PacketReader reader) {
@@ -876,6 +884,12 @@ internal static class EnemyFrame {
             Shown = reader.Remaining > 0 ? reader.ReadByte() : (byte) 255;
             if ((Shown & ~(RendererBit | ColliderBit)) != 0) {
                 Shown = 255;
+            }
+
+            // Solo la guardia y su dirección: los otros bits de Guard aquí no van
+            Invincible = reader.Remaining > 0 ? reader.ReadByte() : (byte) 255;
+            if ((Invincible & 0x0E) != 0 || Invincible >> 4 > 13) {
+                Invincible = 255;
             }
 
             return true;

@@ -57,6 +57,7 @@ internal sealed partial class EnemySync {
         InstallPart(InstallStatus, harmony, "efectos de estado");
         InstallPart(InstallBattles, harmony, "arenas");
         InstallPart(InstallRoomEvents, harmony, "eventos de sala");
+        InstallPart(InstallFightDarkness, harmony, "oscuridad de la pelea");
         InstallPart(InstallSharedFinals, harmony, "finales compartidos");
         InstallPart(InstallDirectors, harmony, "directores de jefe");
         InstallPart(InstallDifficulty, harmony, "vida extra");

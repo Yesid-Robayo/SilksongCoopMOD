@@ -1401,7 +1401,7 @@ internal sealed partial class EnemySync {
             }
 
             // Solo desde el mismo estado: si ya pasó (lo hizo aquí también) o va por otro lado, no se mueve
-            if (fsm.ActiveStateName != _readRoomEvent.FromState || !Moves(fsm.Fsm, name) || FromCaughtObject(fsm.Fsm, name)) {
+            if (fsm.ActiveStateName != _readRoomEvent.FromState && !IsRelayed(fsm.Fsm, name) || !Moves(fsm.Fsm, name) || FromCaughtObject(fsm.Fsm, name)) {
                 return;
             }
 

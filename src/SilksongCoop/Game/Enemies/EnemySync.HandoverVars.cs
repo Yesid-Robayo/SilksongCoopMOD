@@ -15,6 +15,11 @@ namespace SilksongCoop.Game.Enemies;
 /// seguía en la fase de antes (en uno la 3, en el otro la 2), sin las corrientes ni el suelo de la última fase.
 /// Van por índice (el juego de cada PC tiene las mismas FSM) en un mensaje aparte, antes del traspaso, a toda la
 /// sala: todas las marionetas quedan con las del dueño, y el que lo toma las vuelve a poner al encender sus FSM.
+/// <para>
+/// Detrás van las de texto. Muchos jefes apuntan en una el ataque que sigue («Next Event» = CHARGE) y lo lanzan al acabar de
+/// aparecer: si cambiaban de PC en medio, el nuevo dueño la tenía vacía y el jefe se quedaba quieto para siempre (el
+/// Conductor de Ward_02; igual Lace, la Viuda, la Primera Pecadora o el Rey de Coral).
+/// </para>
 /// </summary>
 internal sealed partial class EnemySync {
     /// <summary>Variables de las FSM del enemigo que cambia de dueño.</summary>
@@ -31,6 +36,36 @@ internal sealed partial class EnemySync {
         public readonly List<KeyValuePair<byte, int>> Ints = new();
         public readonly List<KeyValuePair<byte, bool>> Bools = new();
         public readonly List<KeyValuePair<byte, float>> Floats = new();
+        public readonly List<KeyValuePair<byte, string>> Texts = new();
+    }
+
+    /// <summary>Sitio que se guarda en el mensaje para las de texto, como mucho.</summary>
+    private const int HandoverTextBudget = 220;
+
+    /// <summary>Las variables de texto de cada FSM del enemigo que caben, con el orden de la FSM en el mensaje.</summary>
+    private static List<(byte Fsm, byte Index, string Value)> HandoverTexts(Enemy enemy, out int bytes) {
+        var texts = new List<(byte, byte, string)>();
+        bytes = 1;
+        byte order = 0;
+        foreach (var fsm in HandoverVarsFsms(enemy)) {
+            var variables = fsm.FsmVariables?.StringVariables;
+            for (var i = 0; variables != null && i < variables.Length && i < 256; i++) {
+                var value = variables[i].Value ?? string.Empty;
+                var size = Encoding.UTF8.GetByteCount(value);
+                if (size > EnemyFrame.MaxNameBytes || bytes + size + 4 > HandoverTextBudget || texts.Count == 255) {
+                    continue;
+                }
+
+                texts.Add((order, (byte) i, value));
+                bytes += size + 4;
+            }
+
+            if (++order == EnemyFrame.MaxHandoverFsms) {
+                break;
+            }
+        }
+
+        return texts;
     }
 
     /// <summary>Las últimas variables recibidas de cada enemigo (por su Id), con la hora.</summary>
@@ -48,7 +83,11 @@ internal sealed partial class EnemySync {
         writer.WriteByte(0);
         byte written = 0;
         var start = writer.Length;
+        var texts = HandoverTexts(enemy, out var textBytes);
+        var orders = new List<byte>();
+        byte order = 0;
         foreach (var fsm in HandoverVarsFsms(enemy)) {
+            var fsmOrder = order++;
             var variables = fsm.FsmVariables;
             if (variables == null) {
                 continue;
@@ -56,7 +95,7 @@ internal sealed partial class EnemySync {
 
             var key = EnemyFrame.Handover.ClipName(HandoverKey(fsm));
             var used = writer.Length - start;
-            var left = HandoverVarsBudget - used - (Encoding.UTF8.GetByteCount(key) + 1) - 3;
+            var left = HandoverVarsBudget - Math.Max(0, textBytes - 60) - used - (Encoding.UTF8.GetByteCount(key) + 1) - 3;
             if (left < 5) {
                 break;
             }
@@ -91,6 +130,7 @@ internal sealed partial class EnemySync {
             }
 
             written++;
+            orders.Add(fsmOrder);
             if (written == EnemyFrame.MaxHandoverFsms) {
                 break;
             }
@@ -100,6 +140,15 @@ internal sealed partial class EnemySync {
         writer.Seek(countAt);
         writer.WriteByte(written);
         writer.Seek(end);
+        // Al final, para que una versión sin ellas lea lo demás igual
+        texts.RemoveAll(t => !orders.Contains(t.Fsm));
+        writer.WriteByte((byte) texts.Count);
+        foreach (var (fsmOrder, index, value) in texts) {
+            writer.WriteByte((byte) orders.IndexOf(fsmOrder));
+            writer.WriteByte(index);
+            writer.WriteString(value);
+        }
+
         var bytes = writer.Length;
         _session.End();
         if (!quiet) {
@@ -153,6 +202,16 @@ internal sealed partial class EnemySync {
             list.Add(snapshot);
         }
 
+        var texts = reader.Remaining > 0 ? reader.ReadByte() : 0;
+        for (var i = 0; i < texts; i++) {
+            var fsm = reader.ReadByte();
+            var index = reader.ReadByte();
+            var value = reader.ReadString(EnemyFrame.MaxNameBytes);
+            if (fsm < list.Count) {
+                list[fsm].Texts.Add(new KeyValuePair<byte, string>(index, value));
+            }
+        }
+
         if (!InMyScene(from, sceneHash) || !_enemies.TryGetValue(id, out var enemy)) {
             return;
         }
@@ -201,6 +260,14 @@ internal sealed partial class EnemySync {
                 foreach (var pair in snapshot.Ints) {
                     if (pair.Key < ints.Length && ints[pair.Key].Value != pair.Value) {
                         ints[pair.Key].Value = pair.Value;
+                        changed++;
+                    }
+                }
+
+                var texts = variables.StringVariables;
+                foreach (var pair in snapshot.Texts) {
+                    if (pair.Key < texts.Length && (texts[pair.Key].Value ?? string.Empty) != pair.Value) {
+                        texts[pair.Key].Value = pair.Value;
                         changed++;
                     }
                 }

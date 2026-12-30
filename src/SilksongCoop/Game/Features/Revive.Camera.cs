@@ -60,6 +60,11 @@ internal sealed partial class Revive {
     private static readonly List<DarknessRegion> DarknessFound = new();
 
     private static int DarknessAt(Vector2 point) {
+        // En plena pelea manda la que puso el jefe o su sala (los Desentrañados empiezan casi a oscuras y van aclarando)
+        if (Enemies.EnemySync.FightDarkness >= 0) {
+            return Enemies.EnemySync.FightDarkness;
+        }
+
         var gm = GameManager.instance;
         var level = gm != null && gm.sm != null ? gm.sm.darknessLevel : 0;
         var bestPriority = int.MinValue;
