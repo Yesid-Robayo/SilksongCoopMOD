@@ -1877,6 +1877,13 @@ internal sealed partial class EnemySync {
             return false;
         }
 
+        // Al salir de la sala tampoco tiene mando: solo sigue agarrada la que ya lo estaba (la Mosca de Losa cambia de sala con
+        // ella). Sin esto, todo enemigo cercano a la salida contaba como agarrándola
+        if (!enemy.Holding && (hero.cState.transitioning ||
+                               hero.transitionState != GlobalEnums.HeroTransitionState.WAITING_TO_TRANSITION)) {
+            return false;
+        }
+
         return Vector2.Distance(hero.transform.position, enemy.Transform.position) < HoldRange;
     }
 
@@ -2494,7 +2501,7 @@ internal sealed partial class EnemySync {
                 TakeControl(enemy, null, "traspaso ya recibido");
             } else if (previousHere) {
                 enemy.TakeDeadline = Time.unscaledTime + HandoverWait;
-            } else if (enemy.Holding) {
+            } else if (enemy.Holding && RestartsAfterHold(enemy)) {
                 // Se fue con el enemigo agarrándolo (la Mosca de Losa se lo llevó a la jaula): en su PC la sala se
                 // descargó; aquí el enemigo vuelve a como estaba al entrar, no a mitad del agarre
                 TakeControl(enemy, null, "el que lo movía se fue agarrado");
@@ -2507,10 +2514,44 @@ internal sealed partial class EnemySync {
         }
     }
 
-    /// <summary>El enemigo como al entrar en la sala: vida, partes, FSM en su estado inicial y su animación de siempre.</summary>
+    private static readonly string[] GrabWords = { "Grab", "Captur", "Swallow", "Carry" };
+
+    /// <summary>
+    /// Un jefe en plena pelea no: ya sigue desde su estado de calma, y en el inicial se quedaría esperando a que empiece. La
+    /// Mosca de Losa sí, que mientras captura tiene más vida que al principio.
+    /// </summary>
+    private static bool RestartsAfterHold(Enemy enemy) =>
+        (enemy.CalmStates == null || enemy.InitialHp > 0 && enemy.Health.hp > enemy.InitialHp) && CanGrab(enemy);
+
+    /// <summary>
+    /// Si es de los que agarran a Hornet (por los estados de sus FSM). Estar sin mando cerca de un enemigo no basta: también
+    /// pasa en una puerta, un rugido o tocando, y reiniciar por eso a un jefe lo dejaba invisible y con toda la vida.
+    /// </summary>
+    private static bool CanGrab(Enemy enemy) {
+        if (enemy.Root == null) {
+            return false;
+        }
+
+        foreach (var fsm in enemy.Root.GetComponentsInChildren<PlayMakerFSM>(true)) {
+            foreach (var state in fsm.FsmStates) {
+                foreach (var word in GrabWords) {
+                    if (state.Name.IndexOf(word, StringComparison.Ordinal) >= 0) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// El enemigo como al entrar en la sala: partes, FSM en su estado inicial y su animación de siempre. La vida, la que le
+    /// quedaba (la Mosca de Losa se la sube mientras captura: como mucho, la del principio).
+    /// </summary>
     private void ResetAfterHold(Enemy enemy) {
         try {
-            if (enemy.InitialHp > 0) {
+            if (enemy.InitialHp > 0 && enemy.Health.hp > enemy.InitialHp) {
                 enemy.Health.hp = enemy.InitialHp;
                 enemy.KnownHp = enemy.InitialHp;
             }

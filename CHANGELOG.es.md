@@ -10,6 +10,8 @@
   abría la pausa. Visto con los Desentrañados, y podía pasarles a otros como Lace o la Viuda. Reportado en Discord.
 - **Arreglado: un enemigo podía quedarse invencible y seguir haciendo daño** cuando salía de la sala el jugador al que atacaba. Visto en
   la pelea con los Desentrañados. Reportado en Discord.
+- **Arreglado: un enemigo o un jefe podía recuperar toda la vida, y el jefe quedarse invisible,** cuando salía de la sala un jugador que
+  estaba cerca de él. Al jefe se le podía pegar sin verlo. Visto con los Desentrañados. Reportado en Discord.
 - **Arreglado: la sala podía quedarse a oscuras en una pelea** para quien entraba tarde. La luz ahora es la misma para todos. Reportado
   en Discord.
 - **El aviso de conexión ya no tapa los mensajes del needolin.** Con un ping alto, el texto amarillo se quedaba arriba en el centro, justo encima.

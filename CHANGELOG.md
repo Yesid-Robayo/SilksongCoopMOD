@@ -10,6 +10,8 @@
   Seen with Unravelled, and it could happen to others like Lace or Widow. Reported on Discord.
 - **Fixed: an enemy could become invincible and still deal damage** when the player it was attacking left the room. Seen in the
   Unravelled fight. Reported on Discord.
+- **Fixed: an enemy or boss could get all its health back, and the boss could turn invisible,** when a player close to it left the room.
+  You could still hit the boss without seeing it. Seen with Unravelled. Reported on Discord.
 - **Fixed: the room could stay dark during a fight** for anyone who joined late. The light is now the same for everyone. Reported on
   Discord.
 - **The connection warning no longer covers needolin messages.** With a high ping, the yellow text stayed at the top center, right over them.
