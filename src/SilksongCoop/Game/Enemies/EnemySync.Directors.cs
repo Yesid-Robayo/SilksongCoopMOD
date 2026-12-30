@@ -1225,7 +1225,7 @@ internal sealed partial class EnemySync {
                     var skipped = director.Control != null && !HasStateBefore(fsm.Fsm, received.FromState, fsm.ActiveStateName);
                     fsm.SetState(received.FromState);
                     if (skipped) {
-                        ApplySkippedDarkness(fsm.Fsm, received.FromState);
+                        ApplySkippedStates(fsm.Fsm, received.FromState);
                     }
 
                     _directorStatesApplied++;

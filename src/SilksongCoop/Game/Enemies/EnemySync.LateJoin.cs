@@ -384,7 +384,7 @@ internal sealed partial class EnemySync {
             HideSkipped(fsm.Fsm, previous, state);
             fsm.SetState(state);
             MarkFightMoved(fsm.Fsm);
-            ApplySkippedDarkness(fsm.Fsm, state);
+            ApplySkippedStates(fsm.Fsm, state);
             Log.Info($"Entra tarde: {fsm.name}/{fsm.FsmName} pasa de {previous} a {state}, como en el PC de {from.Id}");
             return true;
         } catch (Exception e) {

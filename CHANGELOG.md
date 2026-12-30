@@ -14,6 +14,7 @@
   You could still hit the boss without seeing it. Seen with Unravelled. Reported on Discord.
 - **Fixed: the room could stay dark during a fight** for anyone who joined late. The light is now the same for everyone. Reported on
   Discord.
+- In that fight, whoever joined late still saw the spears the boss had already taken.
 - **The connection warning no longer covers needolin messages.** With a high ping, the yellow text stayed at the top center, right over them.
   Now it shows at the bottom left, and smaller. Reported on Discord.
 - **New: connection warnings can be hidden.** In *Pause › Multiplayer › Your Hornet › Connection warnings* each player chooses *All*,

@@ -60,6 +60,11 @@ internal sealed partial class EnemySync {
         public string[] Answered;
 
         public string Continue;
+
+        /// <summary>Lo de la sala que la pelea se lleva a la mitad, y en qué estados ya no está.</summary>
+        public string Taken;
+
+        public string[] TakenIn;
     }
 
     private static readonly LedControl[] LedControls = {
@@ -79,7 +84,11 @@ internal sealed partial class EnemySync {
             },
             BossWaits = new[] { "Notify Scene", "Notify Scene 2" },
             Answered = new[] { "Boss Phase 2", "Boss Phase 3" },
-            Continue = "CONTINUE"
+            Continue = "CONTINUE",
+            Taken = "Suck Spears",
+            TakenIn = new[] { "Pos Suck Spears Pause", "Boss Phase 2", "Auto Spear Pause", "Slammer, Slasher", "Enemy Phase",
+                "Remaining Count 3", "Add Slammer", "Enemy Phase 2", "Remaining Count 4", "Enemy Phase End Pause", "Boss Phase 3",
+                "Death Steam", "Death Explode", "Silk Heart", "Battle End", "Open Gate" }
         }
     };
 
@@ -500,8 +509,24 @@ internal sealed partial class EnemySync {
         return from != null && Array.Exists(from.Transitions, t => t.ToState == state);
     }
 
-    /// <summary>Al saltar un control a mitad de la pelea: la oscuridad que tendría de haber pasado por los estados saltados.</summary>
-    private void ApplySkippedDarkness(Fsm fsm, string state) {
+    /// <summary>
+    /// Al saltar un control a mitad de la pelea: la oscuridad que tendría de haber pasado por los estados saltados, y sin lo que
+    /// la pelea ya se llevó (las lanzas de la sala que absorbe el jefe se quedaban delante a quien entraba después).
+    /// </summary>
+    private void ApplySkippedStates(Fsm fsm, string state) {
+        foreach (var control in LedControls) {
+            if (control.Taken == null || fsm.GameObject == null || fsm.GameObject.name != control.Object ||
+                fsm.Name != control.Fsm || Array.IndexOf(control.TakenIn, state) < 0) {
+                continue;
+            }
+
+            var taken = fsm.GameObject.transform.Find(control.Taken);
+            if (taken != null && taken.gameObject.activeSelf) {
+                taken.gameObject.SetActive(false);
+                Log.Info($"Entra tarde: sin {control.Taken}, que en {state} ya no está");
+            }
+        }
+
         if (!_bossControls.Contains(fsm) || DarknessBefore(fsm, state) is not { } level) {
             return;
         }

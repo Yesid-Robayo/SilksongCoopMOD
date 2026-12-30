@@ -14,6 +14,7 @@
   estaba cerca de él. Al jefe se le podía pegar sin verlo. Visto con los Desentrañados. Reportado en Discord.
 - **Arreglado: la sala podía quedarse a oscuras en una pelea** para quien entraba tarde. La luz ahora es la misma para todos. Reportado
   en Discord.
+- En esa pelea, a quien entraba tarde le quedaban delante las lanzas que el jefe ya se había llevado.
 - **El aviso de conexión ya no tapa los mensajes del needolin.** Con un ping alto, el texto amarillo se quedaba arriba en el centro, justo encima.
   Ahora sale abajo a la izquierda y más pequeño. Reportado en Discord.
 - **Nuevo: se pueden ocultar los avisos de conexión.** En *Pausa › Multijugador › Tu Hornet › Avisos de conexión* cada jugador elige:
