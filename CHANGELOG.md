@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.79.0 (not released yet)
+## 0.79.0
 
 - **Fixed: the Unravelled fight broke in co-op.** The boss could come out with enemies still alive, or never come out at all, so you had
   to reload the room. Now everyone is always in the same part of the fight, even if they join late. Reported on Discord.

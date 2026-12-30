@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.79.0 (sin publicar todavía)
+## 0.79.0
 
 - **Arreglado: la pelea con los Desentrañados se rompía en cooperativo.** El jefe podía salir con enemigos todavía vivos, o no salir nunca
   y obligar a recargar la sala. Ahora todos van siempre por la misma parte de la pelea, también quien entra tarde. Reportado en Discord.
