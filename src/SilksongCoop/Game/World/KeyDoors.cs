@@ -309,6 +309,27 @@ internal sealed class KeyDoors {
         return true;
     }
 
+    /// <summary>Anfitrión: las cerraduras que otro grupo abrió por su lado quedan apuntadas como abiertas (al juntar dos ramas).</summary>
+    public void MergeOpened(IEnumerable<string> locks) {
+        if (!EnsureLedger()) {
+            return;
+        }
+
+        var opened = (JObject) (_ledger["opened"] ??= new JObject());
+        var added = 0;
+        foreach (var id in locks) {
+            if (!opened.ContainsKey(id) && opened.Count < MaxOpenedLocks) {
+                opened[id] = true;
+                added++;
+            }
+        }
+
+        if (added > 0) {
+            SaveLedger();
+            Log.Info($"Cerraduras: {added} más abiertas por el otro grupo");
+        }
+    }
+
     /// <summary>La misma cerradura en esta sala se abre como en el otro PC, sin diálogo ni gasto.</summary>
     private void Replay(string path, string who) {
         ItemReceptacle receptacle = null;

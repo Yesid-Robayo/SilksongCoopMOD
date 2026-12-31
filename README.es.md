@@ -55,6 +55,8 @@ los mismos enemigos y jefes. Hasta 4 jugadores, u 8 como opción experimental, s
 
 - **Mundos coop**: hasta 4 mundos propios, guardados en el PC del host y aparte de tus partidas normales. Se crean de
   cero o a partir de una de tus partidas, también en modo Acero.
+- **Copia del mundo para los invitados**: cada invitado guarda una copia del mundo, de hace unos dos minutos como mucho, y puede
+  hostearla si el host no está. Lo que juega cada grupo por su lado se junta al reencontrarse. No en mundos de Acero.
 - **Conexión**: por **Steam** (invitar amigos, sin abrir puertos; el host elige si pueden entrar sus amigos o solo los
   invitados) o por **IP** (red local o internet) con un código de partida. Todo va cifrado y directo entre los PCs, sin
   servidores propios. *Partidas recientes* guarda las últimas para volver con un clic. Si a un invitado se le corta la
@@ -313,6 +315,7 @@ al momento sin poder cambiarlos.
 | Volver al último banco (un botón en la pausa te lleva allí sin morir; no en peleas ni en memorias) | Sí · No | No |
 | Regalar rosarios · Ir con un compañero · Ponerse al nivel del host | Sí · No | Sí |
 | La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
+| Copia del mundo para los invitados | Sí · No | Sí |
 
 La vida de los jefes y de los enemigos es la vida extra con un compañero: el segundo y el tercero suman lo mismo otra vez, y cada uno de los siguientes, la mitad.
 Con *Vida extra igual para toda la partida* (por defecto) cuentan todos los jugadores, estén donde estén; si la apagas,

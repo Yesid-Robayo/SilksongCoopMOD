@@ -105,6 +105,15 @@ internal sealed class SharedUniqueItems {
     /// quien lo hace y no hay que devolverlos.
     /// </summary>
     private void OnLoaded() {
+        if (_session != null && UniqueBoolField != null) {
+            // Armar la lista cuesta ~7 ms: aquí, con la pantalla a negro, y no jugando con el primer dato que llega de otro
+            try {
+                ItemsByBool();
+            } catch (Exception e) {
+                Log.Warn($"Objetos únicos: al preparar la lista: {e.GetType().Name}: {e.Message}");
+            }
+        }
+
         var playerData = PlayerData.instance;
         if (_session == null || playerData == null || UniqueBoolField == null || AddAmount == null ||
             playerData.GetBool(RitualDoneField)) {

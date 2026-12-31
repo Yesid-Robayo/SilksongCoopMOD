@@ -344,9 +344,6 @@
  "That isn't the game's code": "ゲームのコードではありません",
  "The game is full": "ゲームが満員です",
  "The host rejected the connection": "ホストが接続を拒否しました",
- "Spinner Boss": "スピナーボス",
- "*": "*",
- "Dancer A": "ダンサー A",
  "Original (red)": "オリジナル（赤）",
  "Orange": "オレンジ",
  "Yellow": "黄",
@@ -607,5 +604,11 @@
  "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "協力：共有。1人が必要な物をすべて集めて渡せば全員が完了です。",
  "Co-op: shared. Everyone's progress counts.": "協力：共有。全員の進み具合が合算されます。",
  "10 s": "10 s",
- "30 s": "30 s"
+ "30 s": "30 s",
+ "A copy of this world is saved on your PC: if {0} is not around, you can host it yourself": "このワールドのコピーがあなたのPCに保存されます：{0}がいないときは、自分でホストできます",
+ "There is no room for a copy of this world: there are already {0}. Delete one if you want to be able to host it.": "このワールドのコピーを保存する空きがありません：すでに{0}個あります。ホストできるようにするには1つ削除してください。",
+ "{0} brought what they played in this world without you: it is merged now": "{0}があなたのいない間にこのワールドで進めた分を持ってきました：統合されました",
+ "  ·  before merging another copy": "  ·  別のコピーを統合する前",
+ "  -  copy from {0}": "  -  {0}からのコピー",
+ "World copy for guests": "ゲスト用のワールドのコピー"
 }

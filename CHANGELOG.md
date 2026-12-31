@@ -4,6 +4,15 @@
 
 ## 0.80.0 (not released yet)
 
+- **New: every guest keeps a copy of the world.** If the host isn't around, you can host it yourself from *Host a game*, with your own
+  character. When you play together again, what each group did on their own is merged: bosses, levers, tasks and their rewards. The
+  host can turn it off with *World copy for guests*. Steel Soul worlds aren't copied. Suggested on Discord.
+- **Fixed: leaving to the menu while sitting at a bench could save an empty character.** An overdue autosave could run after the game had
+  already cleared its data. Now nothing is saved once you start leaving.
+- **Fixed: the host could lose a task's reward** if a partner turned it in while the host was at a bench and the host then quit. Now they
+  get it the next time they open the world.
+- **Fixed: some shared counters could be one or more ahead for a player who had just joined.**
+- Fixed a small stutter the first time a partner made progress in the world.
 - **Fixed: anyone who died in lava could be stuck there, exploding nonstop,** covering everyone's screen and with no way to revive them.
   It happened when there was no solid ground to go back to, or when the lava was rising. Now they are left next to a partner or at the
   room's entrance, and lava no longer burns someone who is already down. Reported on Discord.

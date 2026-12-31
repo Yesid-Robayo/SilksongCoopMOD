@@ -348,9 +348,6 @@
   "The host kicked you from the game": "房主將你踢出了遊戲",
   "The host rejected the connection": "房主拒絕了連線",
   "The game was closed": "遊戲已關閉",
-  "Spinner Boss": "Spinner Boss",
-  "*": "*",
-  "Dancer A": "Dancer A",
   "Original (red)": "原色（紅）",
   "Orange": "橙色",
   "Yellow": "黃色",
@@ -607,5 +604,11 @@
   "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "連線：共享。一名玩家集齊所需物品並交付，全員即完成。",
   "Co-op: shared. Everyone's progress counts.": "連線：共享。所有人的進度都算數。",
   "10 s": "10 s",
-  "30 s": "30 s"
+  "30 s": "30 s",
+ "A copy of this world is saved on your PC: if {0} is not around, you can host it yourself": "這個世界的副本會儲存在你的電腦上：{0}不在時，你可以自己開房",
+ "There is no room for a copy of this world: there are already {0}. Delete one if you want to be able to host it.": "沒有空間儲存這個世界的副本：已經有{0}個了。如果想自己開房，請刪除一個。",
+ "{0} brought what they played in this world without you: it is merged now": "{0}帶來了你不在時在這個世界裡的進度：現在已合併",
+ "  ·  before merging another copy": "  ·  合併另一個副本之前",
+ "  -  copy from {0}": "  -  來自{0}的副本",
+ "World copy for guests": "給訪客的世界副本"
 }

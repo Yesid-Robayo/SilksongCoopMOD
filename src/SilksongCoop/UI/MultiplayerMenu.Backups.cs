@@ -139,6 +139,7 @@ internal sealed partial class MultiplayerMenu {
         return label + backup.Kind switch {
             BackupKind.Rescue => Lang.T("  ·  rescate", "  ·  rescue"),
             BackupKind.BeforeRestore => Lang.T("  ·  antes de restaurar", "  ·  before restoring"),
+            BackupKind.BeforeMerge => Lang.T("  ·  antes de juntar otra copia", "  ·  before merging another copy"),
             _ => string.Empty
         };
     }

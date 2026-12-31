@@ -240,7 +240,7 @@ internal static class CoopSaves {
             var playerData = gm.playerData;
             PreparePlayerData(gm, playerData);
 
-            WorldStore.Save(world, new SaveGameData(playerData, gm.sceneData));
+            WorldStore.Save(world, new SaveGameData(playerData, gm.sceneData), QuestRewardSync.PendingQuestNames());
             Log.Info($"Mundo coop guardado: {world.Name} ({watch.ElapsedMilliseconds} ms en el juego; el disco, en segundo plano)");
             Saved?.Invoke(world);
             Complete(callback, true);

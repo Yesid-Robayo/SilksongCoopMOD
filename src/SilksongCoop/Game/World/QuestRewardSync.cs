@@ -367,6 +367,25 @@ internal sealed class QuestRewardSync {
         Log.Info($"Al jugador {target.Id} le faltan las recompensas de {sent} misión(es) terminadas sin él: {string.Join(", ", System.Linq.Enumerable.Take(names, MaxPending))}");
     }
 
+    /// <summary>
+    /// Las recompensas de misiones que otro grupo terminó sin este jugador (al hostear una copia del mundo, o al juntarle lo que
+    /// otro jugó por su lado): se dan aquí como las de un compañero, al tener el mando.
+    /// </summary>
+    public static void GiveMissed(List<string> names) {
+        var sync = _active;
+        if (sync == null || names == null || names.Count == 0) {
+            return;
+        }
+
+        foreach (var name in names) {
+            if (sync._pending.Count < MaxPending && sync._pending.TrueForAll(p => p.Name != name)) {
+                sync._pending.Add(new PendingReward { Name = name });
+            }
+        }
+
+        Log.Info($"Recompensas de {names.Count} misión(es) terminadas sin ti: {string.Join(", ", names)}");
+    }
+
     private void OnMessage(SessionPlayer from, PacketReader reader) {
         var name = reader.ReadString(MaxNameBytes);
         if (from == null || from.IsLocal || string.IsNullOrEmpty(name) || _pending.Count >= MaxPending) {
@@ -393,7 +412,7 @@ internal sealed class QuestRewardSync {
         // Solo jugando en el mundo: al volver a entrar, el aviso llega con el juego aún en el menú, y el Hornet y la partida
         // del menú (los de la sesión anterior) se tiraban al cargar el mundo
         if (hero == null || gm == null || gm.IsInSceneTransition || CoopSaves.ActiveWorld == null ||
-            gm.GameState != GlobalEnums.GameState.PLAYING) {
+            gm.GameState != GlobalEnums.GameState.PLAYING || CoopRunner.Instance?.World.Leaving == true) {
             return;
         }
 

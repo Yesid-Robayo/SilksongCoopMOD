@@ -348,9 +348,6 @@
   "The host kicked you from the game": "호스트가 당신을 게임에서 추방했습니다",
   "The host rejected the connection": "호스트가 연결을 거부했습니다",
   "The game was closed": "게임이 닫혔습니다",
-  "Spinner Boss": "Spinner Boss",
-  "*": "*",
-  "Dancer A": "Dancer A",
   "Original (red)": "원본 (빨강)",
   "Orange": "주황",
   "Yellow": "노랑",
@@ -607,5 +604,11 @@
   "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "협동: 공유. 한 명이 필요한 것을 모두 모아 전달하면 모두 완료됩니다.",
   "Co-op: shared. Everyone's progress counts.": "협동: 공유. 모두의 진행이 합산됩니다.",
   "10 s": "10 s",
-  "30 s": "30 s"
+  "30 s": "30 s",
+ "A copy of this world is saved on your PC: if {0} is not around, you can host it yourself": "이 월드의 사본이 내 PC에 저장됩니다: {0} 님이 없을 때 직접 호스트할 수 있습니다",
+ "There is no room for a copy of this world: there are already {0}. Delete one if you want to be able to host it.": "이 월드의 사본을 저장할 자리가 없습니다: 이미 {0}개가 있습니다. 호스트할 수 있게 하려면 하나를 삭제하세요.",
+ "{0} brought what they played in this world without you: it is merged now": "{0} 님이 당신 없이 이 월드에서 진행한 내용을 가져왔습니다: 이제 합쳐졌습니다",
+ "  ·  before merging another copy": "  ·  다른 사본을 합치기 전",
+ "  -  copy from {0}": "  -  {0}의 사본",
+ "World copy for guests": "게스트용 월드 사본"
 }

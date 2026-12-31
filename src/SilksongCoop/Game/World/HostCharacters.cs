@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SilksongCoop.Util;
@@ -31,16 +32,26 @@ internal static class HostCharacters {
 
     /// <summary>
     /// Deja en la partida el personaje de quien abre el mundo. Devuelve la partida que se debe cargar (la misma si no
-    /// hacía falta cambiar nada o si algo falla).
+    /// hacía falta cambiar nada o si algo falla; null si es la copia de otro PC y no se pudo poner el personaje de este).
     /// </summary>
     public static SaveGameData TakeOver(CoopWorldInfo world, SaveGameData data) {
         var myKey = Settings.Current.PlayerKey;
-        if (world == null || data == null || !CharacterKey.IsValid(myKey) || world.OwnerKey == myKey) {
+        if (world == null || data == null || !CharacterKey.IsValid(myKey)) {
             return data;
         }
 
+        Prepare(world);
+        var ownerHash = CharacterKey.IsValid(world.OwnerKey) || !WorldCopyPacket.IsHash(world.OwnerKeyHash) ? null : world.OwnerKeyHash;
+        if (world.OwnerKey == myKey) {
+            var owed = world.OwedRewards;
+            var opened = world.AdoptOwnCharacter ? Adopt(world, data, myKey) : data;
+            // Las que faltaban por darle al salir la última vez
+            QuestRewardSync.GiveMissed(owed);
+            return opened;
+        }
+
         var mine = WorldStore.LoadCharacter(world.Id, myKey);
-        if (string.IsNullOrEmpty(world.OwnerKey) && mine == null) {
+        if (string.IsNullOrEmpty(world.OwnerKey) && ownerHash == null && mine == null) {
             // Mundo de antes o creado aquí: quien lo abre sin personaje propio en él es su dueño
             world.OwnerKey = myKey;
             WorldStore.UpdateInfo(world);
@@ -49,40 +60,104 @@ internal static class HostCharacters {
 
         try {
             var result = ReplaceHost(world, data, mine, out var previous);
-            if (previous == null) {
-                return data;
-            }
-
-            if (result?.playerData == null) {
-                Log.Warn("Cambio de anfitrión: la partida con tu personaje no se pudo leer; se abre como estaba");
-                return data;
+            if (previous == null || result?.playerData == null) {
+                Log.Warn("Cambio de anfitrión: la partida con tu personaje no se pudo armar" +
+                         (ownerHash == null ? "; se abre como estaba" : "; no se abre"));
+                return ownerHash == null ? data : null;
             }
 
             if (CharacterKey.IsValid(world.OwnerKey)) {
+                // Las que se le debían al anterior las recibe cuando entre
+                CharacterData.ForgetQuests(previous, world.OwedRewards);
                 WorldStore.SaveCharacter(world.Id, world.OwnerKey, previous);
+            } else if (ownerHash != null) {
+                WorldStore.SaveCharacter(world.Id, WorldStore.CharacterNameOf(world.Id, ownerHash), previous, world.OwnerName);
             } else {
                 WorldStore.SaveExtra(world.Id, PreviousHostExtra, previous);
             }
 
             Log.Info($"Cambio de anfitrión en {world.Name}: el personaje de quien lo hospedaba se guardó aparte y se carga " +
                      $"el tuyo ({(mine != null ? "guardado" : "nuevo")})");
+            // Las misiones que el grupo terminó sin este jugador le dan sus recompensas, como a quien entra de invitado
+            QuestRewardSync.GiveMissed(CharacterData.MissedQuests(mine, result.playerData));
+            if (ownerHash != null) {
+                // La copia que llegó sustituyó a la de este PC, pero lo que se le debía sigue siendo suyo
+                QuestRewardSync.GiveMissed(world.OwedRewards);
+            }
+
             world.OwnerKey = myKey;
+            world.OwnerKeyHash = world.OwnerName = world.CopyFrom = string.Empty;
+            world.AdoptOwnCharacter = false;
             // La ficha por el mismo hilo de escritura que el personaje apartado: así no queda en el disco antes que él
             WorldStore.UpdateInfoLater(world);
             // Y la partida con tu personaje, en ese orden (el anterior apartado, la ficha, la partida) por el hilo de escritura,
             // que respeta el orden. Si no, un cierre antes del primer guardado dejaba en el disco la partida con el personaje
             // del anfitrión anterior y una ficha que dice que el dueño eres tú. No se espera: el hilo del juego sigue
             try {
-                WorldStore.Save(world, result);
+                WorldStore.Save(world, result, QuestRewardSync.PendingQuestNames());
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) {
                 Log.Warn($"Cambio de anfitrión en {world.Name}: no se pudo encolar la partida con tu personaje: {e.Message}");
             }
 
             return result;
         } catch (Exception e) {
-            Log.Error($"Cambio de anfitrión fallido en {world.Name}; se abre como estaba: {e.Message}");
-            return data;
+            Log.Error($"Cambio de anfitrión fallido en {world.Name}: {e.Message}");
+            return ownerHash == null ? data : null;
         }
+    }
+
+    /// <summary>
+    /// Antes de abrir un mundo: su identificador (los de antes no lo tienen) y, si llegó como copia, la partida de la que va a
+    /// salir la rama de este PC.
+    /// </summary>
+    private static void Prepare(CoopWorldInfo world) {
+        try {
+            WorldStore.KeepBase(world);
+            if (!WorldCopyPacket.IsHash(world.Uid)) {
+                world.Uid = CharacterKey.New();
+                WorldStore.UpdateInfo(world);
+            }
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            Log.Warn($"Mundo {world.Name}: no se pudo preparar para las copias: {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// El mundo ya es de este PC, pero jugó con su personaje en casa de otro: si el que trajo tiene más jugado que el de la
+    /// partida, entra en ella. El de antes queda en la copia de seguridad que se hace al abrir.
+    /// </summary>
+    private static SaveGameData Adopt(CoopWorldInfo world, SaveGameData data, string myKey) {
+        var result = data;
+        var saved = WorldStore.LoadCharacter(world.Id, myKey);
+        if (saved != null && WorldMerge.PlayTime(saved) > data.playerData.playTime) {
+            try {
+                result = ReplaceHost(world, data, saved, out var previous);
+                if (previous == null || result?.playerData == null) {
+                    Log.Warn($"Mundo {world.Name}: el personaje que trajiste no se pudo poner; se abre con el de la partida");
+                    return data;
+                }
+            } catch (Exception e) {
+                Log.Error($"Mundo {world.Name}: el personaje que trajiste no se pudo poner; se abre con el de la partida: {e.Message}");
+                return data;
+            }
+
+            QuestRewardSync.GiveMissed(CharacterData.MissedQuests(saved, result.playerData));
+            Log.Info($"Mundo {world.Name}: se carga tu personaje de la última vez que jugaste en casa de otro " +
+                     $"({WorldMerge.PlayTime(saved):0} s jugados frente a {data.playerData.playTime:0} s)");
+        }
+
+        world.AdoptOwnCharacter = false;
+        try {
+            if (result != data) {
+                WorldStore.Save(world, result, world.OwedRewards.Union(QuestRewardSync.PendingQuestNames()).ToList());
+            } else {
+                WorldStore.UpdateInfoLater(world);
+            }
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) {
+            Log.Warn($"Mundo {world.Name}: no se pudo encolar la partida con tu personaje: {e.Message}");
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -153,12 +228,14 @@ internal static class HostCharacters {
     /// </summary>
     public static RestoreResult TakeStored(CoopWorldInfo world, SavedCharacter stored) {
         var myKey = Settings.Current.PlayerKey;
-        if (world == null || stored == null || !CharacterKey.IsValid(myKey) || (stored.Extra == null && !CharacterKey.IsValid(stored.Key))) {
+        if (world == null || stored == null || !CharacterKey.IsValid(myKey) || (stored.Extra == null && !WorldStore.IsCharacterName(stored.Key))) {
             return RestoreResult.NotFound;
         }
 
         var label = stored.Extra ?? WorldStore.Short(stored.Key);
-        var hostKey = CharacterKey.IsValid(world.OwnerKey) ? world.OwnerKey : myKey;
+        var hostKey = CharacterKey.IsValid(world.OwnerKey) ? world.OwnerKey
+            : WorldCopyPacket.IsHash(world.OwnerKeyHash) ? WorldStore.CharacterNameOf(world.Id, world.OwnerKeyHash)
+            : myKey;
         try {
             var chosen = WorldStore.ReadStoredCharacter(world.Id, stored.Key, stored.Extra, out var newer);
             // Donde se guarda el de la partida: si ahí hay uno de una versión más nueva, no se pisa
@@ -189,9 +266,12 @@ internal static class HostCharacters {
             }
 
             var touched = new List<string> { WorldStore.CharacterRelative(hostKey), WorldStore.WorldRelative, WorldStore.InfoRelative };
-            var oldOwner = world.OwnerKey;
+            var (oldOwner, oldHash, oldName, oldCopy, oldAdopt, oldOwed) =
+                (world.OwnerKey, world.OwnerKeyHash, world.OwnerName, world.CopyFrom, world.AdoptOwnCharacter, world.OwedRewards);
             try {
-                WorldStore.SaveCharacter(world.Id, hostKey, previous);
+                WorldStore.KeepBase(world);
+                CharacterData.ForgetQuests(previous, world.OwedRewards);
+                WorldStore.SaveCharacter(world.Id, hostKey, previous, world.OwnerName);
                 if (stored.Extra != null) {
                     touched.Add(stored.Extra + ".json");
                     WorldStore.DeleteExtra(world.Id, stored.Extra);
@@ -201,11 +281,14 @@ internal static class HostCharacters {
                 }
 
                 world.OwnerKey = myKey;
+                world.OwnerKeyHash = world.OwnerName = world.CopyFrom = string.Empty;
+                world.AdoptOwnCharacter = false;
                 WorldStore.Save(world, result);
                 SafeFile.Flush(SafeFile.WaitMilliseconds);
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) {
                 Log.Error($"Falló a mitad el cambio al personaje {label} del mundo {world.Name}: {e.Message}");
-                world.OwnerKey = oldOwner;
+                (world.OwnerKey, world.OwnerKeyHash, world.OwnerName, world.CopyFrom, world.AdoptOwnCharacter, world.OwedRewards) =
+                    (oldOwner, oldHash, oldName, oldCopy, oldAdopt, oldOwed);
                 return WorldStore.RollbackChanges(world, undo, touched) ? RestoreResult.RolledBack : RestoreResult.RollbackFailed;
             }
 
@@ -224,7 +307,7 @@ internal static class HostCharacters {
     /// esperando. Antes se hace una copia «antes de restaurar» y, si falla a mitad, todo vuelve a como estaba.
     /// </summary>
     public static RestoreResult LeaveForNext(CoopWorldInfo world, SavedCharacter stored) {
-        if (world == null || stored == null || stored.Extra != null || !CharacterKey.IsValid(stored.Key)) {
+        if (world == null || stored == null || stored.Extra != null || !WorldStore.IsCharacterName(stored.Key)) {
             return RestoreResult.NotFound;
         }
 

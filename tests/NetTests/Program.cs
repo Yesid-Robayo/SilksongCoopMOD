@@ -58,6 +58,7 @@ public static partial class Program {
         RunNetHardeningTests();
         RunBackupRetentionTests();
         RunWorldTests();
+        RunWorldCopyTests();
         RunVisualTests();
         RunLogSummaryTests();
         RunGameBuildTests();

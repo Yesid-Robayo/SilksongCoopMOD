@@ -428,7 +428,12 @@ internal sealed class CoopRunner : MonoBehaviour {
             if (Session != null) {
                 Leave();
             }
+
+            // Lo que mandó el anfitrión mientras se jugaba pasa a la lista de mundos
+            WorldCopies.Absorb();
         };
+        // Lo que quedó en la bandeja si el juego se cerró sin pasar por el título
+        WorldCopies.Absorb();
         // Quien entra al mundo del anfitrión va solo a su escena y a su punto cuando pueda jugar
         World.GuestEntering += () => Travel.QueueArrival();
         World.WorldRejected += reason => {
@@ -520,6 +525,8 @@ internal sealed class CoopRunner : MonoBehaviour {
             yield return World.CollectGuests(CollectTimeout);
         }
 
+        // Lo de antes pudo durar: la salida de verdad empieza aquí
+        World.MarkLeaving();
         yield return next;
     }
 

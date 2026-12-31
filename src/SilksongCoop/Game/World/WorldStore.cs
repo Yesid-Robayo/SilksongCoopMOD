@@ -80,6 +80,63 @@ public sealed class CoopWorldInfo {
     public int FormatVersion { get; set; }
 
     /// <summary>
+    /// Identificador del mundo (32 hexadecimales al azar): el mismo en las copias que se guardan los invitados
+    /// (<see cref="WorldCopyPacket"/>), para juntarlas al reencontrarse. Vacío en los mundos de antes hasta que se abren.
+    /// </summary>
+    public string Uid { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Qué guardados contiene: resumen de la clave de quien lo hosteó → cuántas veces lo guardó (<see cref="WorldClock"/>).
+    /// Nunca se cambia por dentro: cada guardado pone uno nuevo, y así otro hilo puede leerlo.
+    /// </summary>
+    public Dictionary<string, long> Clock { get; set; }
+
+    /// <summary>
+    /// El <see cref="Clock"/> con que llegó la última copia de otro PC: si es el de ahora, este PC aún no la jugó por su
+    /// lado; si no, su rama salió de ahí (<see cref="WorldStore.ReadBase"/>). Null si nunca llegó una.
+    /// </summary>
+    public Dictionary<string, long> BaseClock { get; set; }
+
+    /// <summary>
+    /// Guardados de otra rama ya juntada en la partida en marcha: pasan a <see cref="Clock"/> con el siguiente guardado, no
+    /// antes, porque el archivo aún no los tiene.
+    /// </summary>
+    [JsonIgnore]
+    public Dictionary<string, long> MergedClock { get; set; }
+
+    /// <summary>
+    /// En una copia que llegó de otro PC, el resumen de la clave de quien tiene su personaje dentro de la partida (su clave no
+    /// viaja; <see cref="OwnerKey"/> queda vacía), hasta que este PC la hostea.
+    /// </summary>
+    public string OwnerKeyHash { get; set; } = string.Empty;
+
+    /// <summary>Nombre de quien tiene su personaje dentro de la partida de una copia.</summary>
+    public string OwnerName { get; set; } = string.Empty;
+
+    /// <summary>Nombre del anfitrión del que llegó esta copia; vacío si el mundo es de este PC o ya lo hosteó.</summary>
+    public string CopyFrom { get; set; } = string.Empty;
+
+    /// <summary>
+    /// En <c>players/</c> hay un personaje de este PC guardado al jugar en casa de otro: si tiene más jugado que el de la
+    /// partida, entra en ella al abrirla (<see cref="HostCharacters.TakeOver"/>).
+    /// </summary>
+    public bool AdoptOwnCharacter { get; set; }
+
+    /// <summary>
+    /// Misiones terminadas por otros cuya recompensa el anfitrión aún no recibió al guardar (la recibe al tener el mando: si
+    /// salía sentado en el banco, se perdía). Se le dan al volver a abrir el mundo.
+    /// </summary>
+    public List<string> OwedRewards { get; set; } = new();
+
+    /// <summary>Una copia de la ficha para leerla desde otro hilo.</summary>
+    internal CoopWorldInfo Snapshot() {
+        var copy = (CoopWorldInfo) MemberwiseClone();
+        copy.HostOptions = HostOptions == null ? new Dictionary<string, int>() : new Dictionary<string, int>(HostOptions);
+        copy.GuestTags = new Dictionary<string, string>();
+        return copy;
+    }
+
+    /// <summary>
     /// El mundo (su ficha o su partida) lo guardó una versión más nueva del mod: no se abre ni se escribe, para no
     /// estropearlo. Se calcula al leerlo.
     /// </summary>
@@ -131,7 +188,10 @@ public enum BackupKind {
     Rescue,
 
     /// <summary>El estado justo antes de restaurar otra copia, para poder deshacerlo.</summary>
-    BeforeRestore
+    BeforeRestore,
+
+    /// <summary>El estado antes de juntarle lo que otro jugó por su lado, o de cambiarlo por la copia de otro PC.</summary>
+    BeforeMerge
 }
 
 /// <summary>Una copia de seguridad de un mundo, para la lista del menú.</summary>
@@ -183,7 +243,7 @@ internal sealed class SavedCharacter {
 /// (la partida completa, en el mismo formato que la del juego) y <c>players/&lt;clave&gt;.json</c> (el personaje de cada
 /// invitado). Cada guardado deja el anterior como <c>.bak</c>.
 /// </summary>
-internal static class WorldStore {
+internal static partial class WorldStore {
     /// <summary>Máximo de mundos coop (como las ranuras del juego).</summary>
     public const int MaxWorlds = 4;
 
@@ -221,7 +281,10 @@ internal static class WorldStore {
         "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"
     };
 
-    public static string Root => Path.Combine(Application.persistentDataPath, "SilksongCoop", "Worlds");
+    private static string _root;
+
+    /// <summary>Carpeta de los mundos. Se calcula una vez: también se usa desde otros hilos.</summary>
+    public static string Root => _root ??= Path.Combine(Application.persistentDataPath, "SilksongCoop", "Worlds");
 
     /// <summary>Mundos cuyo problema ya se escribió en el registro: la lista se vuelve a leer cada vez que se abre el menú.</summary>
     private static readonly HashSet<string> Reported = new();
@@ -618,12 +681,14 @@ internal static class WorldStore {
     private static string Suffix(BackupKind kind) => kind switch {
         BackupKind.Rescue => "_rescue",
         BackupKind.BeforeRestore => "_before-restore",
+        BackupKind.BeforeMerge => "_before-merge",
         _ => string.Empty
     };
 
     private static BackupKind KindOf(string name) =>
         name.Contains("_rescue") ? BackupKind.Rescue
         : name.Contains("_before-restore") ? BackupKind.BeforeRestore
+        : name.Contains("_before-merge") ? BackupKind.BeforeMerge
         : BackupKind.Session;
 
     /// <summary>Borra las copias que ya no hacen falta (ver <see cref="BackupRetention"/>).</summary>
@@ -708,7 +773,7 @@ internal static class WorldStore {
 
         foreach (var file in Directory.GetFiles(players, "*.json").OrderBy(f => f, StringComparer.Ordinal)) {
             var key = Path.GetFileNameWithoutExtension(file);
-            if (!CharacterKey.IsValid(key)) {
+            if (!IsCharacterName(key)) {
                 continue;
             }
 
@@ -780,7 +845,8 @@ internal static class WorldStore {
 
             var undoFolder = undo == null ? null : FolderOf(info.Id, undo);
             var written = new List<string>();
-            var before = (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew, info.WorldTag, info.GuestTags);
+            var before = (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew, info.WorldTag, info.GuestTags,
+                info.OwnerKeyHash, info.OwnerName, info.Clock, info.AdoptOwnCharacter, info.OwedRewards);
             try {
                 foreach (var file in Directory.GetFiles(source, "*.json")) {
                     var fileName = Path.GetFileName(file);
@@ -811,15 +877,32 @@ internal static class WorldStore {
                         var path = Path.Combine(target, Path.GetFileName(file));
                         written.Add(path);
                         SafeFile.Write(path, File.ReadAllText(file));
+                        // El mismo jugador guardado de la otra forma (su clave o su resumen) es el de ahora: no puede ganarle
+                        foreach (var twin in TwinsOf(target, Path.GetFileNameWithoutExtension(file))) {
+                            written.Add(twin);
+                            DeleteWithCopies(twin);
+                        }
                     }
                 }
 
                 // El personaje de la partida de la copia era el de quien hospedaba entonces: el dueño vuelve con ella, y si hoy
                 // la abre otro, el cambio de anfitrión (HostCharacters) pone cada personaje en su sitio
-                var owner = ReadBackupInfo(source)?.OwnerKey;
-                if (CharacterKey.IsValid(owner)) {
-                    info.OwnerKey = owner;
+                var saved = ReadBackupInfo(source);
+                if (CharacterKey.IsValid(saved?.OwnerKey)) {
+                    info.OwnerKey = saved.OwnerKey;
+                    info.OwnerKeyHash = info.OwnerName = string.Empty;
+                } else if (WorldCopyPacket.IsHash(saved?.OwnerKeyHash)) {
+                    // De cuando aún era la copia de otro PC, sin abrir
+                    info.OwnerKey = string.Empty;
+                    info.OwnerKeyHash = saved.OwnerKeyHash;
+                    info.OwnerName = saved.OwnerName;
                 }
+
+                info.AdoptOwnCharacter = false;
+                info.OwedRewards = saved?.OwedRewards ?? new List<string>();
+                // Lo restaurado cuenta como un guardado nuevo que contiene todos los de antes: así las copias de los invitados
+                // son más viejas y no lo deshacen
+                info.Clock = WorldClock.Tick(info.Clock, OwnKeyHash());
 
                 var data = Load(info.Id);
                 if (data != null) {
@@ -834,7 +917,8 @@ internal static class WorldStore {
                 WriteInfo(info);
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
                 Log.Error($"Falló a mitad la restauración del mundo {info.Name} a la copia {backup}: {e.Message}");
-                (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew, info.WorldTag, info.GuestTags) = before;
+                (info.OwnerKey, info.PlayTime, info.Area, info.LastSaved, info.IsNew, info.WorldTag, info.GuestTags,
+                    info.OwnerKeyHash, info.OwnerName, info.Clock, info.AdoptOwnCharacter, info.OwedRewards) = before;
                 return Rollback(info.Name, dir, undoFolder, written) ? RestoreResult.RolledBack : RestoreResult.RollbackFailed;
             }
 
@@ -933,7 +1017,7 @@ internal static class WorldStore {
     public static RestoreResult RestoreCharacter(CoopWorldInfo info, string backup, string playerKey) {
         _restores++;
         var source = FolderOf(info.Id, backup);
-        if (source == null || !CharacterKey.IsValid(playerKey)) {
+        if (source == null || !IsCharacterName(playerKey)) {
             return RestoreResult.NotFound;
         }
 
@@ -1019,7 +1103,7 @@ internal static class WorldStore {
 
         foreach (var file in Directory.GetFiles(players, "*.json").OrderBy(f => f, StringComparer.Ordinal)) {
             var key = Path.GetFileNameWithoutExtension(file);
-            if (!CharacterKey.IsValid(key) || key == exceptKey) {
+            if (!IsCharacterName(key) || key == exceptKey) {
                 continue;
             }
 
@@ -1144,7 +1228,8 @@ internal static class WorldStore {
 
         Directory.CreateDirectory(Path.Combine(Root, id));
         var info = new CoopWorldInfo {
-            Id = id, Name = name, LastSaved = DateTime.UtcNow, IsNew = true, Mode = mode, OwnerKey = Settings.Current.PlayerKey
+            Id = id, Name = name, LastSaved = DateTime.UtcNow, IsNew = true, Mode = mode, OwnerKey = Settings.Current.PlayerKey,
+            Uid = CharacterKey.New()
         };
         WriteInfo(info);
         Log.Info($"Mundo coop creado: {name} ({mode})");
@@ -1190,7 +1275,8 @@ internal static class WorldStore {
     }
 
     /// <summary>Guarda la partida de un mundo (el guardado anterior queda como copia).</summary>
-    public static void Save(CoopWorldInfo info, SaveGameData data) {
+    /// <param name="owed">Misiones cuya recompensa aún no recibió quien tiene su personaje en la partida.</param>
+    public static void Save(CoopWorldInfo info, SaveGameData data, List<string> owed = null) {
         var dir = WorldDir(info.Id) ?? throw new InvalidOperationException("Id de mundo no válido");
         Directory.CreateDirectory(dir);
         data.playerData.UpdateDate();
@@ -1201,6 +1287,9 @@ internal static class WorldStore {
         info.Area = data.playerData.mapZone.ToString();
         info.LastSaved = DateTime.UtcNow;
         info.IsNew = false;
+        info.Clock = WorldClock.Tick(WorldClock.Union(info.Clock, info.MergedClock), OwnKeyHash());
+        info.MergedClock = null;
+        info.OwedRewards = owed ?? new List<string>();
         // Modo Acero: el juego guarda la muerte de verdad con permadeathMode = Dead antes de llevar a su pantalla final
         if (data.playerData.permadeathMode == PermadeathModes.Dead && !info.Lost) {
             info.Lost = true;
@@ -1233,6 +1322,11 @@ internal static class WorldStore {
         var path = CharacterPath(worldId, playerKey);
         if (path == null) {
             return null;
+        }
+
+        // En una copia que llegó de otro PC está guardado con el resumen de su clave
+        if (CharacterKey.IsValid(playerKey) && !SafeFile.Candidates(path).Any(File.Exists)) {
+            return ReadCharacterFile(worldId, WorldCopyPacket.HashedName(WorldCopyPacket.KeyHash(playerKey)), out newer);
         }
 
         // El anterior (.bak) si el último no está o no se puede leer: el juego pudo cerrarse justo al guardarlo
@@ -1300,6 +1394,7 @@ internal static class WorldStore {
         if (handOver) {
             // En segundo plano, también el texto: llega uno por invitado cada 30 s
             SafeFile.WriteLater(path, () => character.ToString(Formatting.None));
+            DropTwin();
             return true;
         }
 
@@ -1309,7 +1404,17 @@ internal static class WorldStore {
 
         // En segundo plano: llega uno por invitado cada 30 s y escribirlo en el hilo del juego era un tirón
         SafeFile.WriteLater(path, text);
+        DropTwin();
         return true;
+
+        // Ya guardado con su clave, el que tenía con el resumen (de una copia de otro PC) sobra
+        void DropTwin() {
+            if (!ours) {
+                foreach (var twin in TwinsOf(Path.GetDirectoryName(path), playerKey)) {
+                    SafeFile.DeleteLater(twin);
+                }
+            }
+        }
     }
 
     // Escrituras de personajes desde este proceso: con ellas se sabe si un archivo sigue siendo el último que se guardó aquí
@@ -1340,10 +1445,13 @@ internal static class WorldStore {
         return path == null || SafeFile.LastWriteFailed(path);
     }
 
-    /// <summary>La clave debe ser hexadecimal (<see cref="CharacterKey"/>): no puede salirse de la carpeta del mundo.</summary>
+    /// <summary>
+    /// La clave debe ser hexadecimal (<see cref="CharacterKey"/>), o <c>h-</c> y su resumen: no puede salirse de la carpeta
+    /// del mundo.
+    /// </summary>
     private static string CharacterPath(string worldId, string playerKey) {
         var dir = WorldDir(worldId);
-        return dir == null || !CharacterKey.IsValid(playerKey) ? null : Path.Combine(dir, "players", playerKey + ".json");
+        return dir == null || !IsCharacterName(playerKey) ? null : Path.Combine(dir, PlayersFolder, playerKey + ".json");
     }
 
     /// <summary>Un archivo de datos del coop dentro del mundo (p. ej. las llaves gastadas); null si no está o no se lee.</summary>

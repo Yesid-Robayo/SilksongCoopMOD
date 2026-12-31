@@ -767,6 +767,8 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
     /// <summary>Vuelve a dibujar la lista de mundos (al mostrar la página, y tras crear o borrar uno).</summary>
     private void RebuildWorldList() {
         Clear(_worldList);
+        // Lo que mandó el anfitrión de la última partida, si aún se está guardando
+        WorldCopies.Settle();
         var worlds = WorldStore.List();
         if (worlds.Count == 0) {
             AddText(_worldList, Lang.T("Aún no hay mundos: crea uno.", "No worlds yet: create one."), 34);
@@ -828,8 +830,13 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
             return text + Lang.T("  -  nuevo", "  -  new");
         }
 
-        return $"{text}  -  {PrettyZone(world.Area)}  -  {world.PlayTime / 3600f:0.0} h  -  " +
-               world.LastSaved.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var date = world.LastSaved.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (!string.IsNullOrEmpty(world.CopyFrom)) {
+            // Sin zona ni horas: con todo, el botón encogía la letra hasta no leerse
+            return text + Lang.F("  -  copia de {0}", "  -  copy from {0}", world.CopyFrom) + "  -  " + date;
+        }
+
+        return $"{text}  -  {PrettyZone(world.Area)}  -  {world.PlayTime / 3600f:0.0} h  -  {date}";
     }
 
     /// <summary>La zona con el nombre que le da el juego en su idioma.</summary>

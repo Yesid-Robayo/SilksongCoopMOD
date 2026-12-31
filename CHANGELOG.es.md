@@ -4,6 +4,15 @@
 
 ## 0.80.0 (sin publicar todavía)
 
+- **Nuevo: cada invitado guarda una copia del mundo.** Si el anfitrión no está, puedes hostearlo tú desde *Hostear una partida*, con tu
+  personaje. Al volver a jugar juntos se junta lo que hizo cada grupo por su lado: jefes, palancas, misiones y sus recompensas. El
+  anfitrión puede apagarlo con *Copia del mundo para los invitados*. Los mundos de Acero no se copian. Sugerido en Discord.
+- **Arreglado: salir al menú sentado en un banco podía guardar un personaje vacío.** Un guardado automático pendiente podía hacerse cuando
+  el juego ya había vaciado sus datos. Ahora no se guarda nada una vez que empiezas a salir.
+- **Arreglado: el anfitrión podía perder la recompensa de una misión** si la entregaba un compañero mientras él estaba en un banco y
+  después salía. Ahora la recibe la próxima vez que abre el mundo.
+- **Arreglado: algunos contadores compartidos podían quedar por encima en quien acababa de entrar.**
+- Arreglado un pequeño tirón la primera vez que un compañero avanzaba algo del mundo.
 - **Arreglado: quien moría en la lava podía quedarse dentro explotando sin parar,** tapando la pantalla a todos y sin que se le pudiera
   levantar. Pasaba si no había suelo firme al que volver o si la lava estaba subiendo. Ahora queda junto a un compañero o en la entrada
   de la sala, y la lava ya no quema a quien está caído. Reportado en Discord.

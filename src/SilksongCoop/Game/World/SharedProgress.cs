@@ -439,6 +439,7 @@ internal sealed partial class SharedProgress {
         _snapshotOwner = null;
         _pending.Clear();
         _pendingJson.Clear();
+        _countersFor.Clear();
         _rereadJson = -1;
         QuestVersions.Reset();
         if (_hooked == this) {
@@ -808,9 +809,36 @@ internal sealed partial class SharedProgress {
     }
 
     /// <summary>El host envía un cambio a todos los jugadores remotos menos al que lo originó.</summary>
+    /// <summary>
+    /// Host: jugadores a los que ya se les sacó la copia del mundo. Una suma de un contador solo les toca desde ahí: a quien
+    /// aún esperaba el mundo le llegaba la suma y luego el mundo que ya la tenía, y contaba doble. Lo demás se puede repetir.
+    /// </summary>
+    private readonly HashSet<ushort> _countersFor = new();
+
+    /// <summary>
+    /// El mundo se va a copiar para ese jugador: desde ahora le tocan las sumas. Devuelve los contadores de este momento, los
+    /// que debe llevar su copia (el texto se arma en otro hilo, un poco después).
+    /// </summary>
+    internal static Dictionary<string, int> StartCounters(ushort player, PlayerData playerData) {
+        var values = new Dictionary<string, int>(StringComparer.Ordinal);
+        // Lo que subió y aún no se envió sale antes, para los demás
+        FlushNow(spread: true);
+        _hooked?._countersFor.Add(player);
+        for (var i = 0; i < IntFields.Length; i++) {
+            if (Counters.Contains(IntFields[i].Name)) {
+                values[IntFields[i].Name] = IntGetters[i](playerData);
+            }
+        }
+
+        return values;
+    }
+
+    /// <summary>El jugador se fue o vuelve a pedir el mundo.</summary>
+    internal static void StopCounters(ushort player) => _hooked?._countersFor.Remove(player);
+
     private void Broadcast(in Change change, SessionPlayer except) {
         foreach (var player in _session.Players) {
-            if (player.IsLocal || player == except) {
+            if (player.IsLocal || player == except || change.Kind == Kind.IntAdd && !_countersFor.Contains(player.Id)) {
                 continue;
             }
 

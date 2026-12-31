@@ -123,6 +123,7 @@ public static class Coop {
             return false;
         }
 
+        WorldCopies.Settle();
         if (WorldStore.ReadInfo(worldId) == null) {
             return false;
         }
@@ -157,6 +158,7 @@ public static class Coop {
             return null;
         }
 
+        WorldCopies.Settle();
         var world = WorldStore.ReadInfo(worldId);
         if (world == null) {
             Log.Warn("Ese mundo no existe");
@@ -252,6 +254,16 @@ public static class Coop {
     public static string CatchingDescribe() => CoopRunner.Instance?.Catching.Describe() ?? "sin coop";
 
     public static string RoomRecheckDescribe() => CoopRunner.Instance?.Rooms.Describe() ?? "sin coop";
+
+    /// <summary>Diagnóstico: la copia del mundo sale ya a los invitados. Devuelve cómo está la fusión.</summary>
+    public static string WorldCopyNow(bool send) {
+        if (send) {
+            CoopRunner.Instance?.World.ForceCopyNow();
+        }
+
+        return $"última fusión: {World.WorldSync.LastMerge}; mundos: " + string.Join(", ", WorldStore.List().Select(w =>
+            $"{w.Name}[{(string.IsNullOrEmpty(w.CopyFrom) ? "propio" : "copia")} guardados={string.Join("+", (w.Clock ?? new()).Values)}]"));
+    }
 
     /// <summary>El JSON de un dato con clase del mundo (diagnóstico).</summary>
     public static string WorldJson(string field) => World.SharedProgress.JsonOf(field);

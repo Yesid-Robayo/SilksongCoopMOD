@@ -254,6 +254,13 @@ internal static class HostSettings {
     public static readonly HostOption SharedMapOption = new("sharedMap", "Mapa compartido", "Shared map", YesNoEs, YesNoEn, 0);
 
     /// <summary>
+    /// Si cada invitado guarda en su PC una copia del mundo, para hostearla cuando el anfitrión no está (ver
+    /// <see cref="World.WorldCopies"/>). Los de Acero no se copian nunca.
+    /// </summary>
+    public static readonly HostOption ShareWorldCopyOption = new("shareWorldCopy", "Copia del mundo para los invitados",
+        "World copy for guests", YesNoEs, YesNoEn, 0);
+
+    /// <summary>
     /// Todos los ajustes, en el orden en que viajan en el mensaje (por índice): uno nuevo va siempre al final. Uno que esté en
     /// <see cref="Groups"/> y no aquí no tiene valor (su índice es -1), y leerlo fallaba (el constructor lo avisa).
     /// </summary>
@@ -263,7 +270,7 @@ internal static class HostSettings {
         PartnersOnMapWithoutCompassOption, PartnerMarkersOption, PartnerInRoomOption, DamageTakenOption, ReviveSilkOption,
         ReviveTimeOption, TravelTogetherOption, ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowNoticesOption,
         ShowBossBarOption, ShowEnemyBarsOption, SharedMapOption, ShareItemsOption,
-        BenchReturnOption, SpectateRoomsOption, WaitDownedOption
+        BenchReturnOption, SpectateRoomsOption, WaitDownedOption, ShareWorldCopyOption
     };
 
     /// <summary>
@@ -300,7 +307,7 @@ internal static class HostSettings {
         },
         new() {
             Name = "partida", Title = "Partida", TitleEn = "Game",
-            Options = new[] { PauseStopsGame, AllowRosaryGifts, AllowMatchHostOption, GroupCaptureOption, ShareItemsOption }
+            Options = new[] { PauseStopsGame, AllowRosaryGifts, AllowMatchHostOption, GroupCaptureOption, ShareItemsOption, ShareWorldCopyOption }
         }
     };
 
@@ -373,6 +380,9 @@ internal static class HostSettings {
 
     /// <summary>Si cada uno puede volver a su último banco desde el panel.</summary>
     public static bool BenchReturn => Values[IndexOf(BenchReturnOption)] == 0;
+
+    /// <summary>Si los invitados reciben una copia del mundo.</summary>
+    public static bool ShareWorldCopy => Values[IndexOf(ShareWorldCopyOption)] == 0;
 
     public static bool ShareItems => Values[IndexOf(ShareItemsOption)] == 0;
 

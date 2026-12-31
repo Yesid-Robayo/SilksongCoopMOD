@@ -344,9 +344,6 @@
  "That isn't the game's code": "Это не код игры",
  "The game is full": "Игра заполнена",
  "The host rejected the connection": "Хост отклонил подключение",
- "Spinner Boss": "Босс-прядильщица",
- "*": "*",
- "Dancer A": "Танцовщица A",
  "Original (red)": "Исходный (красный)",
  "Orange": "Оранжевый",
  "Yellow": "Жёлтый",
@@ -607,5 +604,11 @@
  "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "Кооп: общее. Один игрок собирает всё нужное и сдаёт за всех.",
  "Co-op: shared. Everyone's progress counts.": "Кооп: общее. Прогресс каждого идёт в общий счёт.",
  "10 s": "10 s",
- "30 s": "30 s"
+ "30 s": "30 s",
+ "A copy of this world is saved on your PC: if {0} is not around, you can host it yourself": "Копия этого мира сохраняется на твоём ПК: если {0} не в сети, ты можешь открыть его сам",
+ "There is no room for a copy of this world: there are already {0}. Delete one if you want to be able to host it.": "Нет места для копии этого мира: их уже {0}. Удали один, если хочешь открывать его сам.",
+ "{0} brought what they played in this world without you: it is merged now": "{0}: сыгранное в этом мире без тебя добавлено, теперь всё объединено",
+ "  ·  before merging another copy": "  ·  перед объединением с другой копией",
+ "  -  copy from {0}": "  -  копия от {0}",
+ "World copy for guests": "Копия мира для гостей"
 }

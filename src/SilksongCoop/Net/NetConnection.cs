@@ -51,6 +51,8 @@ public sealed class NetConnection : ReliableReceiver.ISink {
             case 3: return 8 * 1024 * 1024; // campo de progreso compartido
             case 4: return MaxLargeTransfer; // skin
             case 5: return 4 * 1024 * 1024; // datos de nivel del anfitrión
+            case 6: return 16 * 1024 * 1024; // copia del mundo para un invitado
+            case 7: return 16 * 1024 * 1024; // copia que un invitado jugó por su lado
             default: return 1024 * 1024;
         }
     }

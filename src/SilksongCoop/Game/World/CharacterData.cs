@@ -462,6 +462,9 @@ internal static class CharacterData {
         return names;
     }
 
+    /// <summary>Nombres de las misiones del grupo terminadas en un JSON de misiones.</summary>
+    internal static List<string> CompletedQuests(JToken questData) => CompletedGroupQuests(questData).Select(t => (string) t).ToList();
+
     private static JArray CleanQuestNames(JToken token) {
         var clean = new JArray();
         if (token is not JArray list) {
@@ -508,6 +511,16 @@ internal static class CharacterData {
         character?[QuestsDoneProperty] is JArray done
             ? CleanQuestNames(done).Select(t => (string) t).ToList()
             : new List<string>();
+
+    /// <summary>
+    /// Quita esas misiones de las que el personaje tiene cobradas: cuando vuelva a entrar recibe su recompensa
+    /// (<see cref="MissedQuests"/>).
+    /// </summary>
+    internal static void ForgetQuests(JObject character, List<string> names) {
+        if (names is { Count: > 0 } && character?[QuestsDoneProperty] is JArray done) {
+            character[QuestsDoneProperty] = new JArray(done.Where(t => !names.Contains((string) t, StringComparer.Ordinal)));
+        }
+    }
 
     /// <summary>Segundos jugados de un personaje guardado (0 si no los lleva).</summary>
     public static float PlayTimeOf(JObject character) =>

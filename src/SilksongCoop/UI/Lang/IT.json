@@ -344,9 +344,6 @@
  "That isn't the game's code": "Non è il codice della partita",
  "The game is full": "La partita è piena",
  "The host rejected the connection": "L'host ha rifiutato la connessione",
- "Spinner Boss": "Spinner Boss",
- "*": "*",
- "Dancer A": "Dancer A",
  "Original (red)": "Originale (rosso)",
  "Orange": "Arancione",
  "Yellow": "Giallo",
@@ -607,5 +604,11 @@
  "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "Co-op: di gruppo. Basta che uno raccolga tutto ciò che chiede e lo consegni per tutti.",
  "Co-op: shared. Everyone's progress counts.": "Co-op: di gruppo. I progressi di ognuno valgono per tutti.",
  "10 s": "10 s",
- "30 s": "30 s"
+ "30 s": "30 s",
+ "A copy of this world is saved on your PC: if {0} is not around, you can host it yourself": "Una copia di questo mondo viene salvata sul tuo PC: se {0} non c'è, puoi ospitarlo tu",
+ "There is no room for a copy of this world: there are already {0}. Delete one if you want to be able to host it.": "Non c'è posto per una copia di questo mondo: ce ne sono già {0}. Eliminane uno se vuoi poterlo ospitare.",
+ "{0} brought what they played in this world without you: it is merged now": "{0} ha portato ciò che è stato giocato in questo mondo senza di te: ora è tutto unito",
+ "  ·  before merging another copy": "  ·  prima di unire un'altra copia",
+ "  -  copy from {0}": "  -  copia di {0}",
+ "World copy for guests": "Copia del mondo per gli ospiti"
 }

@@ -55,6 +55,8 @@ enemies and bosses together. Up to 4 players, or 8 as an experimental option, bu
 
 - **Co-op worlds**: up to 4 worlds of their own, stored on the host's PC and separate from your normal saves. Create
   them from scratch or from one of your saves, also in Steel Soul mode.
+- **World copy for guests**: each guest keeps a copy of the world, up to about two minutes old, and can host it if the host isn't
+  around. What each group plays on their own is merged when you meet again. Not for Steel Soul worlds.
 - **Connection**: through **Steam** (invite friends, no port forwarding; the host chooses whether friends can join or
   only invited players) or by **IP** (local network or internet) with a game code. Everything is encrypted and goes
   directly between the PCs, with no servers of our own. *Recent games* keeps the last ones to rejoin in one click. If a guest's connection drops, the game
@@ -310,6 +312,7 @@ away without being able to change them.
 | Return to last bench (a button in the pause menu takes you there without dying; not in fights or memories) | Yes · No | No |
 | Rosary gifts · Go to a partner · Match the host's level | Yes · No | Yes |
 | Pause stops the game (with No, opening the pause menu doesn't protect you in combat) | Yes · No | No |
+| World copy for guests | Yes · No | Yes |
 
 Boss and enemy health is the extra health with one partner: the second and third partners add the same again, and each one after that adds half. With *Same
 extra health for the whole party* (the default) every player counts, wherever they are; if you turn it off, only the
