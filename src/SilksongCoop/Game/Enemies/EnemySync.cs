@@ -1465,6 +1465,7 @@ internal sealed partial class EnemySync {
         var invincibleFrom = enemy.Health != null ? enemy.Health.InvincibleFromDirection : 0;
         var damage = restarts && enemy.Damagers != null ? Array.ConvertAll(enemy.Damagers, DamageByte) : null;
         ApplySavedHandoverVars(enemy);
+        ForgetHornetDead(enemy);
         var setStates = 0;
         foreach (var pair in enemy.Paused) {
             var fsm = pair.Key;
@@ -1518,6 +1519,7 @@ internal sealed partial class EnemySync {
         }
 
         enemy.Paused.Clear();
+        ForgetHornetDead(enemy);
         if (handover == null) {
             if (ResumeStaleBoss(enemy)) {
                 RestoreCalmBody(enemy);
@@ -1541,6 +1543,7 @@ internal sealed partial class EnemySync {
             }
         }
 
+        WakeAnimationWaits(enemy);
         enemy.PausedPosition = null;
         ResumeThreadAttacks(enemy);
         // Lo que ya suena no se vuelve a anunciar: los demás lo oyen igual desde que era suyo

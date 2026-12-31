@@ -2,6 +2,19 @@
 
 [English](CHANGELOG.md)
 
+## 0.81.0 (sin publicar todavía)
+
+- **Arreglado: la pelea de la Primera Pecadora podía romperse en cooperativo.** Si entrabas con la pelea empezada, te quedabas en la sala de
+  antes, sin barra de vida y sin poder moverte tras usar el santuario. Ahora entras en la pelea que está en marcha, con todos en la misma
+  arena. Reportado en Discord.
+- **Arreglado: un jefe podía dejar de pelear para siempre al morir un jugador.** Si moría el jugador al que atacaba, se quedaba posando para
+  quien seguía vivo. Visto con la Primera Pecadora; les pasaba igual a otros, como el Último Juez, Trobbio, el Fantasma o Lace. Reportado
+  en Discord.
+- **Arreglado: un jefe podía quedarse congelado en mitad de un ataque** si en ese instante pasaba a otro jugador. Visto con Trobbio.
+- **Arreglado: en la sala de la Primera Pecadora, morir te sacaba de allí aunque un compañero siguiera en pie.** Ahora caes y te puede
+  levantar.
+- **Arreglado: sin barra de vida durante toda la pelea** para quien no usaba el santuario al volver a retar a la Primera Pecadora.
+
 ## 0.80.0
 
 - **Nuevo: cada invitado guarda una copia del mundo.** Si el anfitrión no está, puedes hostearlo tú desde *Hostear una partida*, con tu

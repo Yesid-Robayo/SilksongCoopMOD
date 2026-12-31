@@ -2,6 +2,17 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.81.0 (not released yet)
+
+- **Fixed: the First Sinner fight could break in co-op.** If you came in with the fight already started, you stayed in the old room, with no
+  health bar and unable to move after using the shrine. Now you join the fight that's going on, with everyone in the same arena. Reported
+  on Discord.
+- **Fixed: a boss could stop fighting for good when a player died.** If the player it was attacking died, it kept posing for whoever was
+  still alive. Seen with the First Sinner; the same applied to others like the Last Judge, Trobbio, Phantom or Lace. Reported on Discord.
+- **Fixed: a boss could freeze in the middle of an attack** when it switched to another player at that exact moment. Seen with Trobbio.
+- **Fixed: in the First Sinner's room, dying sent you away even with a partner still standing.** Now you go down and they can revive you.
+- **Fixed: no health bar during the whole fight** for whoever didn't use the shrine when challenging the First Sinner again.
+
 ## 0.80.0
 
 - **New: every guest keeps a copy of the world.** If the host isn't around, you can host it yourself from *Host a game*, with your own

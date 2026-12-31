@@ -76,7 +76,7 @@ internal sealed partial class EnemySync {
 
     /// <summary>Al escanear la sala: si hay pelea de jefe o arena y alguien más en la sala, se pide cómo va.</summary>
     private void RequestFightState() {
-        if (_session == null || !_session.CanSend || (_bossControls.Count == 0 && _battles.Count == 0)) {
+        if (_session == null || !_session.CanSend || (_bossControls.Count == 0 && _battles.Count == 0 && !HasLateIntro())) {
             return;
         }
 

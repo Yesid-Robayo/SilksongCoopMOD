@@ -568,8 +568,11 @@ internal sealed partial class Revive {
             return true;
         }
 
-        // Memorias y daño no letal: no se pierde nada, siguen el flujo del juego
-        if (nonLethal || gm.IsMemoryScene()) {
+        // Memorias y daño no letal: no se pierde nada, siguen el flujo del juego. Menos en una sala normal que solo hace de
+        // recuerdo mientras dura su pelea (la Primera Pecadora): con alguien en pie en ella se cae como en cualquier otra, y si
+        // era la última en pie mueren todos. Con los demás en otras salas, el juego la deja en la de al lado sin perder nada
+        var memory = gm.IsMemoryScene();
+        if (nonLethal || memory && !(IsBorrowedMemory(gm) && (AnyoneUpIn(CoopRunner.CurrentScene()) || !OthersStanding()))) {
             Log.Info($"Muerte no letal ({(nonLethal ? "golpe no letal" : "memoria")}): sigue el juego, sin caer");
             return true;
         }
@@ -601,6 +604,9 @@ internal sealed partial class Revive {
         __result = Nothing();
         return false;
     }
+
+    /// <summary>La sala es de las normales y el juego la trata como recuerdo solo durante su pelea (<c>ForceCurrentSceneIsMemory</c>).</summary>
+    private static bool IsBorrowedMemory(GameManager gm) => !GameManager.IsMemoryScene(gm.GetCurrentMapZoneEnum());
 
     /// <summary>Si queda algún compañero en pie (conectado y sin estar caído ni muerto).</summary>
     private bool OthersStanding() {

@@ -220,6 +220,16 @@ internal sealed partial class EnemySync {
             }
 
             var state = fsm.Fsm.ActiveState;
+            // La pelea ya empezó allí y aquí aún se lee o se espera a enlazar: se entra en ella sin repetir la presentación
+            // (que recolocaría a la jefa a mitad de la pelea)
+            if (FindLateIntro(fsm) is { Event: null } known && WaitsForPlayer(state) &&
+                followed.Queue.Exists(s => Array.IndexOf(known.FightStates, s) >= 0)) {
+                followed.Queue.Clear();
+                _lateIntrosDue.Add(new KeyValuePair<Fsm, KnownLateIntro>(fsm.Fsm, known));
+                Log.Info($"{fsm.name}/{fsm.FsmName}: la pelea ya empezó en el PC de {followed.Leader} y aquí iba por {current}: se entra en ella");
+                continue;
+            }
+
             var waitsInteract = WaitsForInteract(state);
             var limit = waitsInteract ? 0f : WaitsForPlayer(state) ? FollowPlayerWaitSeconds : FollowStuckSeconds;
             if (now - followed.Since < limit) {
@@ -236,6 +246,10 @@ internal sealed partial class EnemySync {
                     foreach (var collider in fsm.GetComponents<Collider2D>()) {
                         collider.enabled = false;
                     }
+
+                    // Aquí nadie habló con él: el HUD que quita la escena no lo devuelve el juego
+                    _releaseSince = now;
+                    _releaseFsm = fsm;
                 }
 
                 _applyingRoomEvent = true;
