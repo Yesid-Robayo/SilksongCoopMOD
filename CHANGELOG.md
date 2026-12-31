@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.80.0 (not released yet)
+## 0.80.0
 
 - **New: every guest keeps a copy of the world.** If the host isn't around, you can host it yourself from *Host a game*, with your own
   character. When you play together again, what each group did on their own is merged: bosses, levers, tasks and their rewards. The

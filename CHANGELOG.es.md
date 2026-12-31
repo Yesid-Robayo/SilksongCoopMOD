@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.80.0 (sin publicar todavía)
+## 0.80.0
 
 - **Nuevo: cada invitado guarda una copia del mundo.** Si el anfitrión no está, puedes hostearlo tú desde *Hostear una partida*, con tu
   personaje. Al volver a jugar juntos se junta lo que hizo cada grupo por su lado: jefes, palancas, misiones y sus recompensas. El
