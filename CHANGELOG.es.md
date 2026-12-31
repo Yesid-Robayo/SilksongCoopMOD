@@ -2,6 +2,20 @@
 
 [English](CHANGELOG.md)
 
+## 0.80.0 (sin publicar todavía)
+
+- **Arreglado: quien moría en la lava podía quedarse dentro explotando sin parar,** tapando la pantalla a todos y sin que se le pudiera
+  levantar. Pasaba si no había suelo firme al que volver o si la lava estaba subiendo. Ahora queda junto a un compañero o en la entrada
+  de la sala, y la lava ya no quema a quien está caído. Reportado en Discord.
+- **Arreglado: descansar en un banco no siempre traía a los caídos.** Si el caído estaba mirando a alguien en otra sala, se levantaba donde
+  había caído, aunque la opción fuera traerlo al banco. Reportado en Discord.
+- **Arreglado: una llave recién comprada podía desaparecer.** Cuando alguien abría una cerradura pagaban también los demás, y quien no tenía
+  llave perdía la siguiente que consiguiera. Ahora la gasta solo quien abre, y la cerradura queda abierta para todos. Reportado en Discord.
+- **Nuevo: cada misión dice si es compartida.** Su descripción cuenta si suma lo de todos, si uno tiene que reunirlo todo o si cada jugador
+  hace la suya. Sugerido en Discord.
+- **Nuevo: la página de unirse recuerda la última partida.** El puerto y el código salen puestos para la última dirección en la que
+  entraste: solo hay que pulsar *Unirse*. El código sale tapado, por si compartes pantalla. Sugerido en Discord.
+
 ## 0.79.0
 
 - **Arreglado: la pelea con los Desentrañados se rompía en cooperativo.** El jefe podía salir con enemigos todavía vivos, o no salir nunca

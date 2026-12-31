@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: Silksong: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.79.0-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.80.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight: Silksong](https://img.shields.io/badge/Silksong-1.1.33502-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux-2f5fb3)
@@ -68,8 +68,8 @@ los mismos enemigos y jefes. Hasta 4 jugadores, u 8 como opción experimental, s
   No*, o con `CheckForUpdates` en `false` en `<carpeta del juego>\BepInEx\SilksongCoop.settings.json`.
 - **Cada uno con su Hornet**: sus herramientas, blasones, habilidades de seda, rosarios, máscaras y carretes. Ves y
   oyes a tu compañero tal como en su pantalla: cada animación, efecto y sonido.
-- **El mundo del anfitrión es el de todos**: palancas, puertas, atajos, ascensores, bancos, cerraduras (cada uno paga
-  su llave), Bellhart y sus muebles, pulgas rescatadas, jefes vencidos, memorias y los cambios de acto pasan una vez,
+- **El mundo del anfitrión es el de todos**: palancas, puertas, atajos, ascensores, bancos, cerraduras (la llave la
+  gasta solo quien abre), Bellhart y sus muebles, pulgas rescatadas, jefes vencidos, memorias y los cambios de acto pasan una vez,
   para todos. Las escenas y los jefes esperan a que llegue todo el grupo.
 - **Enemigos y jefes sincronizados**: sus ataques, proyectiles, hilo negro y botín son los mismos en todas las
   pantallas. Los jefes van atacando por turnos a los jugadores que tienen cerca, y su vida sube con más jugadores (se

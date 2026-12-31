@@ -362,14 +362,19 @@ internal sealed partial class Revive {
         }
 
         var now = Time.unscaledTime;
-        if (now > _bringUntil || _session == null || !_session.TryGetPlayer(_bringTo, out _)) {
+        if (now > _bringUntil && !LocalDowned || _session == null || !_session.TryGetPlayer(_bringTo, out _)) {
             Log.Info("El banco no pudo traer a quien levantó: se queda donde estaba");
             _bringTo = 0;
             return;
         }
 
         if (LocalDowned) {
-            _bringTo = 0;
+            // Volviendo a su cuerpo para levantarse, sigue pendiente (antes se olvidaba durante ese viaje y se quedaba donde
+            // había caído). Si no va a levantarse, es que cayó otra vez
+            if (_atBody == null) {
+                _bringTo = 0;
+            }
+
             return;
         }
 

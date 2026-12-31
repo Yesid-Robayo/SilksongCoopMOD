@@ -2,6 +2,20 @@
 
 [Español](CHANGELOG.es.md)
 
+## 0.80.0 (not released yet)
+
+- **Fixed: anyone who died in lava could be stuck there, exploding nonstop,** covering everyone's screen and with no way to revive them.
+  It happened when there was no solid ground to go back to, or when the lava was rising. Now they are left next to a partner or at the
+  room's entrance, and lava no longer burns someone who is already down. Reported on Discord.
+- **Fixed: resting at a bench didn't always bring downed players to it.** If the downed player was watching someone in another room, they
+  stood up where they had fallen, even with the option set to bring them to the bench. Reported on Discord.
+- **Fixed: a key you had just bought could disappear.** When someone opened a lock, everyone else paid too, and whoever had no key lost the
+  next one they got. Now only the player who opens the lock uses up their key, and it stays open for everyone. Reported on Discord.
+- **New: each task says whether it's shared.** Its description tells you if everyone's progress counts, if one player has to gather
+  everything, or if each player does their own. Suggested on Discord.
+- **New: the join page remembers the last game.** Port and code are filled in for the address you last joined, so you only press *Join*.
+  The code stays hidden in case you share your screen. Suggested on Discord.
+
 ## 0.79.0
 
 - **Fixed: the Unravelled fight broke in co-op.** The boss could come out with enemies still alive, or never come out at all, so you had

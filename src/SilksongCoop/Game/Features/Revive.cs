@@ -371,7 +371,13 @@ internal sealed partial class Revive {
     /// y le toca «Daño recibido». Los peligros del escenario (pinchos, ácido, lava...) y el duelo amistoso no cambian, y un
     /// golpe que ya llega con 0 (lo ignora el juego) tampoco.
     /// </summary>
-    private static void TakeDamagePrefix(HazardType hazardType, int damageAmount, object[] __args) {
+    private static bool TakeDamagePrefix(HazardType hazardType, int damageAmount, object[] __args) {
+        // Ya caída no le hace nada ningún golpe. Los peligros se saltan la invulnerabilidad: la lava la quemaba en cada cuadro
+        if (LocalDowned) {
+            _touchedDowned |= IsSceneHazard(hazardType);
+            return false;
+        }
+
         try {
             var source = __args != null && __args.Length > 0 ? __args[0] as GameObject : null;
             // Las marcas del golpe se buscan por tipo: en la 1.1.33339 detrás de ellas va playWoundAudio
@@ -386,6 +392,7 @@ internal sealed partial class Revive {
         var scale = damageAmount > 0 && _instance != null && _instance._session != null && !FriendlyDuel.HitInProgress &&
                     hazardType is HazardType.NON_HAZARD or HazardType.ENEMY or HazardType.EXPLOSION;
         _scaleHitUntil = scale ? Time.unscaledTime + ScaleHitWindow : -1f;
+        return true;
     }
 
     private static Exception TakeDamageFinalizer(Exception __exception) {
@@ -672,6 +679,8 @@ internal sealed partial class Revive {
         LocalDowned = true;
         _fellAt = Time.unscaledTime;
         _movedOffHazard = false;
+        _touchedDowned = false;
+        _noGround = false;
         if (_session != null) {
             _revivedAt.Remove(_session.LocalId);
         }
@@ -696,13 +705,12 @@ internal sealed partial class Revive {
 
         // Si cayó por un peligro (pinchos, ácido, vacío…), a Hornet la llevaría el juego al último suelo seguro: no se queda
         // tendida encima de ellos, donde nadie podría levantarla
-        var hazard = Time.unscaledTime - _lastHazardAt < 1f && _lastHazard != HazardType.NON_HAZARD &&
-                     _lastHazard != HazardType.ENEMY && _lastHazard != HazardType.EXPLOSION;
+        var hazard = Time.unscaledTime - _lastHazardAt < 1f && IsSceneHazard(_lastHazard);
         // La sal de Sea of Sorrow (aguas y cascadas saladas) mata sin pasar por TakeDamage. Tendida dentro, la sal le
         // seguía llenando la pantalla y quien la levantara tenía que meterse en ella: también va al suelo seguro, sin sal
         // Lo mismo si cayó nadando: tendida en el agua, el agua la mecía y nadie podía llegar a ella
         if ((hazard || salt || swimming || OverVoid(hero)) && pd.hazardRespawnLocation != Vector3.zero) {
-            SceneTravel.PlaceHere(hero, (Vector2) pd.hazardRespawnLocation);
+            PlaceSafely(hero, (Vector2) pd.hazardRespawnLocation);
         }
 
         if (salt) {
@@ -866,12 +874,15 @@ internal sealed partial class Revive {
 
             // En el suelo (o pasado un momento, si quedó en el agua o enganchada), fuera del alcance de los enemigos
             if (LocalDowned && !_hidden && !inTransition && hero != null && !hero.cState.dead &&
-                (hero.cState.onGround || hero.cState.swimming || Time.unscaledTime - _fellAt > 2f)) {
+                (hero.cState.onGround || hero.cState.swimming || _touchedDowned || Time.unscaledTime - _fellAt > 2f)) {
                 if (!MoveOffHazard(hero, pd)) {
                     HideFromEnemies(hero);
                 }
             } else if (LocalDowned && _hidden && !inTransition && hero != null && !hero.cState.dead) {
                 KeepHidden(hero);
+                if (!_away) {
+                    RetrySafeSpot(hero);
+                }
             }
 
             // La cámara mira al compañero de la sala (en pausa o en transición se queda como está)
@@ -1688,6 +1699,11 @@ internal sealed partial class Revive {
         var hero = HeroController.instance;
         var pd = PlayerData.instance;
         LocalDowned = false;
+        if (_bringTo != 0) {
+            // El plazo para traerla cuenta desde que se levanta: volver antes a su cuerpo puede tardar en un PC lento
+            _bringUntil = Time.unscaledTime + BringSeconds;
+        }
+
         ClearAway();
         SyncReactions(hero);
         ShowToEnemies(hero);
@@ -1782,19 +1798,22 @@ internal sealed partial class Revive {
     /// levantarla tenía que hacer bind encima de los pinchos y perdía una máscara. Lo mismo si acabó en el agua: en el lago
     /// helado del Monte Fay quien iba a por ella se helaba nadando y caían los dos.
     /// </summary>
-    private static bool MoveOffHazard(HeroController hero, PlayerData pd) {
-        if (_movedOffHazard || pd == null || pd.hazardRespawnLocation == Vector3.zero) {
+    private bool MoveOffHazard(HeroController hero, PlayerData pd) {
+        var touched = _touchedDowned;
+        _touchedDowned = false;
+        if (_movedOffHazard && !touched || pd == null || pd.hazardRespawnLocation == Vector3.zero) {
             return false;
         }
 
         // Nadando, o hundida: con el control del agua en pausa puede posarse en el fondo sin nadar
-        var hazard = hero.cState.swimming ? Water : TouchingHazard(hero);
+        var hazard = hero.cState.swimming ? Water : TouchingHazard(hero) ?? (touched ? "la tocó al caer" : null);
         if (hazard == null) {
             return false;
         }
 
         var inWater = hazard == Water;
 
+        var again = _movedOffHazard;
         _movedOffHazard = true;
         var from = hero.transform.position;
         if (inWater) {
@@ -1805,7 +1824,7 @@ internal sealed partial class Revive {
             hero.AnimCtrl.PlayClipForced("Prostrate");
         }
 
-        SceneTravel.PlaceHere(hero, (Vector2) pd.hazardRespawnLocation);
+        PlaceSafely(hero, again ? null : (Vector2) pd.hazardRespawnLocation);
         _fellAt = Time.unscaledTime;
         var to = hero.transform.position;
         Log.Info($"Caída: quedó sobre un peligro ({hazard}) en ({from.x:0.0}, {from.y:0.0}); va al suelo seguro ({to.x:0.0}, {to.y:0.0})");
@@ -1820,7 +1839,12 @@ internal sealed partial class Revive {
         }
 
         var bounds = box.bounds;
-        var count = Physics2D.OverlapBox(bounds.center, (Vector2) bounds.size + new Vector2(0.2f, 0.4f), 0f, _hazardFilter, HazardHits);
+        return HazardAt(bounds.center, (Vector2) bounds.size + new Vector2(0.2f, 0.4f));
+    }
+
+    /// <summary>El peligro (o el agua) que hay en ese hueco, o null.</summary>
+    private static string HazardAt(Vector2 center, Vector2 size) {
+        var count = Physics2D.OverlapBox(center, size, 0f, _hazardFilter, HazardHits);
         for (var i = 0; i < count; i++) {
             var hit = HazardHits[i];
             HazardHits[i] = null;

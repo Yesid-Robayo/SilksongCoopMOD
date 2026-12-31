@@ -473,8 +473,18 @@ internal sealed class LavaSync {
             return;
         }
 
-        SceneTravel.PlaceHere(hero, target);
-        Log.Info($"{Label}: el cuerpo de la Hornet local, caída, sube junto a un compañero en pie ({target.x:0.0}, {target.y:0.0})");
+        // En el suelo bajo el compañero, si lo hay por encima de la lava: podía estar saltando
+        Vector2 spot = target;
+        if (Revive.TryLanding(hero, spot, out var landing) && landing.y >= lavaY + BodyMargin) {
+            spot = landing;
+        }
+
+        if (((Vector2) hero.transform.position - spot).sqrMagnitude < 1f) {
+            return;
+        }
+
+        SceneTravel.PlaceHere(hero, spot);
+        Log.Info($"{Label}: el cuerpo de la Hornet local, caída, sube junto a un compañero en pie ({spot.x:0.0}, {spot.y:0.0})");
     }
 
     // =====================================================================================================

@@ -213,6 +213,7 @@ internal static class SceneTravel {
         }
 
         hero.SetHazardRespawn(position, hero.cState.facingRight);
+        Revive.BodyPlaced(position);
         var cameras = GameCameras.instance;
         if (cameras != null && cameras.cameraController != null) {
             cameras.cameraController.PositionToHeroInstant(true);
