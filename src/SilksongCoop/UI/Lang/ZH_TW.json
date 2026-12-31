@@ -160,8 +160,7 @@
   "Host's world": "房主的世界",
   "A partner": "一名同伴",
   "A partner already bought it": "同伴已經買下了",
-  "{0} opened a lock: what they used is used up for you too": "{0} 打開了一把鎖：對方用掉的東西，你的也一並用掉",
-  "Your key was used up: a partner already opened that lock": "你的鑰匙已被用掉：同伴已打開了那把鎖",
+  "{0} opened a lock: it's open for you too": "{0} 打開了一把鎖：對你也是打開的",
   "Reward for \"{0}\"": "「{0}」的獎勵",
   "Coop world": "合作世界",
   "Connected. Waiting for the host's world: if they are in a memory or a cutscene, it arrives when it ends...": "已連線。正在等待房主的世界：若對方處於回憶或過場動畫中，結束後才會送達...",
@@ -600,5 +599,13 @@
  "Players: up to {0}": "玩家：最多{0}人",
  "More than 4 players is experimental: things may go wrong.": "超過4名玩家為實驗性功能：可能會出問題。",
  "Watching {0}. Left or right: watch someone else": "正在觀看{0}。左或右：觀看其他人",
- "Left or right: watch someone else": "左或右：觀看其他人"
+ "Left or right: watch someone else": "左或右：觀看其他人",
+  "{0} beat pin gallery challenge {1}": "{0} 通過了飛針館的挑戰 {1}",
+  "You received the Silk Heart you were missing": "你獲得了缺少的絲之心",
+  "You received the {0} Silk Hearts you were missing": "你獲得了缺少的 {0} 顆絲之心",
+  "Co-op: each player's own. Everyone does it separately.": "連線：每位玩家各自的。每個人自己完成。",
+  "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "連線：共享。一名玩家集齊所需物品並交付，全員即完成。",
+  "Co-op: shared. Everyone's progress counts.": "連線：共享。所有人的進度都算數。",
+  "10 s": "10 s",
+  "30 s": "30 s"
 }

@@ -208,6 +208,9 @@ internal sealed class QuestItemPool {
         return type == typeof(CollectableItemBasic) || type == typeof(CollectableItemStack) || type == typeof(CollectableItem);
     }
 
+    /// <summary>Si lo que llevan los compañeros de ese objeto también cuenta para el deseo.</summary>
+    internal static bool IsPooled(QuestTargetCounter counter) => Poolable(counter, out _);
+
     /// <summary>Lo que lleva aquí el jugador local (lo que el juego cuenta para el deseo).</summary>
     private static int Own(CollectableItem item) {
         try {

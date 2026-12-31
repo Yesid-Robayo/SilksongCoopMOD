@@ -354,6 +354,7 @@ internal sealed class CoopRunner : MonoBehaviour {
             QuestRewardSync.Install(harmony);
             SharedItems.Install(harmony);
             QuestItemPool.Install(harmony);
+            QuestScopeLabel.Install(harmony);
             FarLootSync.Install(harmony);
             CrankPlatSync.Install(harmony);
             NonLethalRespawnSync.Install(harmony);

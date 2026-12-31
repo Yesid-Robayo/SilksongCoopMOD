@@ -160,8 +160,7 @@
  "Host's world": "Mondo dell'host",
  "A partner": "Un compagno",
  "A partner already bought it": "Un compagno l'ha già comprato",
- "{0} opened a lock: what they used is used up for you too": "{0} ha aperto una serratura: ciò che ha usato è esaurito anche per te",
- "Your key was used up: a partner already opened that lock": "La tua chiave è stata usata: un compagno ha già aperto quella serratura",
+ "{0} opened a lock: it's open for you too": "{0} ha aperto una serratura: è aperta anche per te",
  "Reward for \"{0}\"": "Ricompensa di «{0}»",
  "Coop world": "Mondo coop",
  "Connected. Waiting for the host's world: if they are in a memory or a cutscene, it arrives when it ends...": "Connesso. In attesa del mondo dell'host: se è in un ricordo o in una scena, arriva quando finisce...",
@@ -600,5 +599,13 @@
  "Players: up to {0}": "Giocatori: fino a {0}",
  "More than 4 players is experimental: things may go wrong.": "Più di 4 giocatori è sperimentale: potrebbero esserci problemi.",
  "Watching {0}. Left or right: watch someone else": "Stai guardando {0}. Sinistra o destra: guarda qualcun altro",
- "Left or right: watch someone else": "Sinistra o destra: guarda qualcun altro"
+ "Left or right: watch someone else": "Sinistra o destra: guarda qualcun altro",
+ "{0} beat pin gallery challenge {1}": "{0} ha superato la sfida {1} della galleria degli spilli",
+ "You received the Silk Heart you were missing": "Hai ricevuto il Cuore di seta che ti mancava",
+ "You received the {0} Silk Hearts you were missing": "Hai ricevuto i {0} Cuori di seta che ti mancavano",
+ "Co-op: each player's own. Everyone does it separately.": "Co-op: di ogni giocatore. Ognuno la fa per conto suo.",
+ "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "Co-op: di gruppo. Basta che uno raccolga tutto ciò che chiede e lo consegni per tutti.",
+ "Co-op: shared. Everyone's progress counts.": "Co-op: di gruppo. I progressi di ognuno valgono per tutti.",
+ "10 s": "10 s",
+ "30 s": "30 s"
 }

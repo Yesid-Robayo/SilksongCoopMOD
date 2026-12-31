@@ -160,8 +160,7 @@
  "Host's world": "Мир хоста",
  "A partner": "Напарник",
  "A partner already bought it": "Напарник уже это купил",
- "{0} opened a lock: what they used is used up for you too": "{0} открыл замок: то, что он использовал, потрачено и у тебя",
- "Your key was used up: a partner already opened that lock": "Твой ключ потрачен: напарник уже открыл этот замок",
+ "{0} opened a lock: it's open for you too": "{0} открыл замок: он открыт и для тебя",
  "Reward for \"{0}\"": "Награда за «{0}»",
  "Coop world": "Кооп-мир",
  "Connected. Waiting for the host's world: if they are in a memory or a cutscene, it arrives when it ends...": "Подключено. Ждём мир хоста: если он в воспоминании или сцене, он придёт по её окончании...",
@@ -600,5 +599,13 @@
  "Players: up to {0}": "Игроков: до {0}",
  "More than 4 players is experimental: things may go wrong.": "Больше 4 игроков — экспериментально, возможны сбои.",
  "Watching {0}. Left or right: watch someone else": "Вы наблюдаете за {0}. Влево или вправо: смотреть за другим",
- "Left or right: watch someone else": "Влево или вправо: смотреть за другим"
+ "Left or right: watch someone else": "Влево или вправо: смотреть за другим",
+ "{0} beat pin gallery challenge {1}": "{0} проходит испытание {1} в галерее булавок",
+ "You received the Silk Heart you were missing": "Ты получаешь недостающее Шёлковое сердце",
+ "You received the {0} Silk Hearts you were missing": "Получено недостающих Шёлковых сердец: {0}",
+ "Co-op: each player's own. Everyone does it separately.": "Кооп: у каждого игрока своё. Каждый выполняет сам.",
+ "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "Кооп: общее. Один игрок собирает всё нужное и сдаёт за всех.",
+ "Co-op: shared. Everyone's progress counts.": "Кооп: общее. Прогресс каждого идёт в общий счёт.",
+ "10 s": "10 s",
+ "30 s": "30 s"
 }

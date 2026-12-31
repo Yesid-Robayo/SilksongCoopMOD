@@ -57,6 +57,9 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
     private InputField _joinAddress;
     private InputField _joinPort;
     private InputField _joinCode;
+
+    /// <summary>El código que se rellenó tapado, o vacío si lo escribió el jugador.</summary>
+    private string _filledCode = string.Empty;
     private Text _startStatus;
 
     /// <summary>Aviso que tapa un momento el estado de la conexión en la página de inicio.</summary>
@@ -352,6 +355,8 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         _joinPort = AddInput(join, Lang.T("Puerto", "Port"), settings.Port.ToString(), 5, InputField.ContentType.IntegerNumber);
         _joinCode = AddInput(join, Lang.T("Código", "Code"), string.Empty, 9, InputField.ContentType.Custom);
         _joinCode.onValidateInput = (_, _, c) => c == '-' || char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '\0';
+        _joinCode.onValueChanged.AddListener(OnCodeChanged);
+        _joinAddress.onEndEdit.AddListener(_ => OnAddressEdited());
         AddButton(join, Lang.T("Pegar dirección y código", "Paste address and code"), PasteInvite, 34);
         AddSpace(join, 10);
         AddButton(join, Lang.T("Unirse", "Join"), JoinGame);
@@ -694,6 +699,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         } else if (page == JoinPage) {
             _joinStatus.text = string.Empty;
             _joinTried = false;
+            FillLastCode();
             _friendsButton.gameObject.SetActive(SteamLink.Available);
             _recentButton.gameObject.SetActive(RecentGames().Count > 0);
             _joinShortcuts.SetActive(_friendsButton.gameObject.activeSelf || _recentButton.gameObject.activeSelf);
@@ -1116,8 +1122,10 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
             return;
         }
 
-        // El código no se guarda: se borra del campo en cuanto se usa. La página se queda mostrando el estado hasta entrar
+        // Lo escrito se borra del campo en cuanto se usa (si es el de la última partida, queda tapado para volver a intentarlo).
+        // La página se queda mostrando el estado hasta entrar
         _joinCode.text = string.Empty;
+        FillLastCode();
         _joinTried = true;
     }
 
@@ -1234,6 +1242,58 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         }
     }
 
+    /// <summary>
+    /// Al abrir la página de unirse: el puerto y el código de la última partida en la dirección que ya sale escrita, para volver
+    /// a entrar sin pegar nada. El código sale tapado: en una pantalla compartida daría acceso a la partida.
+    /// </summary>
+    private void FillLastCode() {
+        if (_joinCode.text.Length > 0) {
+            return;
+        }
+
+        var address = _joinAddress.text.Trim();
+        var last = RecentGames().FirstOrDefault(g => string.Equals(g.Address, address, StringComparison.OrdinalIgnoreCase));
+        if (last == null) {
+            return;
+        }
+
+        _joinPort.text = last.Port.ToString();
+        FillCode(last);
+    }
+
+    private void FillCode(RecentGame game) {
+        var code = RoomCode.Normalize(game.RoomCode);
+        _filledCode = code.Substring(0, RoomCode.Length / 2) + "-" + code.Substring(RoomCode.Length / 2);
+        _joinCode.inputType = InputField.InputType.Password;
+        _joinCode.text = _filledCode;
+        _joinCode.ForceLabelUpdate();
+    }
+
+    /// <summary>Si el jugador cambia el código tapado, se ve lo que escribe. Al borrar una letra se borra entero: a medias no sirve.</summary>
+    private void OnCodeChanged(string text) {
+        if (_filledCode.Length == 0 || text == _filledCode) {
+            return;
+        }
+
+        var erased = text.Length == _filledCode.Length - 1;
+        _filledCode = string.Empty;
+        _joinCode.inputType = InputField.InputType.Standard;
+        if (erased) {
+            _joinCode.text = string.Empty;
+        }
+
+        _joinCode.ForceLabelUpdate();
+    }
+
+    /// <summary>El código tapado es de otra dirección: se cambia por el de la nueva, si se conoce.</summary>
+    private void OnAddressEdited() {
+        if (_filledCode.Length > 0) {
+            _joinCode.text = string.Empty;
+        }
+
+        FillLastCode();
+    }
+
     private void JoinRecent(RecentGame game) {
         if (Busy) {
             return;
@@ -1241,8 +1301,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
 
         _joinAddress.text = game.Address;
         _joinPort.text = game.Port.ToString();
-        var code = RoomCode.Normalize(game.RoomCode);
-        _joinCode.text = code.Substring(0, RoomCode.Length / 2) + "-" + code.Substring(RoomCode.Length / 2);
+        FillCode(game);
         JoinGame();
         // ShowPage limpia el estado de la página de unirse: se conserva lo que dejó el intento (el motivo si falló)
         var status = _joinStatus.text;
@@ -1374,7 +1433,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         return name.Length > 0 ? name : Settings.Current.PlayerName;
     }
 
-    /// <summary>Guarda el nombre y el último puerto y dirección. El código de la partida no se guarda.</summary>
+    /// <summary>Guarda el nombre y el último puerto y dirección. El código se guarda aparte, al entrar (Partidas recientes).</summary>
     private void SaveFields(int? port = null) {
         var settings = Settings.Current;
         if (!string.IsNullOrWhiteSpace(_name.text)) {

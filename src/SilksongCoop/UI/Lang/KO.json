@@ -160,8 +160,7 @@
   "Host's world": "호스트의 월드",
   "A partner": "파트너",
   "A partner already bought it": "파트너가 이미 구매했습니다",
-  "{0} opened a lock: what they used is used up for you too": "{0}님이 자물쇠를 열었습니다: 사용한 것이 당신에게서도 소모됩니다",
-  "Your key was used up: a partner already opened that lock": "열쇠가 소모되었습니다: 파트너가 이미 그 자물쇠를 열었습니다",
+  "{0} opened a lock: it's open for you too": "{0}님이 자물쇠를 열었습니다: 당신에게도 열려 있습니다",
   "Reward for \"{0}\"": "“{0}” 보상",
   "Coop world": "협동 월드",
   "Connected. Waiting for the host's world: if they are in a memory or a cutscene, it arrives when it ends...": "연결되었습니다. 호스트의 월드를 기다리는 중: 기억이나 컷신 중이면 끝난 뒤 도착합니다...",
@@ -600,5 +599,13 @@
  "Players: up to {0}": "플레이어: 최대 {0}명",
  "More than 4 players is experimental: things may go wrong.": "4명 초과는 실험적 기능입니다. 문제가 생길 수 있습니다.",
  "Watching {0}. Left or right: watch someone else": "{0} 관전 중. 왼쪽 또는 오른쪽: 다른 사람 보기",
- "Left or right: watch someone else": "왼쪽 또는 오른쪽: 다른 사람 보기"
+ "Left or right: watch someone else": "왼쪽 또는 오른쪽: 다른 사람 보기",
+  "{0} beat pin gallery challenge {1}": "{0}님이 핀 갤러리 도전 {1}을(를) 통과했습니다",
+  "You received the Silk Heart you were missing": "빠져 있던 실크 하트를 받았습니다",
+  "You received the {0} Silk Hearts you were missing": "빠져 있던 실크 하트 {0}개를 받았습니다",
+  "Co-op: each player's own. Everyone does it separately.": "협동: 플레이어별. 각자 따로 진행합니다.",
+  "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "협동: 공유. 한 명이 필요한 것을 모두 모아 전달하면 모두 완료됩니다.",
+  "Co-op: shared. Everyone's progress counts.": "협동: 공유. 모두의 진행이 합산됩니다.",
+  "10 s": "10 s",
+  "30 s": "30 s"
 }

@@ -160,8 +160,7 @@
  "Host's world": "ホストのワールド",
  "A partner": "パートナー",
  "A partner already bought it": "仲間がすでに購入しました",
- "{0} opened a lock: what they used is used up for you too": "{0}が鍵を開けました：使われたものはあなたの分も消費されます",
- "Your key was used up: a partner already opened that lock": "鍵が使われました：パートナーがすでにその鍵を開けました",
+ "{0} opened a lock: it's open for you too": "{0}が鍵を開けました：あなたも通れます",
  "Reward for \"{0}\"": "「{0}」の報酬",
  "Coop world": "協力ワールド",
  "Connected. Waiting for the host's world: if they are in a memory or a cutscene, it arrives when it ends...": "接続しました。ホストのワールドを待っています：記憶やムービー中なら終わり次第届きます...",
@@ -600,5 +599,13 @@
  "Players: up to {0}": "プレイヤー：最大{0}人",
  "More than 4 players is experimental: things may go wrong.": "5人以上は実験的です。不具合が起こる可能性があります。",
  "Watching {0}. Left or right: watch someone else": "{0}を観戦中。左右：ほかの人を観戦",
- "Left or right: watch someone else": "左右：ほかの人を観戦"
+ "Left or right: watch someone else": "左右：ほかの人を観戦",
+ "{0} beat pin gallery challenge {1}": "{0}がピンギャラリーの挑戦{1}を突破しました",
+ "You received the Silk Heart you were missing": "足りなかったシルクハートを受け取りました",
+ "You received the {0} Silk Hearts you were missing": "足りなかったシルクハート{0}個を受け取りました",
+ "Co-op: each player's own. Everyone does it separately.": "協力：各プレイヤー個別。それぞれ自分で進めます。",
+ "Co-op: shared. One player gathers all it asks for and hands it in for everyone.": "協力：共有。1人が必要な物をすべて集めて渡せば全員が完了です。",
+ "Co-op: shared. Everyone's progress counts.": "協力：共有。全員の進み具合が合算されます。",
+ "10 s": "10 s",
+ "30 s": "30 s"
 }
