@@ -2,7 +2,7 @@
 
 [Español](CHANGELOG.es.md)
 
-## 0.81.0 (not released yet)
+## 0.81.0
 
 - **Fixed: the First Sinner fight could break in co-op.** If you came in with the fight already started, you stayed in the old room, with no
   health bar and unable to move after using the shrine. Now you join the fight that's going on, with everyone in the same arena. Reported

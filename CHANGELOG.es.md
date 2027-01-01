@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## 0.81.0 (sin publicar todavía)
+## 0.81.0
 
 - **Arreglado: la pelea de la Primera Pecadora podía romperse en cooperativo.** Si entrabas con la pelea empezada, te quedabas en la sala de
   antes, sin barra de vida y sin poder moverte tras usar el santuario. Ahora entras en la pelea que está en marcha, con todos en la misma
